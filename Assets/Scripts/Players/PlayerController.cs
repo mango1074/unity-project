@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour
         animator = GetComponent<Animator>();
 
         rb.gravityScale = 0f;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.freezeRotation = true;
     }
 
