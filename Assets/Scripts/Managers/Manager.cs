@@ -15,9 +15,4 @@ public class Manager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
-
-    public void StartGame()
-    {
-        Debug.Log("게임을 시작합니다.");
-    }
 }
