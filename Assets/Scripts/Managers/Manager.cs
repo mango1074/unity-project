@@ -3,6 +3,8 @@ using UnityEngine;
 public class Manager : MonoBehaviour
 {
     public static Manager Instance { get; private set; }
+    
+    public float temperature = 0f;
 
     private void Awake()
     {
