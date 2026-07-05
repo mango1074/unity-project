@@ -24,12 +24,16 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (Manager.Instance.Interacting)
+            return;
         ReadMoveInput();
         UpdateAnimation();
     }
 
     private void FixedUpdate()
     {
+        if (Manager.Instance.Interacting)
+            return;
         rb.MovePosition(rb.position + moveInput * moveSpeed * Time.fixedDeltaTime);
     }
 

@@ -1,32 +1,71 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using System.Collections; // 코루틴을 쓰기 위해 넣음
+using System.Collections;
 
 public class Stove : MonoBehaviour
 {
     [SerializeField] private RectTransform stoveUI;
     [SerializeField] private StoveHUD stoveHUD;
+    [SerializeField] private GameObject Outline;
+    [SerializeField] private FoodData foodData;
 
+    private WaitForSeconds waitLong;
+    private WaitForSeconds waitShort;
+    private int waitNum=1;
+    private bool isPlayerInside = false;
     private bool isHeating = false;
-
-    private void OnTriggerStay2D(Collider2D other)
+    private bool HeatEnd = false;
+    private bool FoodPulled = false;
+    private void Awake()
     {
-        if (!other.CompareTag("Player"))
+        waitLong = new WaitForSeconds(0.1f);
+        waitShort = new WaitForSeconds(0.001f);
+    }
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Player"))
         {
-            return;
+            isPlayerInside = true;
+            Outline.SetActive(true);
         }
-        // 1. 키보드가 연결되어 있는지 안전하게 확인
-        if (Keyboard.current == null)
+    }
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (other.CompareTag("Player"))
         {
-            return;
+            isPlayerInside = false;
+            Outline.SetActive(false);
         }
-        if (Keyboard.current.eKey.wasPressedThisFrame && stoveUI.localScale == Vector3.zero)
+    }
+    private void Update()
+    {
+        if (isPlayerInside)
         {
-            Show();
-        }
-        if (Keyboard.current.escapeKey.wasPressedThisFrame && stoveUI.localScale == Vector3.one)
-        {
-            Hide();
+            // 1. 키보드가 연결되어 있는지 안전하게 확인
+            if (Keyboard.current == null)
+            {
+                return;
+            }
+            // e키 눌렀을 때 화면 안켜져 있으면 UI 띄우고 플레이어 못 움직이게 함
+            // (나중에 요리 들고 e키 누르면 요리가 들어가는 걸 따로 작성할 예정)
+            if (Keyboard.current.eKey.wasPressedThisFrame && stoveUI.localScale == Vector3.zero)
+            {
+                Manager.Instance.Interacting = true;
+                Show();
+            }
+            if (Keyboard.current.escapeKey.wasPressedThisFrame && stoveUI.localScale == Vector3.one)
+            {
+                Manager.Instance.Interacting = false;
+                Hide();
+
+                if (FoodPulled)
+                {
+                    stoveHUD.StoveHUDReset();
+                    isHeating = false;
+                    HeatEnd = false;
+                    FoodPulled = false;
+                }
+            }
         }
     }
     public void Show()
@@ -39,27 +78,21 @@ public class Stove : MonoBehaviour
     }
     public void OnClick()
     {
-        if (isHeating == false)
+        if (isHeating == false && HeatEnd == false)
         {
-            stoveHUD.HeatText();
+            stoveHUD.HeatStart();
             StartCoroutine(HeatUpRoutine());
+        }
+        else if (isHeating == true && HeatEnd == false)
+        {
+            isHeating = false;
+            HeatEnd = true;
+            stoveHUD.HeatStop();
         }
         else
         {
-            isHeating = false;
-            stoveHUD.ButtonInActive();
-            if (Manager.Instance.temperature >= 90 && Manager.Instance.temperature <= 110)
-            {
-                Debug.Log("성공!");
-            }
-            else if (Manager.Instance.temperature <= 90)
-            {
-                Debug.Log("덜 익었음");
-            }
-            else
-            {
-                Debug.Log("탔음");
-            }
+            FoodPulled = true;
+            stoveHUD.PullFood();
         }
     }
 
@@ -67,20 +100,83 @@ public class Stove : MonoBehaviour
     private IEnumerator HeatUpRoutine()
     {
         isHeating = true;
-        Debug.Log("오븐 코루틴 시작!");
 
-        // 예: 온도가 180도가 될 때까지 반복 실행
-        while (true)
+        switch (foodData.foodId)
         {
-            if (isHeating == false)
-            {
-                break;
-            }
-            Manager.Instance.temperature += 1f; // 원하는 만큼 온도 증가
-            Debug.Log($"현재 온도: {Manager.Instance.temperature}도");
+            case 0:
+                // 온도가 200도가 될 때까지 반복 실행
+                while (true)
+                {
+                    if (isHeating == false)
+                    {
+                        break;
+                    }
+                    if (Manager.Instance.temperature >= 200)
+                    {
+                        OnClick(); // 강제 가열 종료
+                        break;
+                    }
+                    Manager.Instance.temperature += 1f; // 원하는 만큼 온도 증가
 
-            // 0.1초 동안 실행을 잠시 멈췄다가 다음 줄로 진행 (원하는 시간 조절 가능)
-            yield return new WaitForSeconds(0.1f);
+                    // 0.1초 동안 실행을 잠시 멈췄다가 다음 줄로 진행
+                    yield return waitLong;
+                }
+                break;
+            case 1:
+                Manager.Instance.temperature = 200f;
+                while (true)
+                {
+                    if (isHeating == false)
+                    {
+                        break;
+                    }
+                    if (Manager.Instance.temperature <=0)
+                    {
+                        OnClick(); // 강제 가열 종료
+                        break;
+                    }
+                    Manager.Instance.temperature -= 1f;
+
+                    yield return waitLong;
+                }
+                break;
+            case 2:
+                waitNum = 100;
+                while (true)
+                {
+                    if (isHeating == false)
+                    {
+                        break;
+                    }
+                    if (Manager.Instance.temperature >= 200)
+                    {
+                        OnClick(); // 강제 가열 종료
+                        break;
+                    }
+                    Manager.Instance.temperature += 1f;
+                    for (int i=0;i<waitNum; i++) yield return waitShort;
+                    if (waitNum>1) waitNum--;
+                }
+                break;
+            case 3:
+                waitNum = 1;
+                while (true)
+                {
+                    if (isHeating == false)
+                    {
+                        break;
+                    }
+                    if (Manager.Instance.temperature >= 200)
+                    {
+                        OnClick(); // 강제 가열 종료
+                        break;
+                    }
+                    Manager.Instance.temperature += 1f;
+
+                    for (int i = 0; i < waitNum; i++) yield return waitShort;
+                    waitNum++;
+                }
+                break;
         }
     }
 }

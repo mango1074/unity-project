@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df64bfc027a19a543878437fefb8fcd1, type: 3}
+  m_Name: TextFood 2
+  m_EditorClassIdentifier: Assembly-CSharp::FoodData
+  foodType: 0
+  foodId: 2
+  foodName: "\uD14C\uC2A4\uD2B8\uC6A9 \uC694\uB9AC 3"
+  foodDesc: 
+  foodIcon: {fileID: 21302198, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  price: 40
+  heal: 0
+  effectRate: 0
