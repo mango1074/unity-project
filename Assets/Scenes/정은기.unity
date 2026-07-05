@@ -690,9 +690,15 @@ MonoBehaviour:
   progressSlider: {fileID: 1327355224}
   progressFillImage: {fileID: 514795903}
   statusText: {fileID: 942785561}
+  sliceEffectPrefab: {fileID: 4709185158512220043, guid: 1e2ee60084b4d0241b77e55a70a75254, type: 3}
+  sliceEffectArea: {fileID: 2043753284}
   interactDistance: 2
   progressPerPress: 0.1
   progressDecaySpeed: 0.15
+  sliceEffectLifetime: 0.2
+  sliceEffectRandomRange: {x: 80, y: 40}
+  sliceEffectScaleRange: {x: 0.8, y: 1.2}
+  sliceEffectRotationRange: 35
   completeMessageDuration: 0.5
   lowProgressColor: {r: 0.9, g: 0.25, b: 0.2, a: 1}
   middleProgressColor: {r: 1, g: 0.75, b: 0.2, a: 1}
@@ -1194,6 +1200,7 @@ RectTransform:
   - {fileID: 2045974780}
   - {fileID: 942785560}
   - {fileID: 1543110450}
+  - {fileID: 2043753284}
   m_Father: {fileID: 1197022604}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1881,7 +1888,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -68664,6 +68671,41 @@ RectTransform:
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -20, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &2043753283
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2043753284}
+  m_Layer: 5
+  m_Name: EffectArea
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2043753284
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2043753283}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 681507082}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -60}
+  m_SizeDelta: {x: 100, y: 20}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &2045974779
 GameObject:

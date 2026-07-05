@@ -11,9 +11,15 @@ public class SliceUI : MonoBehaviour, IInteractable
     [SerializeField] private Slider progressSlider;
     [SerializeField] private Image progressFillImage;
     [SerializeField] private Text statusText;
+    [SerializeField] private GameObject sliceEffectPrefab;
+    [SerializeField] private RectTransform sliceEffectArea;
     [SerializeField] private float interactDistance = 2f;
     [SerializeField] private float progressPerPress = 0.05f;
     [SerializeField] private float progressDecaySpeed = 0.15f;
+    [SerializeField] private float sliceEffectLifetime = 0.2f;
+    [SerializeField] private Vector2 sliceEffectRandomRange = new Vector2(80f, 40f);
+    [SerializeField] private Vector2 sliceEffectScaleRange = new Vector2(0.8f, 1.2f);
+    [SerializeField] private float sliceEffectRotationRange = 35f;
     [SerializeField] private float completeMessageDuration = 0.5f;
     [SerializeField] private Color lowProgressColor = new Color(0.9f, 0.25f, 0.2f);
     [SerializeField] private Color middleProgressColor = new Color(1f, 0.75f, 0.2f);
@@ -81,6 +87,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         }
 
         cookingProgress += progressPerPress;
+        PlaySliceEffect();
         UpdateProgressUI();
 
         if (cookingProgress >= 1f)
@@ -90,6 +97,39 @@ public class SliceUI : MonoBehaviour, IInteractable
         }
 
         SetStatus($"손질중... {Mathf.RoundToInt(cookingProgress * 100f)}%");
+    }
+
+    private void PlaySliceEffect()
+    {
+        if (sliceEffectPrefab == null || sliceEffectArea == null)
+        {
+            return;
+        }
+
+        GameObject effect = Instantiate(sliceEffectPrefab, sliceEffectArea);
+        RectTransform effectRect = effect.GetComponent<RectTransform>();
+
+        if (effectRect != null)
+        {
+            effectRect.anchoredPosition = new Vector2(
+                Random.Range(-sliceEffectRandomRange.x, sliceEffectRandomRange.x),
+                Random.Range(-sliceEffectRandomRange.y, sliceEffectRandomRange.y)
+            );
+
+            effectRect.localRotation = Quaternion.Euler(
+                0f,
+                0f,
+                Random.Range(-sliceEffectRotationRange, sliceEffectRotationRange)
+            );
+
+            float randomScale = Random.Range(sliceEffectScaleRange.x, sliceEffectScaleRange.y);
+            effectRect.localScale = Vector3.one * randomScale;
+        }
+
+        if (sliceEffectLifetime > 0f)
+        {
+            Destroy(effect, sliceEffectLifetime);
+        }
     }
 
     private void DecayCookingProgress()
