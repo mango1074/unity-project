@@ -4,7 +4,7 @@ using System.Collections;
 
 public class Stove : MonoBehaviour
 {
-    [SerializeField] private RectTransform stoveUI;
+    [SerializeField] private RectTransform stoveUI; // 보이고 안보이게 하기용
     [SerializeField] private StoveHUD stoveHUD;
     [SerializeField] private GameObject Outline;
     [SerializeField] private FoodData foodData;

@@ -96,7 +96,7 @@ public class SliceUI : MonoBehaviour, IInteractable
             return;
         }
 
-        SetStatus($"손질중... {Mathf.RoundToInt(cookingProgress * 100f)}%");
+        SetStatus($"손질중... {Mathf.FloorToInt(cookingProgress * 100f)}%");
     }
 
     private void PlaySliceEffect()
