@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
 
-public class Stove : MonoBehaviour
+public class Stove : MonoBehaviour, IInteractable
 {
     [SerializeField] private RectTransform stoveUI; // 보이고 안보이게 하기용
     [SerializeField] private StoveHUD stoveHUD;
@@ -12,7 +12,6 @@ public class Stove : MonoBehaviour
     private WaitForSeconds waitLong;
     private WaitForSeconds waitShort;
     private int waitNum=1;
-    private bool isPlayerInside = false;
     private bool isHeating = false;
     private bool HeatEnd = false;
     private bool FoodPulled = false;
@@ -21,37 +20,41 @@ public class Stove : MonoBehaviour
         waitLong = new WaitForSeconds(0.1f);
         waitShort = new WaitForSeconds(0.001f);
     }
-    private void OnTriggerEnter2D(Collider2D other)
+    public void Interact()
     {
-        if (other.CompareTag("Player"))
+        if (!IsPlayerCloseEnough() || stoveUI.localScale == Vector3.one)
         {
-            isPlayerInside = true;
-            Outline.SetActive(true);
+            return;
         }
+        // 클릭했을 때 화면 안켜져 있으면 UI 띄우고 플레이어 못 움직이게 함
+        // (나중에 요리 들고 클릭하면 요리가 들어가는 걸 따로 작성할 예정)
+        Manager.Instance.Interacting = true;
+        Show();
     }
-    private void OnTriggerExit2D(Collider2D other)
+    private bool IsPlayerCloseEnough()
     {
-        if (other.CompareTag("Player"))
+        Vector2 playerPos = (Vector2)Manager.Instance.player.transform.position; // 묵시적 형변환 되지만 명확하게 쓰기 위해 명시적 형변환
+        Vector2 stovePos = transform.position;
+        float distance = Vector2.Distance(playerPos, stovePos);
+        if (distance <= Manager.Instance.interactDistance)
         {
-            isPlayerInside = false;
+            Outline.SetActive(true);
+            return true;
+        }
+        else
+        {
             Outline.SetActive(false);
+            return false;
         }
     }
     private void Update()
     {
-        if (isPlayerInside)
+        if (IsPlayerCloseEnough())
         {
             // 1. 키보드가 연결되어 있는지 안전하게 확인
             if (Keyboard.current == null)
             {
                 return;
-            }
-            // e키 눌렀을 때 화면 안켜져 있으면 UI 띄우고 플레이어 못 움직이게 함
-            // (나중에 요리 들고 e키 누르면 요리가 들어가는 걸 따로 작성할 예정)
-            if (Keyboard.current.eKey.wasPressedThisFrame && stoveUI.localScale == Vector3.zero)
-            {
-                Manager.Instance.Interacting = true;
-                Show();
             }
             if (Keyboard.current.escapeKey.wasPressedThisFrame && stoveUI.localScale == Vector3.one)
             {
