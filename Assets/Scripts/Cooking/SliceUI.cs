@@ -149,13 +149,13 @@ public class SliceUI : MonoBehaviour, IInteractable
     {
         if (playerInventory == null)
         {
-            SetStatus("Inventory is not assigned.");
+            SetStatus("인벤토리 없음");
             return false;
         }
 
         if (!playerInventory.UseIngredient())
         {
-            SetStatus("No ingredients.");
+            SetStatus("재료 부족");
             return false;
         }
 
@@ -177,6 +177,11 @@ public class SliceUI : MonoBehaviour, IInteractable
     {
         isUIOpen = true;
 
+        if (Manager.Instance != null)
+        {
+            Manager.Instance.Interacting = true;
+        }
+
         if (cookingUI != null)
         {
             cookingUI.SetActive(true);
@@ -188,6 +193,11 @@ public class SliceUI : MonoBehaviour, IInteractable
     private void HideUI()
     {
         isUIOpen = false;
+
+        if (Manager.Instance != null)
+        {
+            Manager.Instance.Interacting = false;
+        }
 
         if (cookingUI != null)
         {
