@@ -68,6 +68,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         ShowUI();
     }
 
+
     private bool IsPlayerCloseEnough()
     {
         if (playerInventory == null)
@@ -78,6 +79,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         float distance = Vector2.Distance(transform.position, playerInventory.transform.position);
         return distance <= interactDistance;
     }
+
 
     private void AddCookingProgress()
     {
@@ -144,6 +146,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         UpdateProgressUI();
         SetStatus($"손질중... {Mathf.RoundToInt(cookingProgress * 100f)}%");
     }
+
 
     private bool TryStartCooking()
     {
