@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+<<<<<<< Updated upstream
 using UnityEngine.InputSystem;
 using TMPro;
 
@@ -103,3 +104,10 @@ public class InventoryManager : MonoBehaviour
         }
     }
 }
+=======
+
+public class InventoryManager : MonoBehaviour
+{
+    public List<Item> items = new List<Item>();
+}
+>>>>>>> Stashed changes
