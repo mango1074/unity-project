@@ -182,7 +182,7 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (Manager.Instance != null)
         {
-            Manager.Instance.Interacting = true;
+            Manager.Instance.isInteracting = true;
         }
 
         if (cookingUI != null)
@@ -199,7 +199,7 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (Manager.Instance != null)
         {
-            Manager.Instance.Interacting = false;
+            Manager.Instance.isInteracting = false;
         }
 
         if (cookingUI != null)

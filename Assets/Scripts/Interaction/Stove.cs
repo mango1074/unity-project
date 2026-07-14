@@ -28,7 +28,7 @@ public class Stove : MonoBehaviour, IInteractable
         }
         // 클릭했을 때 화면 안켜져 있으면 UI 띄우고 플레이어 못 움직이게 함
         // (나중에 요리 들고 클릭하면 요리가 들어가는 걸 따로 작성할 예정)
-        Manager.Instance.Interacting = true;
+        Manager.Instance.isInteracting = true;
         Show();
     }
     private bool IsPlayerCloseEnough()
@@ -58,7 +58,7 @@ public class Stove : MonoBehaviour, IInteractable
             }
             if (Keyboard.current.escapeKey.wasPressedThisFrame && stoveUI.localScale == Vector3.one)
             {
-                Manager.Instance.Interacting = false;
+                Manager.Instance.isInteracting = false;
                 Hide();
 
                 if (FoodPulled)

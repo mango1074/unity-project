@@ -6,7 +6,7 @@ TagManager:
   tags:
   - Door
   - Item
-  - stove
+  - PlayerAttack
   layers:
   - Default
   - TransparentFX
@@ -18,7 +18,7 @@ TagManager:
   - Obstacle
   - Player
   - Interactable
-  - 
+  - Knife
   - 
   - 
   - 
