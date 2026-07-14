@@ -997,7 +997,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 1273679010}
   itemRenderer: {fileID: 837594284}
-  startingFood: {fileID: 11400000, guid: ab378e3e20f426441965a1b7f926bf2e, type: 2}
+  startingFood: {fileID: 11400000, guid: f6eba27dc9b4fd74b893b83656570a3b, type: 2}
 --- !u!61 &350251093
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -71938,7 +71938,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 1273679010}
   itemRenderer: {fileID: 618272592}
-  startingFood: {fileID: 11400000, guid: ab378e3e20f426441965a1b7f926bf2e, type: 2}
+  startingFood: {fileID: 11400000, guid: 8708d905d58cc2c40ad876be19f9c17b, type: 2}
 --- !u!61 &1774965821
 BoxCollider2D:
   m_ObjectHideFlags: 0
