@@ -560,7 +560,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98113ccd91a68da48b5ca357f9f5bc6e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Manager
-  knifeNum: 5
+  knifeNum: 1
   isKnifeStuck: 0
   isAttacking: 0
   isInteracting: 0
@@ -569,7 +569,7 @@ MonoBehaviour:
   stoveLevel: 1
   player: {fileID: 1273679002}
   pool: {fileID: 933405348}
-  knifeStuck: []
+  knifeStuck: {fileID: 0}
 --- !u!4 &178916942
 Transform:
   m_ObjectHideFlags: 0
@@ -1108,6 +1108,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OvenCookingStation
   playerInventory: {fileID: 1273679009}
+  playerFoodHolder: {fileID: 0}
+  slicedFoodResult: {fileID: 0}
   cookingUI: {fileID: 681507081}
   progressSlider: {fileID: 1327355224}
   progressFillImage: {fileID: 514795903}

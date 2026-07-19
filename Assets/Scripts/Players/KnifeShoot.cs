@@ -33,7 +33,7 @@ public class KnifeShoot : MonoBehaviour
         // }
     }
 
-    /// 캐릭터가 마우스 방향을 바라보도록 회전
+    /// 캐릭터가 마우스 방향을 바라보도록 회전 (아직 안씀)
     private void RotateTowardsMouse()
     {
         Vector2 mouseWorldPos = mainCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
