@@ -1,17 +1,31 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using TMPro;
 
 public class InventoryManager : MonoBehaviour
 {
-    public List<InventorySlot> items = new List<InventorySlot>();
-
     [SerializeField] private GameObject inventoryPanel;
     [SerializeField] private Transform content;
     [SerializeField] private InventorySlotUI slotPrefab;
+    [SerializeField] private int maxSlotCount = 27;
 
-    
+    [SerializeField] private Item potionAsset;
+    [SerializeField] private Item mushroomAsset;
+    [SerializeField] private Item appleAsset;
+
+    public List<InventorySlot> items = new List<InventorySlot>();
+
+    private List<InventorySlotUI> slotUIs = new List<InventorySlotUI>();
+
+    private void Awake()
+    {
+        // 27개 슬롯을 딱 한 번만 미리 만들어둠 (이후로는 부수지 않음)
+        for (int i = 0; i < maxSlotCount; i++)
+        {
+            InventorySlotUI slotUI = Instantiate(slotPrefab, content);
+            slotUIs.Add(slotUI);
+        }
+    }
 
     public void AddItem(Item item)
     {
@@ -31,11 +45,9 @@ public class InventoryManager : MonoBehaviour
         }
 
         RefreshInventoryUI();
-
         Debug.Log(item.itemName + " 획득!");
     }
 
-    
     public void RemoveItem(Item item)
     {
         InventorySlot slot = items.Find(s => s.item.itemName == item.itemName);
@@ -52,55 +64,40 @@ public class InventoryManager : MonoBehaviour
 
         RefreshInventoryUI();
     }
-    
+
     private void Start()
     {
         inventoryPanel.SetActive(false);
 
-        Item potion = new Item();
-        potion.itemName = "Potion";
-
-        Item mushroom = new Item();
-        mushroom.itemName = "Mushroom";
-
-        AddItem(potion);
-        AddItem(mushroom);
+        AddItem(potionAsset);
+        AddItem(mushroomAsset);
     }
 
     private void Update()
     {
-        if (Keyboard.current != null &&
-        Keyboard.current.iKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame)
         {
-            RefreshInventoryUI();
             inventoryPanel.SetActive(!inventoryPanel.activeSelf);
+
+            if (inventoryPanel.activeSelf)
+                RefreshInventoryUI();
         }
 
         if (Keyboard.current.pKey.wasPressedThisFrame)
         {
-            Item apple = new Item();
-            apple.itemName = "Apple";
-
-            AddItem(apple);
+            AddItem(appleAsset);
         }
     }
 
     private void RefreshInventoryUI()
     {
-        foreach (Transform child in content)
+        // Destroy/Instantiate 없이, 이미 만들어둔 슬롯의 내용만 다시 채움
+        for (int i = 0; i < slotUIs.Count; i++)
         {
-            Destroy(child.gameObject);
-        }
-
-        foreach (InventorySlot slot in items)
-        {
-            InventorySlotUI slotUI = Instantiate(slotPrefab, content);
-
-            slotUI.Setup(
-                slot.item,
-                slot.count
-            );
+            if (i < items.Count)
+                slotUIs[i].Setup(items[i].item, items[i].count);
+            else
+                slotUIs[i].Setup(null, 0);
         }
     }
 }
-
