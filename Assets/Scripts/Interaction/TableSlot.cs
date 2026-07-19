@@ -5,9 +5,15 @@ public class TableSlot : MonoBehaviour, IInteractable
 {
     [SerializeField] private PlayerFoodHolder playerFoodHolder;
     [SerializeField] private SpriteRenderer itemRenderer;
+    [SerializeField] private Transform seatPoint;
     [SerializeField] private FoodData startingFood;
 
     private FoodData currentFood;
+    private CustomerNPC reservedCustomer;
+
+    public bool IsReserved => reservedCustomer != null;
+    public Vector3 SeatPosition => seatPoint != null ? seatPoint.position : transform.position;
+    public FoodData CurrentFood => currentFood;
 
     private void Awake()
     {
@@ -51,6 +57,27 @@ public class TableSlot : MonoBehaviour, IInteractable
         return foodData;
     }
 
+    public bool TryReserve(CustomerNPC customer)
+    {
+        if (customer == null || IsReserved)
+        {
+            return false;
+        }
+
+        reservedCustomer = customer;
+        return true;
+    }
+
+    public void Release(CustomerNPC customer)
+    {
+        if (reservedCustomer != customer)
+        {
+            return;
+        }
+
+        reservedCustomer = null;
+    }
+
     private void TryPlaceFoodFromPlayer()
     {
         if (!playerFoodHolder.TryTakeFood(out FoodData foodData))
@@ -63,6 +90,11 @@ public class TableSlot : MonoBehaviour, IInteractable
 
     private void TryPickUpFoodToPlayer()
     {
+        if (IsReserved)
+        {
+            return;
+        }
+
         if (!playerFoodHolder.TryHoldFood(currentFood))
         {
             return;

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Animator))]
@@ -6,6 +7,8 @@ public class CustomerNPC : MonoBehaviour
 {
     private enum CustomerState
     {
+        MovingToQueue,
+        WaitingInQueue,
         MovingToTable,
         WaitingForFood,
         Eating,
@@ -14,6 +17,9 @@ public class CustomerNPC : MonoBehaviour
 
     [SerializeField] private TableSlot[] tableSlots;
     [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private Transform queuePoint;
+    [SerializeField] private Vector2 queueDirection = Vector2.down;
+    [SerializeField] private float queueSpacing = 1f;
     [SerializeField] private Transform exitPoint;
     [SerializeField] private float moveSpeed = 2f;
     [SerializeField] private float eatTime = 2f;
@@ -25,6 +31,7 @@ public class CustomerNPC : MonoBehaviour
     private Coroutine eatingRoutine;
     private Vector2 moveDirection;
     private Vector2 lastMoveDirection = Vector2.down;
+    private static readonly List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
 
     private void Awake()
     {
@@ -42,6 +49,12 @@ public class CustomerNPC : MonoBehaviour
 
         switch (state)
         {
+            case CustomerState.MovingToQueue:
+                MoveToQueue();
+                break;
+            case CustomerState.WaitingInQueue:
+                WaitInQueue();
+                break;
             case CustomerState.MovingToTable:
                 MoveToTable();
                 break;
@@ -69,9 +82,130 @@ public class CustomerNPC : MonoBehaviour
             return;
         }
 
-        int randomIndex = Random.Range(0, tableSlots.Length);
-        targetTableSlot = tableSlots[randomIndex];
-        state = CustomerState.MovingToTable;
+        if (!TryChooseAvailableTableSlot())
+        {
+            MoveToQueueOrLeave();
+        }
+    }
+
+    private bool TryChooseAvailableTableSlot()
+    {
+        if (tableSlots == null || tableSlots.Length == 0)
+        {
+            return false;
+        }
+
+        int startIndex = Random.Range(0, tableSlots.Length);
+
+        for (int i = 0; i < tableSlots.Length; i++)
+        {
+            int index = (startIndex + i) % tableSlots.Length;
+            TableSlot tableSlot = tableSlots[index];
+
+            if (tableSlot == null || !tableSlot.TryReserve(this))
+            {
+                continue;
+            }
+
+            targetTableSlot = tableSlot;
+            state = CustomerState.MovingToTable;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void MoveToQueueOrLeave()
+    {
+        if (queuePoint == null)
+        {
+            state = CustomerState.Leaving;
+            return;
+        }
+
+        JoinQueue();
+        state = CustomerState.MovingToQueue;
+    }
+
+    private void MoveToQueue()
+    {
+        if (queuePoint == null)
+        {
+            state = CustomerState.Leaving;
+            return;
+        }
+
+        MoveTowards(GetQueuePosition(), false);
+        FaceQueueFront();
+
+        if (IsCloseTo(GetQueuePosition()))
+        {
+            state = CustomerState.WaitingInQueue;
+        }
+    }
+
+    private void WaitInQueue()
+    {
+        MoveTowards(GetQueuePosition(), false);
+        FaceQueueFront();
+
+        if (IsFirstInQueue() && TryChooseAvailableTableSlot())
+        {
+            LeaveQueue();
+        }
+    }
+
+    private void JoinQueue()
+    {
+        if (waitingCustomers.Contains(this))
+        {
+            return;
+        }
+
+        waitingCustomers.Add(this);
+    }
+
+    private void LeaveQueue()
+    {
+        waitingCustomers.Remove(this);
+    }
+
+    private bool IsFirstInQueue()
+    {
+        return waitingCustomers.Count > 0 && waitingCustomers[0] == this;
+    }
+
+    private Vector3 GetQueuePosition()
+    {
+        if (queuePoint == null)
+        {
+            return transform.position;
+        }
+
+        int queueIndex = waitingCustomers.IndexOf(this);
+
+        if (queueIndex < 0)
+        {
+            queueIndex = 0;
+        }
+
+        Vector2 safeQueueDirection = queueDirection == Vector2.zero ? Vector2.down : queueDirection.normalized;
+        Vector3 queueOffset = safeQueueDirection * queueSpacing * queueIndex;
+
+        return queuePoint.position + queueOffset;
+    }
+
+    private void StartLeaving()
+    {
+        LeaveQueue();
+
+        if (targetTableSlot != null)
+        {
+            targetTableSlot.Release(this);
+            targetTableSlot = null;
+        }
+
+        state = CustomerState.Leaving;
     }
 
     private void MoveToTable()
@@ -82,10 +216,11 @@ public class CustomerNPC : MonoBehaviour
             return;
         }
 
-        MoveTowards(targetTableSlot.transform.position);
+        MoveTowards(targetTableSlot.SeatPosition);
 
-        if (IsCloseTo(targetTableSlot.transform.position))
+        if (IsCloseTo(targetTableSlot.SeatPosition))
         {
+            FaceTable();
             state = CustomerState.WaitingForFood;
         }
     }
@@ -97,7 +232,7 @@ public class CustomerNPC : MonoBehaviour
             return;
         }
 
-        FoodData foodData = targetTableSlot.TakeFood();
+        FoodData foodData = targetTableSlot.CurrentFood;
 
         if (foodData == null)
         {
@@ -114,12 +249,14 @@ public class CustomerNPC : MonoBehaviour
 
         yield return new WaitForSeconds(eatTime);
 
-        if (playerInventory != null)
+        FoodData eatenFood = targetTableSlot != null ? targetTableSlot.TakeFood() : null;
+
+        if (playerInventory != null && eatenFood != null)
         {
-            playerInventory.AddMoney(foodData.price);
+            playerInventory.AddMoney(eatenFood.price);
         }
 
-        state = CustomerState.Leaving;
+        StartLeaving();
         eatingRoutine = null;
     }
 
@@ -139,7 +276,7 @@ public class CustomerNPC : MonoBehaviour
         }
     }
 
-    private void MoveTowards(Vector3 targetPosition)
+    private void MoveTowards(Vector3 targetPosition, bool updateLastMoveDirection = true)
     {
         Vector3 currentPosition = transform.position;
         Vector3 nextPosition = Vector3.MoveTowards(
@@ -154,13 +291,41 @@ public class CustomerNPC : MonoBehaviour
         if (moveDirection != Vector2.zero)
         {
             moveDirection = moveDirection.normalized;
-            lastMoveDirection = moveDirection;
+
+            if (updateLastMoveDirection)
+            {
+                lastMoveDirection = moveDirection;
+            }
         }
     }
 
     private bool IsCloseTo(Vector3 targetPosition)
     {
         return Vector2.Distance(transform.position, targetPosition) <= arriveDistance;
+    }
+
+    private void FaceTable()
+    {
+        if (targetTableSlot == null)
+        {
+            return;
+        }
+
+        Vector2 tableDirection = targetTableSlot.transform.position - targetTableSlot.SeatPosition;
+
+        if (tableDirection == Vector2.zero)
+        {
+            return;
+        }
+
+        lastMoveDirection = tableDirection.normalized;
+        SetIdleAnimation();
+    }
+
+    private void FaceQueueFront()
+    {
+        Vector2 safeQueueDirection = queueDirection == Vector2.zero ? Vector2.down : queueDirection.normalized;
+        lastMoveDirection = -safeQueueDirection;
     }
 
     private void UpdateAnimation()
@@ -180,6 +345,13 @@ public class CustomerNPC : MonoBehaviour
 
     private void OnDisable()
     {
+        LeaveQueue();
+
+        if (targetTableSlot != null)
+        {
+            targetTableSlot.Release(this);
+        }
+
         if (eatingRoutine != null)
         {
             StopCoroutine(eatingRoutine);
