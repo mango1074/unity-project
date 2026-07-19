@@ -294,6 +294,7 @@ MonoBehaviour:
   stoveLevel: 1
   player: {fileID: 0}
   pool: {fileID: 0}
+  knifeStuck: {fileID: 0}
 --- !u!4 &178916942
 Transform:
   m_ObjectHideFlags: 0
@@ -1101,6 +1102,7 @@ MonoBehaviour:
   moveSpeed: 5
   goToKnifeSpeed: 10
   AttackArea: []
+  stuckTimeLimit: 0.1
 --- !u!95 &1273679008
 Animator:
   serializedVersion: 7
@@ -1111,7 +1113,7 @@ Animator:
   m_GameObject: {fileID: 1273679002}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: faa313087c2bfee4aa489fd55bf25e01, type: 2}
+  m_Controller: {fileID: 9100000, guid: 65a176c372247d44b9192467e9f5663f, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
