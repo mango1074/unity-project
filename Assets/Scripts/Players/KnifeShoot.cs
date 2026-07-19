@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 public class KnifeShoot : MonoBehaviour
 {
     [Header("발사 설정")]
-    [SerializeField] private float fireCooldown = 0.3f; // 발사 쿨타임(연사 방지)
+    [SerializeField] private float fireCooldown = 0.1f; // 발사 쿨타임(연사 방지)
 
     private Transform firePoint;       // 화살이 생성될 위치 (자신의 위치)
     private float lastFireTime = -999f;
@@ -27,10 +27,10 @@ public class KnifeShoot : MonoBehaviour
             Shoot();
             lastFireTime = Time.time;
         }
-        else if (Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            GetComponentsInChildren<Knife>()[0].KnifeCollect(); // 버그 확인용 회수용 (나중에 삭제 예정)
-        }
+        // else if (Mouse.current.leftButton.wasPressedThisFrame)
+        // {
+        //     GetComponentsInChildren<Knife>()[0].KnifeCollect(); // 버그 확인용 회수용 (나중에 삭제 예정)
+        // }
     }
 
     /// 캐릭터가 마우스 방향을 바라보도록 회전

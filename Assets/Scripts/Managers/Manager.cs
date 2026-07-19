@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 public class Manager : MonoBehaviour
 {
     public static Manager Instance { get; private set; }
 
     [Header("# Attack Info")]
-    public int knifeNum = 1;
+    public int knifeNum;
     public bool isKnifeStuck = false;
     public bool isAttacking = false;
     [Header("# Interact Info")]
@@ -16,6 +17,7 @@ public class Manager : MonoBehaviour
     [Header("# Game Object")]
     public GameObject player;
     public PoolManager pool;
+    public GameObject knifeStuck;
 
     private void Awake()
     {

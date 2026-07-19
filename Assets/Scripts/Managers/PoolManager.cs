@@ -7,7 +7,7 @@ public class PoolManager : MonoBehaviour
     public GameObject[] prefabs;
 
     // 프리펩으로 만든 오브젝트들을 담당하는 리스트
-    List<GameObject>[] pools;
+    public List<GameObject>[] pools;
 
     void Awake()
     {

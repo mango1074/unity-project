@@ -7,6 +7,10 @@ TagManager:
   - Door
   - Item
   - PlayerAttack
+  - stove
+  - PlayerInteraction
+  - Knife
+  - Enemy
   layers:
   - Default
   - TransparentFX
