@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class SliceUI : MonoBehaviour, IInteractable
 {
     [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private PlayerFoodHolder playerFoodHolder;
+    [SerializeField] private FoodData slicedFoodResult;
     [SerializeField] private GameObject cookingUI;
     [SerializeField] private Slider progressSlider;
     [SerializeField] private Image progressFillImage;
@@ -156,6 +158,12 @@ public class SliceUI : MonoBehaviour, IInteractable
             return false;
         }
 
+        if (playerFoodHolder != null && playerFoodHolder.HasFood)
+        {
+            SetStatus("손에 든 음식을 먼저 내려놓으세요");
+            return false;
+        }
+
         if (!playerInventory.UseIngredient())
         {
             SetStatus("재료 부족");
@@ -170,10 +178,21 @@ public class SliceUI : MonoBehaviour, IInteractable
     private void CompleteCooking()
     {
         playerInventory.AddCookedFood();
+        TryHoldSlicedFood();
 
         isCooking = false;
         SetStatus("완료");
         StartCoroutine(HideAfterCompleteMessageRoutine());
+    }
+
+    private void TryHoldSlicedFood()
+    {
+        if (playerFoodHolder == null || slicedFoodResult == null)
+        {
+            return;
+        }
+
+        playerFoodHolder.TryHoldFood(slicedFoodResult);
     }
 
     private void ShowUI()

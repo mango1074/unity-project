@@ -148,11 +148,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98113ccd91a68da48b5ca357f9f5bc6e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Manager
-  Interacting: 0
+  knifeNum: 1
+  isKnifeStuck: 0
+  isAttacking: 0
+  isInteracting: 0
   interactDistance: 2
   temperature: 0
   stoveLevel: 1
   player: {fileID: 0}
+  pool: {fileID: 0}
 --- !u!4 &178916942
 Transform:
   m_ObjectHideFlags: 0
@@ -811,6 +815,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 5
+  goToKnifeSpeed: 10
+  AttackArea: []
 --- !u!95 &1273679008
 Animator:
   serializedVersion: 7
@@ -65982,7 +65988,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1857080605
 RectTransform:
   m_ObjectHideFlags: 0
