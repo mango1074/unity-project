@@ -10,7 +10,6 @@ public class PlayerController : MonoBehaviour
 {
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float goToKnifeSpeed = 10f;
-    [SerializeField] private GameObject[] AttackArea;
     [SerializeField] private float stuckTimeLimit = 0.1f;  // 이 시간 이상 막혀있으면 강제 취소
 
     private Rigidbody2D rb;
@@ -18,7 +17,7 @@ public class PlayerController : MonoBehaviour
     private Vector2 moveInput;
     private Vector2 lastMoveDirection = Vector2.down;
     private float stuckTimer = 0f;
-    private Vector2 previousPosition;
+    private Vector2 previousPosition; // 움직임 멈춤 확인용
 
     private void Awake()
     {
@@ -62,7 +61,6 @@ public class PlayerController : MonoBehaviour
         {
             return;
         }
-
         if (Keyboard.current.aKey.isPressed)
         {
             moveInput.x = -1f;
@@ -71,7 +69,6 @@ public class PlayerController : MonoBehaviour
         {
             moveInput.x = 1f;
         }
-
         if (Keyboard.current.sKey.isPressed)
         {
             moveInput.y = -1f;
@@ -80,9 +77,7 @@ public class PlayerController : MonoBehaviour
         {
             moveInput.y = 1f;
         }
-
         moveInput = moveInput.normalized;
-
         if (moveInput != Vector2.zero)
         {
             lastMoveDirection = moveInput;
@@ -96,34 +91,6 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat("LastMoveX", lastMoveDirection.x);
         animator.SetFloat("LastMoveY", lastMoveDirection.y);
         animator.SetBool("IsMoving", moveInput != Vector2.zero);
-        if (Keyboard.current.spaceKey.wasPressedThisFrame)
-        {
-            StartCoroutine(AttackRoutine());
-        }
-    }
-    private IEnumerator AttackRoutine()
-    {
-        Manager.Instance.isAttacking = true;
-
-        // 공격 트리거 작동 (현재의 LastMoveX, Y 기반으로 공격 시작)
-        animator.SetTrigger("DoAttack");
-        if (lastMoveDirection.y < 0) 
-            AttackArea[0].SetActive(true);
-        else if (lastMoveDirection.y > 0)
-            AttackArea[1].SetActive(true);
-        else if (lastMoveDirection.x < 0)
-            AttackArea[2].SetActive(true);
-        else if (lastMoveDirection.x > 0)
-            AttackArea[3].SetActive(true);
-
-        // 이 시간 동안은 Update()가 작동되지 않아 LastMove가 절대 변하지 않습니다.
-        yield return new WaitForSeconds(0.5f);
-
-        Manager.Instance.isAttacking = false;
-        for(int i = 0; i < AttackArea.Length; i++)
-        {
-            AttackArea[i].SetActive(false);
-        }
     }
     private void GoToKnife()
     {
@@ -133,7 +100,7 @@ public class PlayerController : MonoBehaviour
         float movedDistance = Vector2.Distance(rb.position, previousPosition); // 이동 전후 위치 차이
         float expectedDistance = goToKnifeSpeed * Time.fixedDeltaTime; // 예상 위치 차이
 
-        if (movedDistance < expectedDistance * 0.3f) // 기대 이동량의 30% 미만이면 막힌 것으로 판단
+        if (movedDistance < expectedDistance * 0.5f) // 기대 이동량의 50% 미만이면 막힌 것으로 판단
         {
             stuckTimer += Time.fixedDeltaTime;
             if (stuckTimer >= stuckTimeLimit) // 오래동안 멈춰(엔티티에 막혀) 있으면

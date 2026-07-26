@@ -8,6 +8,7 @@ public class Manager : MonoBehaviour
     public int knifeNum;
     public bool isKnifeStuck = false;
     public bool isAttacking = false;
+    public float knifeDistance;
     [Header("# Interact Info")]
     public bool isInteracting = false;
     public float interactDistance = 2f;
