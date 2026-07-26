@@ -6,9 +6,13 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Collider2D))]
 public class SliceUI : MonoBehaviour, IInteractable
 {
-    [SerializeField] private PlayerInventory playerInventory;
+    [Header("Inventory")]
+    [SerializeField] private InventoryManager inventoryManager;
     [SerializeField] private PlayerFoodHolder playerFoodHolder;
-    [SerializeField] private FoodData slicedFoodResult;
+    [SerializeField] private Item ingredientItem;
+    [SerializeField] private Item slicedItemResult;
+
+    [Header("UI")]
     [SerializeField] private GameObject cookingUI;
     [SerializeField] private Slider progressSlider;
     [SerializeField] private Image progressFillImage;
@@ -73,12 +77,12 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private bool IsPlayerCloseEnough()
     {
-        if (playerInventory == null)
+        if (playerFoodHolder == null)
         {
             return false;
         }
 
-        float distance = Vector2.Distance(transform.position, playerInventory.transform.position);
+        float distance = Vector2.Distance(transform.position, playerFoodHolder.transform.position);
         return distance <= interactDistance;
     }
 
@@ -152,24 +156,41 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private bool TryStartCooking()
     {
-        if (playerInventory == null)
+        if (inventoryManager == null)
         {
             SetStatus("인벤토리 없음");
             return false;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.HasFood)
+        if (playerFoodHolder == null)
         {
-            SetStatus("손에 든 음식을 먼저 내려놓으세요");
+            SetStatus("아이템 홀더 없음");
             return false;
         }
 
-        if (!playerInventory.UseIngredient())
+        if (ingredientItem == null || slicedItemResult == null)
+        {
+            SetStatus("재료 또는 결과 아이템 설정 필요");
+            return false;
+        }
+
+        if (playerFoodHolder.HasItem)
+        {
+            SetStatus("손에 든 아이템을 먼저 내려놓으세요");
+            return false;
+        }
+
+        InventorySlot ingredientSlot = inventoryManager.items.Find(
+            slot => slot.item == ingredientItem && slot.count > 0
+        );
+
+        if (ingredientSlot == null)
         {
             SetStatus("재료 부족");
             return false;
         }
 
+        inventoryManager.RemoveItem(ingredientItem);
         isCooking = true;
         SetStatus("손질 시작! E키를 눌러 손질!");
         return true;
@@ -177,22 +198,21 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void CompleteCooking()
     {
-        playerInventory.AddCookedFood();
-        TryHoldSlicedFood();
+        bool receivedResult = playerFoodHolder.TryHoldItem(slicedItemResult);
 
         isCooking = false;
-        SetStatus("완료");
-        StartCoroutine(HideAfterCompleteMessageRoutine());
-    }
 
-    private void TryHoldSlicedFood()
-    {
-        if (playerFoodHolder == null || slicedFoodResult == null)
+        if (!receivedResult)
         {
-            return;
+            inventoryManager.AddItem(slicedItemResult);
+            SetStatus("손이 비어 있지 않아 인벤토리에 보관했습니다");
+        }
+        else
+        {
+            SetStatus("완료");
         }
 
-        playerFoodHolder.TryHoldFood(slicedFoodResult);
+        StartCoroutine(HideAfterCompleteMessageRoutine());
     }
 
     private void ShowUI()

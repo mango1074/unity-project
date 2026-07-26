@@ -83,10 +83,6 @@ public class InventoryManager : MonoBehaviour
                 RefreshInventoryUI();
         }
 
-        if (Keyboard.current.pKey.wasPressedThisFrame)
-        {
-            AddItem(appleAsset);
-        }
     }
 
     private void RefreshInventoryUI()

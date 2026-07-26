@@ -5,3 +5,12 @@ public enum ItemType
     Flour,
     Soup
 }
+
+public enum ItemEffectType
+{
+    None,
+    Sell,
+    Heal,
+    SpeedBoost,
+    Shield
+}

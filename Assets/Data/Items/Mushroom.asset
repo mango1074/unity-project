@@ -12,6 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
   m_Name: Mushroom
   m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 0
+  itemId: 0
   itemName: Mushroom
   description: Mushroom
   icon: {fileID: 21300194, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  effectType: 0
+  price: 100
+  heal: 0
+  effectRate: 0
