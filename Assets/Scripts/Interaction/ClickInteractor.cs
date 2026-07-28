@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,7 @@ public class ClickInteractor : MonoBehaviour
 
         if (hit == null)
         {
+            Manager.Instance.player.GetComponentInChildren<PlayerAttack>().AttackStart();
             return;
         }
 

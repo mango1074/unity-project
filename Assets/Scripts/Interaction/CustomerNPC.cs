@@ -43,6 +43,19 @@ public class CustomerNPC : MonoBehaviour
         ChooseRandomTableSlot();
     }
 
+    public void Initialize(
+        TableSlot[] availableTableSlots,
+        PlayerInventory inventory,
+        Transform waitingPoint,
+        Transform leavePoint
+    )
+    {
+        tableSlots = availableTableSlots;
+        playerInventory = inventory;
+        queuePoint = waitingPoint;
+        exitPoint = leavePoint;
+    }
+
     private void Update()
     {
         moveDirection = Vector2.zero;
@@ -227,33 +240,33 @@ public class CustomerNPC : MonoBehaviour
 
     private void TryEatFood()
     {
-        if (targetTableSlot == null || !targetTableSlot.HasFood())
+        if (targetTableSlot == null || !targetTableSlot.HasItem())
         {
             return;
         }
 
-        FoodData foodData = targetTableSlot.CurrentFood;
+        Item item = targetTableSlot.CurrentItem;
 
-        if (foodData == null)
+        if (item == null)
         {
             return;
         }
 
-        eatingRoutine = StartCoroutine(EatRoutine(foodData));
+        eatingRoutine = StartCoroutine(EatRoutine());
     }
 
-    private IEnumerator EatRoutine(FoodData foodData)
+    private IEnumerator EatRoutine()
     {
         state = CustomerState.Eating;
         SetIdleAnimation();
 
         yield return new WaitForSeconds(eatTime);
 
-        FoodData eatenFood = targetTableSlot != null ? targetTableSlot.TakeFood() : null;
+        Item eatenItem = targetTableSlot != null ? targetTableSlot.TakeItem() : null;
 
-        if (playerInventory != null && eatenFood != null)
+        if (playerInventory != null && eatenItem != null)
         {
-            playerInventory.AddMoney(eatenFood.price);
+            playerInventory.AddMoney(eatenItem.price);
         }
 
         StartLeaving();

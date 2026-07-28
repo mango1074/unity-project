@@ -3,18 +3,25 @@ using UnityEngine;
 public class CameraFollow : MonoBehaviour
 {
     [SerializeField] private Transform target;
+    [SerializeField] private Vector2 offset;
+    [Min(0f)]
     [SerializeField] private float smoothSpeed = 5f;
 
-    private Vector3 offset;
+    private float cameraZ;
 
     private void Awake()
+    {
+        cameraZ = transform.position.z;
+    }
+
+    private void Start()
     {
         if (target == null)
         {
             return;
         }
 
-        offset = transform.position - target.position;
+        SnapToTarget();
     }
 
     private void LateUpdate()
@@ -24,7 +31,22 @@ public class CameraFollow : MonoBehaviour
             return;
         }
 
-        Vector3 targetPosition = target.position + offset;
-        transform.position = Vector3.Lerp(transform.position, targetPosition, smoothSpeed * Time.deltaTime);
+        Vector3 targetPosition = GetTargetPosition();
+        float followAmount = 1f - Mathf.Exp(-smoothSpeed * Time.deltaTime);
+        transform.position = Vector3.Lerp(transform.position, targetPosition, followAmount);
+    }
+
+    private Vector3 GetTargetPosition()
+    {
+        return new Vector3(
+            target.position.x + offset.x,
+            target.position.y + offset.y,
+            cameraZ
+        );
+    }
+
+    private void SnapToTarget()
+    {
+        transform.position = GetTargetPosition();
     }
 }

@@ -6,20 +6,20 @@ public class TableSlot : MonoBehaviour, IInteractable
     [SerializeField] private PlayerFoodHolder playerFoodHolder;
     [SerializeField] private SpriteRenderer itemRenderer;
     [SerializeField] private Transform seatPoint;
-    [SerializeField] private FoodData startingFood;
+    [SerializeField] private Item startingItem;
 
-    private FoodData currentFood;
+    private Item currentItem;
     private CustomerNPC reservedCustomer;
 
     public bool IsReserved => reservedCustomer != null;
     public Vector3 SeatPosition => seatPoint != null ? seatPoint.position : transform.position;
-    public FoodData CurrentFood => currentFood;
+    public Item CurrentItem => currentItem;
 
     private void Awake()
     {
-        if (startingFood != null)
+        if (startingItem != null)
         {
-            PlaceFood(startingFood);
+            PlaceItem(startingItem);
             return;
         }
 
@@ -33,28 +33,28 @@ public class TableSlot : MonoBehaviour, IInteractable
             return;
         }
 
-        if (currentFood == null)
+        if (currentItem == null)
         {
-            TryPlaceFoodFromPlayer();
+            TryPlaceItemFromPlayer();
             return;
         }
 
-        TryPickUpFoodToPlayer();
+        TryPickUpItemToPlayer();
     }
 
-    public bool HasFood()
+    public bool HasItem()
     {
-        return currentFood != null;
+        return currentItem != null;
     }
 
-    public FoodData TakeFood()
+    public Item TakeItem()
     {
-        FoodData foodData = currentFood;
+        Item item = currentItem;
 
-        currentFood = null;
+        currentItem = null;
         UpdateItemVisual();
 
-        return foodData;
+        return item;
     }
 
     public bool TryReserve(CustomerNPC customer)
@@ -78,35 +78,35 @@ public class TableSlot : MonoBehaviour, IInteractable
         reservedCustomer = null;
     }
 
-    private void TryPlaceFoodFromPlayer()
+    private void TryPlaceItemFromPlayer()
     {
-        if (!playerFoodHolder.TryTakeFood(out FoodData foodData))
+        if (!playerFoodHolder.TryTakeItem(out Item item))
         {
             return;
         }
 
-        PlaceFood(foodData);
+        PlaceItem(item);
     }
 
-    private void TryPickUpFoodToPlayer()
+    private void TryPickUpItemToPlayer()
     {
         if (IsReserved)
         {
             return;
         }
 
-        if (!playerFoodHolder.TryHoldFood(currentFood))
+        if (!playerFoodHolder.TryHoldItem(currentItem))
         {
             return;
         }
 
-        currentFood = null;
+        currentItem = null;
         UpdateItemVisual();
     }
 
-    private void PlaceFood(FoodData foodData)
+    private void PlaceItem(Item item)
     {
-        currentFood = foodData;
+        currentItem = item;
         UpdateItemVisual();
     }
 
@@ -117,8 +117,8 @@ public class TableSlot : MonoBehaviour, IInteractable
             return;
         }
 
-        itemRenderer.sprite = currentFood != null ? currentFood.foodIcon : null;
-        itemRenderer.enabled = currentFood != null;
+        itemRenderer.sprite = currentItem != null ? currentItem.icon : null;
+        itemRenderer.enabled = currentItem != null;
     }
 
     private void Reset()
