@@ -7,7 +7,8 @@ public class Stove : MonoBehaviour, IInteractable
     [SerializeField] private RectTransform stoveUI; // 보이고 안보이게 하기용
     [SerializeField] private StoveHUD stoveHUD;
     [SerializeField] private GameObject Outline;
-    [SerializeField] private FoodData foodData;
+    [SerializeField] private InventoryManager inventoryManager;
+    [SerializeField] private PlayerFoodHolder playerFoodHolder;
 
     private WaitForSeconds waitLong;
     private WaitForSeconds waitShort;
@@ -15,6 +16,9 @@ public class Stove : MonoBehaviour, IInteractable
     private bool isHeating = false;
     private bool HeatEnd = false;
     private bool FoodPulled = false;
+    private bool isCookingSuccessful;
+    private Item ingredientInStove;
+    private Item pendingResult;
     private void Awake()
     {
         waitLong = new WaitForSeconds(0.1f);
@@ -83,6 +87,12 @@ public class Stove : MonoBehaviour, IInteractable
     {
         if (isHeating == false && HeatEnd == false)
         {
+            if (!TryLoadIngredient())
+            {
+                return;
+            }
+
+            stoveHUD.FoodImageChange(ingredientInStove);
             stoveHUD.HeatStart();
             StartCoroutine(HeatUpRoutine());
         }
@@ -90,13 +100,110 @@ public class Stove : MonoBehaviour, IInteractable
         {
             isHeating = false;
             HeatEnd = true;
+            isCookingSuccessful = IsSuccessfulTemperature();
             stoveHUD.HeatStop();
         }
         else
         {
-            FoodPulled = true;
-            stoveHUD.PullFood();
+            PullProcessedItem();
         }
+    }
+
+    private bool TryLoadIngredient()
+    {
+        if (playerFoodHolder == null)
+        {
+            stoveHUD.ShowMessage("아이템 홀더가 연결되지 않았습니다");
+            return false;
+        }
+
+        Item heldItem = playerFoodHolder.HeldItem;
+
+        if (heldItem == null)
+        {
+            return TryLoadIngredientFromInventory();
+        }
+
+        if (!heldItem.TryGetProcessResult(ItemProcessType.Stove, out Item resultItem))
+        {
+            stoveHUD.ShowMessage("가열할 수 없는 아이템입니다");
+            return false;
+        }
+
+        if (!playerFoodHolder.TryTakeItem(out ingredientInStove))
+        {
+            stoveHUD.ShowMessage("재료를 가져오지 못했습니다");
+            return false;
+        }
+
+        pendingResult = resultItem;
+        return true;
+    }
+
+    private bool TryLoadIngredientFromInventory()
+    {
+        if (inventoryManager == null)
+        {
+            stoveHUD.ShowMessage("가열할 재료가 없습니다");
+            return false;
+        }
+
+        for (int i = 0; i < inventoryManager.items.Count; i++)
+        {
+            InventorySlot slot = inventoryManager.items[i];
+
+            if (slot.item == null || slot.count <= 0 ||
+                !slot.item.TryGetProcessResult(ItemProcessType.Stove, out Item stoveResult))
+            {
+                continue;
+            }
+
+            ingredientInStove = slot.item;
+            pendingResult = stoveResult;
+            inventoryManager.RemoveItem(slot.item);
+            return true;
+        }
+
+        stoveHUD.ShowMessage("가열할 재료가 없습니다");
+        return false;
+    }
+
+    private void PullProcessedItem()
+    {
+        if (FoodPulled || ingredientInStove == null)
+        {
+            return;
+        }
+
+        Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStove;
+        bool receivedItem = playerFoodHolder != null && playerFoodHolder.TryHoldItem(outputItem);
+
+        if (!receivedItem && inventoryManager != null)
+        {
+            inventoryManager.AddItem(outputItem);
+            receivedItem = true;
+        }
+
+        if (!receivedItem)
+        {
+            stoveHUD.ShowMessage("결과 아이템을 받을 수 없습니다");
+            return;
+        }
+
+        stoveHUD.FoodImageChange(outputItem);
+        stoveHUD.PullFood();
+        FoodPulled = true;
+        ingredientInStove = null;
+        pendingResult = null;
+    }
+
+    private bool IsSuccessfulTemperature()
+    {
+        float minTemperature = 90f - (Manager.Instance.stoveLevel - 1) * 5f;
+        float maxTemperature = 110f + (Manager.Instance.stoveLevel - 1) * 5f;
+
+        return Manager.Instance.temperature >= minTemperature &&
+               Manager.Instance.temperature <= maxTemperature;
     }
 
     // 온도를 지속적으로 올리는 코루틴 함수
@@ -104,9 +211,10 @@ public class Stove : MonoBehaviour, IInteractable
     {
         isHeating = true;
 
-        switch (foodData.foodId)
+        switch (ingredientInStove.itemId)
         {
             case 0:
+            default:
                 // 온도가 200도가 될 때까지 반복 실행
                 while (true)
                 {

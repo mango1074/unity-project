@@ -288,11 +288,12 @@ MonoBehaviour:
   knifeNum: 1
   isKnifeStuck: 0
   isAttacking: 0
+  knifeDistance: 0
   isInteracting: 0
   interactDistance: 2
   temperature: 0
   stoveLevel: 1
-  player: {fileID: 0}
+  player: {fileID: 1273679002}
   pool: {fileID: 0}
   knifeStuck: {fileID: 0}
 --- !u!4 &178916942
@@ -856,6 +857,7 @@ GameObject:
   - component: {fileID: 1062239352}
   - component: {fileID: 1062239354}
   - component: {fileID: 1062239353}
+  - component: {fileID: 1062239355}
   m_Layer: 5
   m_Name: TimeText
   m_TagString: Untagged
@@ -982,6 +984,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1062239351}
   m_CullTransparentMesh: 1
+--- !u!114 &1062239355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1062239351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bae8b87e39bcecd469bc227656664ddb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TimeDisplayUI
+  timeText: {fileID: 1062239353}
 --- !u!1 &1126383744
 GameObject:
   m_ObjectHideFlags: 0
@@ -1239,7 +1254,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 5
   goToKnifeSpeed: 10
-  AttackArea: []
   stuckTimeLimit: 0.1
 --- !u!95 &1273679008
 Animator:
@@ -14476,6 +14490,11 @@ MonoBehaviour:
   hoursPerDay: 24
   daysPerSeason: 30
   seasonsPerYear: 4
+  debugMinute: 0
+  debugHour: 0
+  debugDay: 0
+  debugSeason: 0
+  debugYear: 0
 --- !u!4 &1451848324
 Transform:
   m_ObjectHideFlags: 0
@@ -66632,6 +66651,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 1273679006}
+  offset: {x: 0, y: 0}
   smoothSpeed: 5
 --- !u!114 &1946349822
 MonoBehaviour:

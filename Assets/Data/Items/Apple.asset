@@ -21,3 +21,6 @@ MonoBehaviour:
   price: 100
   heal: 0
   effectRate: 0
+  processResults:
+  - processType: 0
+    resultItem: {fileID: 11400000, guid: ab1d3307c1dcce142aea110dbe08b33b, type: 2}

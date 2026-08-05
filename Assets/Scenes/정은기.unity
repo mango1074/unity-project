@@ -745,6 +745,7 @@ MonoBehaviour:
   knifeNum: 5
   isKnifeStuck: 0
   isAttacking: 0
+  knifeDistance: 0
   isInteracting: 0
   interactDistance: 2
   temperature: 0
@@ -1339,8 +1340,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OvenCookingStation
   inventoryManager: {fileID: 1933769658}
   playerFoodHolder: {fileID: 991618388}
-  ingredientItem: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
-  slicedItemResult: {fileID: 11400000, guid: ab1d3307c1dcce142aea110dbe08b33b, type: 2}
   cookingUI: {fileID: 681507081}
   progressSlider: {fileID: 1327355224}
   progressFillImage: {fileID: 514795903}
@@ -2529,6 +2528,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 991618388}
+  inventoryManager: {fileID: 1933769658}
   itemRenderer: {fileID: 1335333253}
   seatPoint: {fileID: 699127831}
   startingItem: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
@@ -53631,11 +53631,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 5
   goToKnifeSpeed: 10
-  AttackArea:
-  - {fileID: 1848555861}
-  - {fileID: 1193232344}
-  - {fileID: 87917480}
-  - {fileID: 1657153279}
   stuckTimeLimit: 0.1
 --- !u!95 &1273679008
 Animator:
@@ -53876,6 +53871,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 991618388}
+  inventoryManager: {fileID: 0}
   itemRenderer: {fileID: 1107635133}
   seatPoint: {fileID: 612642861}
   startingItem: {fileID: 0}
@@ -68358,6 +68354,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KnifeShoot
   fireCooldown: 0.1
+  obstacleLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
 --- !u!1 &1648480234
 GameObject:
   m_ObjectHideFlags: 0
@@ -79649,7 +79648,8 @@ MonoBehaviour:
   stoveUI: {fileID: 1101646460}
   stoveHUD: {fileID: 1101646461}
   Outline: {fileID: 1648480234}
-  foodData: {fileID: 11400000, guid: f6eba27dc9b4fd74b893b83656570a3b, type: 2}
+  inventoryManager: {fileID: 1933769658}
+  playerFoodHolder: {fileID: 991618388}
 --- !u!61 &1774156762
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -79897,6 +79897,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 991618388}
+  inventoryManager: {fileID: 0}
   itemRenderer: {fileID: 451895337}
   seatPoint: {fileID: 535770791}
   startingItem: {fileID: 11400000, guid: a3fa6e88a0980b14680f4629065a8450, type: 2}
@@ -79946,6 +79947,60 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 2.00005, y: 2}
   m_EdgeRadius: 0
+--- !u!1 &1910641795
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1910641797}
+  - component: {fileID: 1910641796}
+  m_Layer: 0
+  m_Name: TimeManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1910641796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1910641795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22e4f422126fe894e89de4961a67d039, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TimeManager
+  realSecondsPerGameMinute: 1
+  minutesPerHour: 60
+  hoursPerDay: 24
+  daysPerSeason: 30
+  seasonsPerYear: 4
+  debugMinute: 0
+  debugHour: 0
+  debugDay: 0
+  debugSeason: 0
+  debugYear: 0
+--- !u!4 &1910641797
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1910641795}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.77337, y: -0.0277, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1933769657
 GameObject:
   m_ObjectHideFlags: 0
@@ -80733,3 +80788,4 @@ SceneRoots:
   - {fileID: 1933769659}
   - {fileID: 81204745}
   - {fileID: 1457228214}
+  - {fileID: 1910641797}

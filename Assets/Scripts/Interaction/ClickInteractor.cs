@@ -1,14 +1,17 @@
-using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class ClickInteractor : MonoBehaviour
 {
+    public static ClickInteractor Instance { get; private set; }
+
     [SerializeField] private Camera targetCamera;
     [SerializeField] private LayerMask interactableLayer;
 
     private void Awake()
     {
+        Instance = this;
+
         if (targetCamera == null)
         {
             targetCamera = Camera.main;
@@ -22,18 +25,33 @@ public class ClickInteractor : MonoBehaviour
             return;
         }
 
-        if (!Mouse.current.leftButton.wasPressedThisFrame)
+        bool leftClicked = Mouse.current.leftButton.wasPressedThisFrame;
+        bool rightClicked = Mouse.current.rightButton.wasPressedThisFrame;
+
+        if (!leftClicked && !rightClicked)
         {
             return;
         }
 
-        Vector2 mouseScreenPosition = Mouse.current.position.ReadValue();
-        Vector3 mouseWorldPosition = targetCamera.ScreenToWorldPoint(mouseScreenPosition);
-        Collider2D hit = Physics2D.OverlapPoint(mouseWorldPosition, interactableLayer);
+        Collider2D hit = GetColliderUnderPointer();
 
         if (hit == null)
         {
-            Manager.Instance.player.GetComponentInChildren<PlayerAttack>().AttackStart();
+            if (leftClicked)
+            {
+                Manager.Instance.player.GetComponentInChildren<PlayerAttack>().AttackStart();
+            }
+
+            return;
+        }
+
+        if (rightClicked)
+        {
+            ISecondaryInteractable secondaryInteractable =
+                hit.GetComponent<ISecondaryInteractable>() ??
+                hit.GetComponentInParent<ISecondaryInteractable>();
+
+            secondaryInteractable?.SecondaryInteract();
             return;
         }
 
@@ -47,6 +65,31 @@ public class ClickInteractor : MonoBehaviour
         if (interactable != null)
         {
             interactable.Interact();
+        }
+    }
+
+    public static bool IsPointerOverInteractable()
+    {
+        return Instance != null && Instance.GetColliderUnderPointer() != null;
+    }
+
+    private Collider2D GetColliderUnderPointer()
+    {
+        if (Mouse.current == null || targetCamera == null)
+        {
+            return null;
+        }
+
+        Vector2 mouseScreenPosition = Mouse.current.position.ReadValue();
+        Vector3 mouseWorldPosition = targetCamera.ScreenToWorldPoint(mouseScreenPosition);
+        return Physics2D.OverlapPoint(mouseWorldPosition, interactableLayer);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
         }
     }
 }
