@@ -5,7 +5,6 @@ using System.Collections;
 public class PlayerAttack : MonoBehaviour
 {
     [SerializeField] private GameObject[] attackArea;
-    [SerializeField] public float damage=3f;
     private Animator animator;
     private WaitForSeconds wait; // 칼 공격시간
     private void Awake()
@@ -25,7 +24,7 @@ public class PlayerAttack : MonoBehaviour
 
         Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
         Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
-        Vector2 mouseDir = (mouseWorldPos - transform.position);
+        Vector2 mouseDir = (mouseWorldPos - transform.position).normalized;
         animator.SetFloat("AttackX", mouseDir.x);
         animator.SetFloat("AttackY", mouseDir.y);
 
