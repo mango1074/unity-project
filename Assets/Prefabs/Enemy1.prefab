@@ -196,5 +196,10 @@ MonoBehaviour:
   speed: 3
   health: 20
   maxHealth: 20
-  detectRange: 5
+  damage: 5
+  detectRange: 7
+  attackRange: 2
   target: {fileID: 0}
+  player:
+    serializedVersion: 2
+    m_Bits: 256
