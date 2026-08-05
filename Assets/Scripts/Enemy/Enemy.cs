@@ -1,15 +1,26 @@
+using TMPro;
 using UnityEngine;
+using System.Collections;
+using UnityEditor.Build.Content;
+using UnityEditor;
 
 public class Enemy : MonoBehaviour
 {
     [SerializeField] private float speed;
     [SerializeField] private float health;
     [SerializeField] private float maxHealth;
-    [SerializeField] private float detectRange = 5f;
+    [SerializeField] private float damage;
+    [SerializeField] private float detectRange;
+    [SerializeField] private float attackRange;
     [SerializeField] private Rigidbody2D target;
+    [SerializeField] private LayerMask player;
 
     private Vector2 moveDirection;
+    private Vector2 attackDir;
     private Vector2 lastMoveDirection = Vector2.down;
+    private Vector3 attackOffset;
+    private bool isAttacking=false;
+    private Collider2D hit;
 
     private Rigidbody2D rb;
     private Collider2D coll; // 캡슐이든 box이든 Collider2D로 조정 가능
@@ -28,11 +39,33 @@ public class Enemy : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.freezeRotation = true;
     }
+    public void Init(EnemyData enemyData)
+    {
+        anim.runtimeAnimatorController = enemyData.animCon;
+        speed = enemyData.speed;
+        damage = enemyData.damage;
+        health = enemyData.maxHealth;
+        maxHealth = enemyData.maxHealth;
+        detectRange = enemyData.detectRange;
+        attackRange = enemyData.AttackRange;
+    }
 
     void FixedUpdate()
     {
+        if (isAttacking) {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
         float distance = Vector2.Distance(transform.position, target.position);
-        if (distance <= detectRange)
+        if (distance <= attackRange)
+        {
+            isAttacking = true;
+            moveDirection = Vector2.zero;
+            rb.bodyType = RigidbodyType2D.Kinematic;
+
+            StartCoroutine(Attack());
+        }
+        else if (distance <= detectRange)
         {
             moveDirection = (target.position - rb.position).normalized;
             lastMoveDirection = moveDirection;
@@ -54,12 +87,18 @@ public class Enemy : MonoBehaviour
         anim.SetFloat("LastMoveY", lastMoveDirection.y);
         anim.SetBool("IsMoving", moveDirection != Vector2.zero);
     }
-    void OnTriggerEnter2D(Collider2D collision)
+    void OnTriggerEnter2D(Collider2D collision) // 공격 받을때
     {
         if (!collision.CompareTag("PlayerAttack"))
             return;
 
-        health -= collision.GetComponentInParent<PlayerAttack>().damage;
+        health -= Manager.Instance.knifeDamage;
+
+        Transform damagePopup = Manager.Instance.pool.Get(1).transform;
+        damagePopup.transform.SetParent(transform, false);
+        damagePopup.localPosition = Vector3.zero;
+        damagePopup.GetComponent<DamagePopup>().Setup(Manager.Instance.knifeDamage, false);
+
         if (health > 0)
         {
             // Hit Animation
@@ -71,6 +110,40 @@ public class Enemy : MonoBehaviour
     }
     private void Dead()
     {
+        // dead animation (아마 희미해지는(ship of fools처럼)걸로 할듯?)
         gameObject.SetActive(false);
+    }
+    private IEnumerator Attack()
+    {
+        EnemyAttackArea enemyAttackArea = Manager.Instance.pool.Get(2).GetComponent<EnemyAttackArea>();
+        attackDir = (target.position - rb.position).normalized;
+        float dirX = attackDir.x < 0 ? -1 : 1;
+        float dirY = attackDir.y < 0 ? -1 : 1;
+        if (Mathf.Abs(attackDir.x) < Mathf.Abs(attackDir.y)) {
+            attackOffset = new Vector3(0,dirY-1,0);
+            dirX=0;
+        } 
+        else {
+            attackOffset = new Vector3(dirX,-1,0);
+            dirY=0;
+        }
+
+        lastMoveDirection = new Vector2(dirX,dirY);
+        UpdateAnimation();
+        enemyAttackArea.Setup(transform.position + attackOffset,1+Mathf.Abs(dirX),1+Mathf.Abs(dirY),1);
+        yield return new WaitForSeconds(1f);
+        if (attackOffset.x == 0)
+            hit = Physics2D.OverlapBox(transform.position + attackOffset, new Vector2(1,2), 0f, player);
+        else
+            hit = Physics2D.OverlapBox(transform.position + attackOffset, new Vector2(2,1), 0f, player);
+        if (hit != null)
+        {
+            Manager.Instance.health -= damage;
+            Debug.Log($"플레이어 {damage}피해 입음");
+        }
+        hit = null;
+        yield return new WaitForSeconds(2f);
+        rb.bodyType = RigidbodyType2D.Dynamic;
+        isAttacking = false;
     }
 }

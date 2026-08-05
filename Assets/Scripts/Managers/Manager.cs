@@ -9,12 +9,21 @@ public class Manager : MonoBehaviour
     public bool isKnifeStuck = false;
     public bool isAttacking = false;
     public float knifeDistance;
+    public float knifeDamage;
+    public float knifeThrowDamage;
+
     [Header("# Interact Info")]
     public bool isInteracting = false;
     public float interactDistance = 2f;
+
+    [Header("# Player Info")]
+    public float health;
+    public float maxhealth=100f;
+
     [Header("# Stove Info")]
     public float temperature = 0f;
     public int stoveLevel = 1;
+
     [Header("# Game Object")]
     public GameObject player;
     public PoolManager pool;
