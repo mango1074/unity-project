@@ -289,8 +289,12 @@ MonoBehaviour:
   isKnifeStuck: 0
   isAttacking: 0
   knifeDistance: 0
+  knifeDamage: 0
+  knifeThrowDamage: 0
   isInteracting: 0
   interactDistance: 2
+  health: 0
+  maxhealth: 100
   temperature: 0
   stoveLevel: 1
   player: {fileID: 0}
@@ -997,6 +1001,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimeDisplayUI
   timeText: {fileID: 1062239353}
+  dateText: {fileID: 0}
 --- !u!1 &1126383744
 GameObject:
   m_ObjectHideFlags: 0
@@ -14488,13 +14493,9 @@ MonoBehaviour:
   realSecondsPerGameMinute: 1
   minutesPerHour: 60
   hoursPerDay: 24
-  daysPerSeason: 30
+  daysPerMonth: 30
+  monthsPerSeason: 3
   seasonsPerYear: 4
-  debugMinute: 0
-  debugHour: 0
-  debugDay: 0
-  debugSeason: 0
-  debugYear: 0
 --- !u!4 &1451848324
 Transform:
   m_ObjectHideFlags: 0

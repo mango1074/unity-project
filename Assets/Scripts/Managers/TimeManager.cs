@@ -1,29 +1,34 @@
 using System;
 using UnityEngine;
 
+public enum Season //계절시스템
+{
+    Spring,
+    Summer,
+    Autumn,
+    Winter
+}
+
 public class TimeManager : MonoBehaviour
 {
     public static TimeManager Instance { get; private set; }
 
     [Header("시간 설정")]
-    [SerializeField] private float realSecondsPerGameMinute = 0.625f; // 15분 = 24시간 기준
+    [SerializeField] private float realSecondsPerGameMinute = 0.625f;
     [SerializeField] private int minutesPerHour = 60;
     [SerializeField] private int hoursPerDay = 24;
-    [SerializeField] private int daysPerSeason = 30;
-    [SerializeField] private int seasonsPerYear = 4;
 
-    [Header("디버그용")]
-    [SerializeField] private int debugMinute;
-    [SerializeField] private int debugHour;
-    [SerializeField] private int debugDay;
-    [SerializeField] private int debugSeason;
-    [SerializeField] private int debugYear;
+    [Header("날짜 설정")]
+    [SerializeField] private int daysPerMonth = 10;
+    [SerializeField] private int monthsPerSeason = 3;
+    [SerializeField] private int seasonsPerYear = 4;
 
     public int CurrentMinute { get; private set; }
     public int CurrentHour { get; private set; }
-    public int CurrentDay { get; private set; }
-    public int CurrentSeason { get; private set; }
-    public int CurrentYear { get; private set; }
+    public int CurrentDay { get; private set; }      
+    public int CurrentMonth { get; private set; }     
+    public Season CurrentSeason { get; private set; }
+    public int CurrentYear { get; private set; }    
     public bool IsPaused { get; private set; }
 
     private float timer;
@@ -31,7 +36,9 @@ public class TimeManager : MonoBehaviour
     public event Action OnMinuteChanged;
     public event Action OnHourChanged;
     public event Action OnDayChanged;
+    public event Action OnMonthChanged;
     public event Action OnSeasonChanged;
+    public event Action OnYearChanged;
 
     private void Awake()
     {
@@ -42,6 +49,11 @@ public class TimeManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        //초기설정
+        if (CurrentDay == 0) CurrentDay = 1;
+        if (CurrentMonth == 0) CurrentMonth = 1;
+        if (CurrentYear == 0) CurrentYear = 1;
     }
 
     private void Update()
@@ -54,13 +66,6 @@ public class TimeManager : MonoBehaviour
             timer = 0f;
             AdvanceMinute();
         }
-
-        //인스펙터
-        debugMinute = CurrentMinute;
-        debugHour = CurrentHour;
-        debugDay = CurrentDay;
-        debugSeason = CurrentSeason;
-        debugYear = CurrentYear;
     }
 
     private void AdvanceMinute()
@@ -77,33 +82,70 @@ public class TimeManager : MonoBehaviour
             if (CurrentHour >= hoursPerDay)
             {
                 CurrentHour = 0;
-                CurrentDay++;
-                OnDayChanged?.Invoke();
-
-                if (CurrentDay >= daysPerSeason)
-                {
-                    CurrentDay = 0;
-                    CurrentSeason++;
-                    OnSeasonChanged?.Invoke();
-
-                    if (CurrentSeason >= seasonsPerYear)
-                    {
-                        CurrentSeason = 0;
-                        CurrentYear++;
-                    }
-                }
+                AdvanceDay();
             }
+        }
+    }
+
+    private void AdvanceDay()
+    {
+        CurrentDay++;
+        OnDayChanged?.Invoke();
+
+        if (CurrentDay > daysPerMonth)
+        {
+            CurrentDay = 1;
+            AdvanceMonth();
+        }
+    }
+
+    private void AdvanceMonth()
+    {
+        CurrentMonth++;
+        OnMonthChanged?.Invoke();
+
+        if (CurrentMonth > monthsPerSeason)
+        {
+            CurrentMonth = 1;
+            AdvanceSeason();
+        }
+    }
+
+    private void AdvanceSeason()
+    {
+        int nextSeason = ((int)CurrentSeason + 1) % seasonsPerYear;
+        CurrentSeason = (Season)nextSeason;
+        OnSeasonChanged?.Invoke();
+
+        if (nextSeason == 0) 
+        {
+            CurrentYear++;
+            OnYearChanged?.Invoke();
         }
     }
 
     public void SetPaused(bool paused) => IsPaused = paused;
 
-    public void LoadTime(int minute, int hour, int day, int season, int year)
+    // 세이브/로드용
+    public void LoadTime(int minute, int hour, int day, int month, Season season, int year)
     {
         CurrentMinute = minute;
         CurrentHour = hour;
         CurrentDay = day;
+        CurrentMonth = month;
         CurrentSeason = season;
         CurrentYear = year;
+    }
+
+    public string GetSeasonKorean()
+    {
+        return CurrentSeason switch
+        {
+            Season.Spring => "봄",
+            Season.Summer => "여름",
+            Season.Autumn => "가을",
+            Season.Winter => "겨울",
+            _ => ""
+        };
     }
 }
