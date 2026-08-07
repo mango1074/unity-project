@@ -14,3 +14,9 @@ public enum ItemEffectType
     SpeedBoost,
     Shield
 }
+
+public enum ItemProcessType
+{
+    Slice,
+    Stove
+}

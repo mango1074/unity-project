@@ -297,7 +297,7 @@ MonoBehaviour:
   maxhealth: 100
   temperature: 0
   stoveLevel: 1
-  player: {fileID: 0}
+  player: {fileID: 1273679002}
   pool: {fileID: 0}
   knifeStuck: {fileID: 0}
 --- !u!4 &178916942

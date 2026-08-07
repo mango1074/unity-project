@@ -1,9 +1,10 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]
-public class TableSlot : MonoBehaviour, IInteractable
+public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
 {
     [SerializeField] private PlayerFoodHolder playerFoodHolder;
+    [SerializeField] private InventoryManager inventoryManager;
     [SerializeField] private SpriteRenderer itemRenderer;
     [SerializeField] private Transform seatPoint;
     [SerializeField] private Item startingItem;
@@ -17,6 +18,11 @@ public class TableSlot : MonoBehaviour, IInteractable
 
     private void Awake()
     {
+        if (inventoryManager == null)
+        {
+            inventoryManager = FindAnyObjectByType<InventoryManager>();
+        }
+
         if (startingItem != null)
         {
             PlaceItem(startingItem);
@@ -40,6 +46,19 @@ public class TableSlot : MonoBehaviour, IInteractable
         }
 
         TryPickUpItemToPlayer();
+    }
+
+    public void SecondaryInteract()
+    {
+        if (currentItem == null || IsReserved || inventoryManager == null)
+        {
+            return;
+        }
+
+        Item itemToStore = currentItem;
+        currentItem = null;
+        inventoryManager.AddItem(itemToStore);
+        UpdateItemVisual();
     }
 
     public bool HasItem()

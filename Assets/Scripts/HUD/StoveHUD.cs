@@ -87,9 +87,13 @@ public class StoveHUD : MonoBehaviour
         // ★중요: 인스펙터의 Right 칸에 양수를 넣으려면 코드에서는 마이너스(-)를 붙여야 함!
         successArea.offsetMax = new Vector2(-180 + (Manager.Instance.stoveLevel - 1) * 10, successArea.offsetMax.y);
     }
-    public void FoodImageChange(FoodData foodData)
+    public void FoodImageChange(Item item)
     {
-        FoodImage.sprite = foodData.foodIcon;
+        FoodImage.sprite = item != null ? item.icon : null;
+    }
+    public void ShowMessage(string message)
+    {
+        resultText.text = message;
     }
     public void StoveHUDReset()
     {

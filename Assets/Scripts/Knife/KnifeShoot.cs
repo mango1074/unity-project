@@ -26,7 +26,7 @@ public class KnifeShoot : MonoBehaviour
         // 누르기 시작 → 조준(프리뷰) 시작
         if (Mouse.current.rightButton.wasPressedThisFrame)
         {
-            isAiming = true;
+            isAiming = !ClickInteractor.IsPointerOverInteractable();
         }
 
         // 누르고 있는 동안 → 매 프레임 조준선 갱신

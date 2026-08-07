@@ -9,8 +9,6 @@ public class SliceUI : MonoBehaviour, IInteractable
     [Header("Inventory")]
     [SerializeField] private InventoryManager inventoryManager;
     [SerializeField] private PlayerFoodHolder playerFoodHolder;
-    [SerializeField] private Item ingredientItem;
-    [SerializeField] private Item slicedItemResult;
 
     [Header("UI")]
     [SerializeField] private GameObject cookingUI;
@@ -35,6 +33,7 @@ public class SliceUI : MonoBehaviour, IInteractable
     private bool isCooking;
     private bool isShowingCompleteMessage;
     private float cookingProgress;
+    private Item pendingResult;
 
     private void Awake()
     {
@@ -156,62 +155,95 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private bool TryStartCooking()
     {
-        if (inventoryManager == null)
-        {
-            SetStatus("인벤토리 없음");
-            return false;
-        }
-
         if (playerFoodHolder == null)
         {
             SetStatus("아이템 홀더 없음");
             return false;
         }
 
-        if (ingredientItem == null || slicedItemResult == null)
+        Item heldItem = playerFoodHolder.HeldItem;
+
+        if (heldItem == null)
         {
-            SetStatus("재료 또는 결과 아이템 설정 필요");
+            if (!TryTakeSliceIngredientFromInventory(out Item inventoryResult))
+            {
+                SetStatus("손질할 재료가 없습니다");
+                return false;
+            }
+
+            pendingResult = inventoryResult;
+            isCooking = true;
+            SetStatus("손질 시작! E키를 눌러 손질!");
+            return true;
+        }
+
+        if (!heldItem.TryGetProcessResult(ItemProcessType.Slice, out Item resultItem))
+        {
+            SetStatus("손질할 수 없는 아이템입니다");
             return false;
         }
 
-        if (playerFoodHolder.HasItem)
+        if (!playerFoodHolder.TryTakeItem(out Item consumedItem))
         {
-            SetStatus("손에 든 아이템을 먼저 내려놓으세요");
+            SetStatus("재료를 가져오지 못했습니다");
             return false;
         }
 
-        InventorySlot ingredientSlot = inventoryManager.items.Find(
-            slot => slot.item == ingredientItem && slot.count > 0
-        );
-
-        if (ingredientSlot == null)
-        {
-            SetStatus("재료 부족");
-            return false;
-        }
-
-        inventoryManager.RemoveItem(ingredientItem);
+        pendingResult = resultItem;
         isCooking = true;
         SetStatus("손질 시작! E키를 눌러 손질!");
         return true;
     }
 
+    private bool TryTakeSliceIngredientFromInventory(out Item resultItem)
+    {
+        resultItem = null;
+
+        if (inventoryManager == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < inventoryManager.items.Count; i++)
+        {
+            InventorySlot slot = inventoryManager.items[i];
+
+            if (slot.item == null || slot.count <= 0 ||
+                !slot.item.TryGetProcessResult(ItemProcessType.Slice, out Item sliceResult))
+            {
+                continue;
+            }
+
+            inventoryManager.RemoveItem(slot.item);
+            resultItem = sliceResult;
+            return true;
+        }
+
+        return false;
+    }
+
     private void CompleteCooking()
     {
-        bool receivedResult = playerFoodHolder.TryHoldItem(slicedItemResult);
+        bool receivedResult = playerFoodHolder.TryHoldItem(pendingResult);
 
         isCooking = false;
 
-        if (!receivedResult)
+        if (!receivedResult && inventoryManager != null)
         {
-            inventoryManager.AddItem(slicedItemResult);
+            inventoryManager.AddItem(pendingResult);
             SetStatus("손이 비어 있지 않아 인벤토리에 보관했습니다");
+        }
+        else if (!receivedResult)
+        {
+            SetStatus("결과 아이템을 받을 수 없습니다");
+            return;
         }
         else
         {
             SetStatus("완료");
         }
 
+        pendingResult = null;
         StartCoroutine(HideAfterCompleteMessageRoutine());
     }
 
