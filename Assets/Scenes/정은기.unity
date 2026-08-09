@@ -713,6 +713,37 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 2, y: 3}
   m_EdgeRadius: 0
+--- !u!1 &111296515
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 111296516}
+  m_Layer: 0
+  m_Name: Test
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &111296516
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 111296515}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &178916940
 GameObject:
   m_ObjectHideFlags: 0
@@ -746,8 +777,12 @@ MonoBehaviour:
   isKnifeStuck: 0
   isAttacking: 0
   knifeDistance: 0
+  knifeDamage: 0
+  knifeThrowDamage: 0
   isInteracting: 0
   interactDistance: 2
+  health: 0
+  maxhealth: 100
   temperature: 0
   stoveLevel: 1
   player: {fileID: 1273679002}
@@ -80789,3 +80824,4 @@ SceneRoots:
   - {fileID: 81204745}
   - {fileID: 1457228214}
   - {fileID: 1910641797}
+  - {fileID: 111296516}
