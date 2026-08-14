@@ -72,6 +72,11 @@ public class Knife : MonoBehaviour
         }
         Manager.Instance.isKnifeStuck = true;
         Manager.Instance.knifeStuck = gameObject;
+        if (collision.CompareTag("Enemy"))
+        {
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            transform.SetParent(collision.transform, true);
+        }
         // Debug.Log("매니저에 오브젝트 넣음");
         gameObject.layer = LayerMask.NameToLayer("Default"); // 칼과 플레이어와 겹칠 수 있게 해줌
         Manager.Instance.player.GetComponent<PlayerController>().StuckTimerReset();

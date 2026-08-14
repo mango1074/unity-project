@@ -194,9 +194,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd7c305ad022f454e9755bb2e0ccce4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DamagePopup
-  moveSpeed: 1.2
-  lifeTime: 0.8
-  fadeStartRatio: 0.5
-  popScale: 1.4
-  popDuration: 0.1
-  critColor: {r: 1, g: 0.45, b: 0.15, a: 1}

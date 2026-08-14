@@ -21,13 +21,12 @@ public class DamagePopup : MonoBehaviour
     private float timer;
     private float popTimer;
     private bool isPopping = true;
-
     void Awake()
     {
         text = GetComponent<TextMeshPro>();
     }
 
-    public void Setup(float damage, bool isCrit = false)
+    public void Setup(float damage, bool isCrit, Transform spawnTransform)
     {
         text.text = Mathf.RoundToInt(damage).ToString();
         baseColor = isCrit ? critColor : Color.white;
@@ -36,7 +35,8 @@ public class DamagePopup : MonoBehaviour
         timer = lifeTime;
         popTimer = 0f;
         isPopping = true;
-        transform.localScale = Vector3.zero;
+        transform.SetParent(spawnTransform, false);
+        transform.localPosition = Vector3.zero;
         Vector3 randomOffset = new Vector3(
             Random.Range(-randomOffsetRange, randomOffsetRange),
             Random.Range(-0.1f, 0.1f),
@@ -63,9 +63,6 @@ public class DamagePopup : MonoBehaviour
 
         // 위로 떠오르기
         transform.position += Vector3.up * moveSpeed * Time.deltaTime;
-
-        // 스케일 1로 다시 점점 줄이기
-        // transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one, Time.deltaTime * 10f);
 
         timer -= Time.deltaTime;
 
