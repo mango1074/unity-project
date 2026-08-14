@@ -12,12 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
   m_Name: Potion
   m_EditorClassIdentifier: Assembly-CSharp::Item
-  itemType: 0
-  itemId: 0
-  itemName: Potion
-  description: Potion
+  itemType: 3
+  itemId: 1055
+  itemName: "\uD68C\uBCF5 \uBB3C\uC57D"
+  description: "\uCCB4\uB825\uC744 \uD68C\uBCF5\uD558\uB294 \uC18C\uBAA8\uD488\uC785\uB2C8\uB2E4."
   icon: {fileID: -6710957523028292382, guid: 26d435702dedb784694895af12418eff, type: 3}
-  effectType: 0
+  effectType: 2
   price: 100
-  heal: 0
+  heal: 20
   effectRate: 0
+  heatProfile: 0
+  processResults: []

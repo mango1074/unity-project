@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: PepperStirFry
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 2
+  itemId: 1042
+  itemName: "\uD30C\uD504\uB9AC\uCE74 \uBCF6\uC74C"
+  description: "\uD30C\uD504\uB9AC\uCE74\uC758 \uC544\uC0AD\uD568\uC744 \uC0B4\uB9B0
+    \uBCF6\uC74C \uC694\uB9AC."
+  icon: {fileID: 21302184, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  effectType: 1
+  price: 280
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  processResults: []

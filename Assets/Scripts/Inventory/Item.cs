@@ -12,6 +12,7 @@ public class Item : ScriptableObject
 {
     [Header("Main Info")]
     public ItemType itemType;
+    [Min(0)]
     public int itemId;
     public string itemName;
 
@@ -25,6 +26,10 @@ public class Item : ScriptableObject
     public int price;
     public float heal;
     public float effectRate;
+
+    [Header("Cooking")]
+    [Tooltip("가열할 때 온도가 변하는 방식을 정합니다. 아이템 ID와는 별개의 설정입니다.")]
+    public ItemHeatProfile heatProfile;
 
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;

@@ -211,9 +211,10 @@ public class Stove : MonoBehaviour, IInteractable
     {
         isHeating = true;
 
-        switch (ingredientInStove.itemId)
+        // itemId는 아이템을 구분하는 번호이고, 가열 방식은 별도의 heatProfile로 정합니다.
+        switch (ingredientInStove.heatProfile)
         {
-            case 0:
+            case ItemHeatProfile.SteadyRise:
             default:
                 // 온도가 200도가 될 때까지 반복 실행
                 while (true)
@@ -233,7 +234,7 @@ public class Stove : MonoBehaviour, IInteractable
                     yield return waitLong;
                 }
                 break;
-            case 1:
+            case ItemHeatProfile.Cooling:
                 Manager.Instance.temperature = 200f;
                 while (true)
                 {
@@ -251,7 +252,7 @@ public class Stove : MonoBehaviour, IInteractable
                     yield return waitLong;
                 }
                 break;
-            case 2:
+            case ItemHeatProfile.Accelerating:
                 waitNum = 100;
                 while (true)
                 {
@@ -269,7 +270,7 @@ public class Stove : MonoBehaviour, IInteractable
                     if (waitNum>1) waitNum--;
                 }
                 break;
-            case 3:
+            case ItemHeatProfile.Decelerating:
                 waitNum = 1;
                 while (true)
                 {

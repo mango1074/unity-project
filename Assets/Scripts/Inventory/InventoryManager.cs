@@ -2,6 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[System.Serializable]
+public class StartingInventoryItem
+{
+    public Item item;
+
+    [Min(1)]
+    public int count = 1;
+}
+
 public class InventoryManager : MonoBehaviour
 {
     [SerializeField] private GameObject inventoryPanel;
@@ -9,9 +18,10 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private InventorySlotUI slotPrefab;
     [SerializeField] private int maxSlotCount = 27;
 
-    [SerializeField] private Item potionAsset;
-    [SerializeField] private Item mushroomAsset;
-    [SerializeField] private Item appleAsset;
+    [Header("Test Inventory")]
+    [Tooltip("켜면 Play 시작 시 아래 목록의 아이템을 인벤토리에 추가합니다.")]
+    [SerializeField] private bool useTestStartingItems = true;
+    [SerializeField] private List<StartingInventoryItem> testStartingItems = new List<StartingInventoryItem>();
 
     public List<InventorySlot> items = new List<InventorySlot>();
 
@@ -69,8 +79,28 @@ public class InventoryManager : MonoBehaviour
     {
         inventoryPanel.SetActive(false);
 
-        AddItem(potionAsset);
-        AddItem(mushroomAsset);
+        if (useTestStartingItems)
+        {
+            AddTestStartingItems();
+        }
+    }
+
+    private void AddTestStartingItems()
+    {
+        foreach (StartingInventoryItem startingItem in testStartingItems)
+        {
+            if (startingItem == null || startingItem.item == null)
+            {
+                continue;
+            }
+
+            int itemCount = Mathf.Max(1, startingItem.count);
+
+            for (int i = 0; i < itemCount; i++)
+            {
+                AddItem(startingItem.item);
+            }
+        }
     }
 
     private void Update()

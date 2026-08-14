@@ -1,9 +1,9 @@
 public enum ItemType
 {
-    Mushroom,
-    Meat,
-    Flour,
-    Soup
+    Ingredient,
+    PreparedIngredient,
+    Dish,
+    Consumable
 }
 
 public enum ItemEffectType
@@ -19,4 +19,12 @@ public enum ItemProcessType
 {
     Slice,
     Stove
+}
+
+public enum ItemHeatProfile
+{
+    SteadyRise,
+    Cooling,
+    Accelerating,
+    Decelerating
 }
