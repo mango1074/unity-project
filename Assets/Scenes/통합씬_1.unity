@@ -754,6 +754,9 @@ MonoBehaviour:
   interactDistance: 2
   health: 100
   maxhealth: 100
+  defence: 50
+  criticalChance: 50
+  criticalMultiplier: 2
   temperature: 0
   stoveLevel: 1
   player: {fileID: 1273679002}
@@ -83314,8 +83317,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a4da17cb105015442b6efc3737715a64, type: 2}
-  m_sharedMaterial: {fileID: 3596327046009636366, guid: a4da17cb105015442b6efc3737715a64, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: a184c1a60c49850449e65bf1a55eb144, type: 2}
+  m_sharedMaterial: {fileID: -8061895160399544259, guid: a184c1a60c49850449e65bf1a55eb144, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
