@@ -4,7 +4,7 @@ public class Manager : MonoBehaviour
 {
     public static Manager Instance { get; private set; }
 
-    [Header("# Attack Info")]
+    [Header("# Knife Info")]
     public int knifeNum;
     public bool isKnifeStuck = false;
     public bool isAttacking = false;
@@ -19,6 +19,9 @@ public class Manager : MonoBehaviour
     [Header("# Player Info")]
     public float health;
     public float maxhealth=100f;
+    public float defence=50;
+    public float criticalChance=50;
+    public float criticalMultiplier=2;
 
     [Header("# Stove Info")]
     public float temperature = 0f;

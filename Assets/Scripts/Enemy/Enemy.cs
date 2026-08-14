@@ -3,6 +3,7 @@ using UnityEngine;
 using System.Collections;
 using UnityEditor.Build.Content;
 using UnityEditor;
+using System.Runtime.ConstrainedExecution;
 
 public class Enemy : MonoBehaviour
 {
@@ -21,6 +22,7 @@ public class Enemy : MonoBehaviour
     private Vector3 attackOffset;
     private bool isAttacking=false;
     private Collider2D hit;
+    private float getDamage;
 
     private Rigidbody2D rb;
     private Collider2D coll; // 캡슐이든 box이든 Collider2D로 조정 가능
@@ -56,7 +58,7 @@ public class Enemy : MonoBehaviour
             rb.linearVelocity = Vector2.zero;
             return;
         }
-        float distance = Vector2.Distance(transform.position, target.position);
+        float distance = Vector2.Distance(transform.position + new Vector3(0,-0.3f,0), target.position);
         if (distance <= attackRange)
         {
             isAttacking = true;
@@ -89,15 +91,10 @@ public class Enemy : MonoBehaviour
     }
     void OnTriggerEnter2D(Collider2D collision) // 공격 받을때
     {
-        if (!collision.CompareTag("PlayerAttack"))
+        if (!collision.CompareTag("PlayerAttack") && !collision.CompareTag("Knife"))
             return;
 
-        health -= Manager.Instance.knifeDamage;
-
-        Transform damagePopup = Manager.Instance.pool.Get(1).transform;
-        damagePopup.transform.SetParent(transform, false);
-        damagePopup.localPosition = Vector3.zero;
-        damagePopup.GetComponent<DamagePopup>().Setup(Manager.Instance.knifeDamage, false);
+        GetDamage(collision);
 
         if (health > 0)
         {
@@ -108,9 +105,32 @@ public class Enemy : MonoBehaviour
             Dead();
         }
     }
+    private void GetDamage(Collider2D collision)
+    {
+        getDamage = collision.CompareTag("PlayerAttack") ? Manager.Instance.knifeDamage : Manager.Instance.knifeThrowDamage;
+        // bool isCrit = Random.Range(1,101) <= Manager.Instance.criticalChance; // 이건 크리 확률이 정수일때만 정상 작동!
+        bool isCrit = Random.value <= Manager.Instance.criticalChance / 100f; // 소수여도 작동하게 만들려면 이렇게 해야 함!
+        float criticalMultiplier = isCrit ? Manager.Instance.criticalMultiplier : 1;
+        health -= getDamage * criticalMultiplier;
+
+        Transform damagePopup = Manager.Instance.pool.Get(1).transform;
+        Debug.Log("데미지 입음!");
+        damagePopup.GetComponent<DamagePopup>().Setup(getDamage * criticalMultiplier, isCrit, transform);
+    }
     private void Dead()
     {
         // dead animation (아마 희미해지는(ship of fools처럼)걸로 할듯?)
+        Knife[] attachedKnives = GetComponentsInChildren<Knife>();
+        foreach (var knife in attachedKnives)
+        {
+            knife.transform.SetParent(null, true); // 월드 위치 유지하며 분리
+            knife.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic; // 다시 정상 물리 상태로
+        }
+        DamagePopup[] damagePopups = GetComponentsInChildren<DamagePopup>();
+        foreach (var damagePopup in damagePopups)
+        {
+            damagePopup.transform.SetParent(null, false);
+        }
         gameObject.SetActive(false);
     }
     private IEnumerator Attack()
@@ -138,8 +158,8 @@ public class Enemy : MonoBehaviour
             hit = Physics2D.OverlapBox(transform.position + attackOffset, new Vector2(2,1), 0f, player);
         if (hit != null)
         {
-            Manager.Instance.health -= damage;
-            Debug.Log($"플레이어 {damage}피해 입음");
+            Manager.Instance.health -= damage * (1 - Manager.Instance.defence / 100f);
+            Debug.Log($"플레이어 {damage * (1 - Manager.Instance.defence / 100f)}피해 입음");
         }
         hit = null;
         yield return new WaitForSeconds(2f);

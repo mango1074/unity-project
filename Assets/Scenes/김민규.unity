@@ -674,6 +674,9 @@ MonoBehaviour:
   interactDistance: 2
   health: 100
   maxhealth: 100
+  defence: 50
+  criticalChance: 50
+  criticalMultiplier: 2
   temperature: 0
   stoveLevel: 1
   player: {fileID: 1273679002}
@@ -1218,8 +1221,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OvenCookingStation
   inventoryManager: {fileID: 0}
   playerFoodHolder: {fileID: 0}
-  ingredientItem: {fileID: 0}
-  slicedItemResult: {fileID: 0}
   cookingUI: {fileID: 681507081}
   progressSlider: {fileID: 1327355224}
   progressFillImage: {fileID: 514795903}
@@ -2938,6 +2939,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 0}
+  inventoryManager: {fileID: 0}
   itemRenderer: {fileID: 1335333253}
   seatPoint: {fileID: 699127831}
   startingItem: {fileID: 0}
@@ -55006,6 +55008,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 0}
+  inventoryManager: {fileID: 0}
   itemRenderer: {fileID: 1107635133}
   seatPoint: {fileID: 612642861}
   startingItem: {fileID: 0}
@@ -81985,7 +81988,8 @@ MonoBehaviour:
   stoveUI: {fileID: 1101646460}
   stoveHUD: {fileID: 1101646461}
   Outline: {fileID: 1648480234}
-  foodData: {fileID: 11400000, guid: f6eba27dc9b4fd74b893b83656570a3b, type: 2}
+  inventoryManager: {fileID: 0}
+  playerFoodHolder: {fileID: 0}
 --- !u!61 &1774156762
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -82155,6 +82159,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TableSlot
   playerFoodHolder: {fileID: 0}
+  inventoryManager: {fileID: 0}
   itemRenderer: {fileID: 451895337}
   seatPoint: {fileID: 535770791}
   startingItem: {fileID: 0}
