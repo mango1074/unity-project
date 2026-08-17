@@ -23,5 +23,5 @@ MonoBehaviour:
   effectRate: 0
   heatProfile: 2
   processResults:
-  - processType: 1
+  - processType: 3
     resultItem: {fileID: 11400000, guid: fb3ba121f89a55b439185314375c24cc, type: 2}

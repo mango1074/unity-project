@@ -1,107 +1,202 @@
-using System;
-using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
+[AddComponentMenu("Cooking/Stove HUD")]
 public class StoveHUD : MonoBehaviour
 {
-    [SerializeField] Slider tempSlider;
-    [SerializeField] Button button;
-    [SerializeField] Text buttonText;
-    [SerializeField] Image fill;
-    [SerializeField] Text tempText;
-    [SerializeField] Text resultText;
-    [SerializeField] RectTransform successArea;
-    [SerializeField] Text successStartText;
-    [SerializeField] Text successEndText;
-    [SerializeField] Image FoodImage;
-    [SerializeField] ParticleSystem fireParticle;
+    [SerializeField] private Slider tempSlider;
+    [SerializeField] private Button button;
+    [SerializeField] private Text buttonText;
+    [SerializeField] private Image fill;
+    [SerializeField] private Text tempText;
+    [SerializeField] private Text resultText;
+    [SerializeField] private RectTransform successArea;
+    [SerializeField] private Text successStartText;
+    [SerializeField] private Text successEndText;
+    [FormerlySerializedAs("FoodImage")]
+    [SerializeField] private Image foodImage;
+    [SerializeField] private ParticleSystem fireParticle;
 
-    Color color;
-    void LateUpdate()
+    private Stove stove;
+    private readonly Color defaultFoodColor = Color.white;
+
+    public void Bind(Stove sourceStove)
     {
-        if (Manager.Instance.temperature >= 90 - (Manager.Instance.stoveLevel - 1) * 5 &&
-            Manager.Instance.temperature <= 110 + (Manager.Instance.stoveLevel - 1) * 5)
-        {
-            fill.color = Color.yellow;
-            tempText.color = Color.yellow;
-        }
-        else if (Manager.Instance.temperature <= 90)
-        {
-            fill.color = Color.lightBlue; 
-            tempText.color = Color.lightBlue;
-        }
-        else
-        {
-            fill.color = Color.red;
-            tempText.color = Color.red;
-        }
-        tempSlider.value = Manager.Instance.temperature / 200;
-        tempText.text = string.Format("{0}°", Manager.Instance.temperature);
-        successStartText.text = string.Format("{0}°", 90 - (Manager.Instance.stoveLevel - 1) * 5);
-        successEndText.text = string.Format("{0}°", 110 + (Manager.Instance.stoveLevel - 1) * 5);
+        stove = sourceStove;
     }
+
+    private void LateUpdate()
+    {
+        if (stove == null)
+        {
+            return;
+        }
+
+        float temperature = stove.CurrentTemperature;
+
+        if (fill != null && tempText != null)
+        {
+            if (stove.IsSuccessfulTemperature())
+            {
+                fill.color = Color.yellow;
+                tempText.color = Color.yellow;
+            }
+            else if (temperature < stove.SuccessMinimum)
+            {
+                fill.color = Color.lightBlue;
+                tempText.color = Color.lightBlue;
+            }
+            else
+            {
+                fill.color = Color.red;
+                tempText.color = Color.red;
+            }
+        }
+
+        if (tempSlider != null)
+        {
+            tempSlider.value = temperature / Mathf.Max(1f, stove.MaximumTemperature);
+        }
+
+        if (tempText != null)
+        {
+            tempText.text = $"{temperature:0}°";
+        }
+
+        if (successStartText != null)
+        {
+            successStartText.text = $"{stove.SuccessMinimum:0}°";
+        }
+
+        if (successEndText != null)
+        {
+            successEndText.text = $"{stove.SuccessMaximum:0}°";
+        }
+    }
+
     public void HeatStart()
     {
-        fireParticle.Play();
-        buttonText.text = "중단하기";
+        fireParticle?.Play();
+
+        if (buttonText != null)
+        {
+            buttonText.text = "중단하기";
+        }
+
+        if (button != null)
+        {
+            button.interactable = true;
+        }
     }
+
     public void HeatStop()
     {
-        // 요리 자리에 요리 이름 들어갈 듯
-        if (Manager.Instance.temperature >= 90 - (Manager.Instance.stoveLevel-1) * 5 && 
-            Manager.Instance.temperature <= 110 + (Manager.Instance.stoveLevel-1) * 5)
+        if (stove == null)
         {
-            resultText.color = Color.yellow;
-            resultText.text = string.Format("최종상태: 요리 완성!");
-            UnityEngine.ColorUtility.TryParseHtmlString("#C7CD90", out color);
-            FoodImage.color = color;
+            return;
         }
-        else if (Manager.Instance.temperature <= 90)
+
+        if (stove.IsSuccessfulTemperature())
         {
-            resultText.color = Color.lightBlue;
-            resultText.text = string.Format("최종상태: 덜 익은 요리");
+            SetResult(Color.yellow, "최종상태: 요리 완성!");
+
+            if (ColorUtility.TryParseHtmlString("#C7CD90", out Color cookedColor) && foodImage != null)
+            {
+                foodImage.color = cookedColor;
+            }
+        }
+        else if (stove.CurrentTemperature < stove.SuccessMinimum)
+        {
+            SetResult(Color.lightBlue, "최종상태: 덜 익은 요리");
         }
         else
         {
-            resultText.color = Color.black;
-            resultText.text = string.Format("최종상태: 탄 요리");
-            UnityEngine.ColorUtility.TryParseHtmlString("#222222", out color);
-            FoodImage.color = color;
+            SetResult(Color.black, "최종상태: 탄 요리");
+
+            if (ColorUtility.TryParseHtmlString("#222222", out Color burntColor) && foodImage != null)
+            {
+                foodImage.color = burntColor;
+            }
         }
-        fireParticle.Stop();
-        buttonText.text = "요리 꺼내기";
+
+        fireParticle?.Stop();
+
+        if (buttonText != null)
+        {
+            buttonText.text = "요리 꺼내기";
+        }
     }
-    public void PullFood()
-    {
-        button.interactable = false;
-        // 인벤토리에 음식을 넣는 코드
-    }
+
     public void StoveLevelUp()
     {
-        Manager.Instance.stoveLevel += 1;
-        // 크기 확장
-        successArea.offsetMin = new Vector2(180 - (Manager.Instance.stoveLevel - 1) * 10, successArea.offsetMin.y);
+        if (Manager.Instance == null)
+        {
+            return;
+        }
 
-        // 2. Right(x)와 Top(y) 수정
-        // ★중요: 인스펙터의 Right 칸에 양수를 넣으려면 코드에서는 마이너스(-)를 붙여야 함!
-        successArea.offsetMax = new Vector2(-180 + (Manager.Instance.stoveLevel - 1) * 10, successArea.offsetMax.y);
+        Manager.Instance.stoveLevel += 1;
+
+        if (successArea == null)
+        {
+            return;
+        }
+
+        int levelOffset = (Manager.Instance.stoveLevel - 1) * 10;
+        successArea.offsetMin = new Vector2(180 - levelOffset, successArea.offsetMin.y);
+        successArea.offsetMax = new Vector2(-180 + levelOffset, successArea.offsetMax.y);
     }
+
     public void FoodImageChange(Item item)
     {
-        FoodImage.sprite = item != null ? item.icon : null;
+        if (foodImage != null)
+        {
+            foodImage.sprite = item != null ? item.icon : null;
+        }
     }
+
     public void ShowMessage(string message)
     {
-        resultText.text = message;
+        if (resultText != null)
+        {
+            resultText.text = message;
+        }
     }
+
     public void StoveHUDReset()
     {
-        UnityEngine.ColorUtility.TryParseHtmlString("#FFFFFF", out color);
-        FoodImage.color = color; // 색깔을 초기색깔로 변환
-        button.interactable = true;
-        Manager.Instance.temperature = 0;
-        buttonText.text = "가열 시작";
-        resultText.text = "";
+        if (foodImage != null)
+        {
+            foodImage.color = defaultFoodColor;
+            foodImage.sprite = null;
+        }
+
+        if (button != null)
+        {
+            button.interactable = true;
+        }
+
+        if (buttonText != null)
+        {
+            buttonText.text = "가열 시작";
+        }
+
+        if (resultText != null)
+        {
+            resultText.text = string.Empty;
+        }
+
+        fireParticle?.Stop();
+    }
+
+    private void SetResult(Color color, string message)
+    {
+        if (resultText == null)
+        {
+            return;
+        }
+
+        resultText.color = color;
+        resultText.text = message;
     }
 }

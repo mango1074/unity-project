@@ -33,6 +33,7 @@ public class SliceUI : MonoBehaviour, IInteractable
     private bool isCooking;
     private bool isShowingCompleteMessage;
     private float cookingProgress;
+    private Item sourceItem;
     private Item pendingResult;
 
     private void Awake()
@@ -50,7 +51,7 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            HideUI();
+            CancelAndClose();
             return;
         }
 
@@ -65,7 +66,12 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     public void Interact()
     {
-        if (!IsPlayerCloseEnough())
+        if (!IsPlayerCloseEnough() || isUIOpen)
+        {
+            return;
+        }
+
+        if (Manager.Instance != null && Manager.Instance.isInteracting)
         {
             return;
         }
@@ -165,12 +171,13 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (heldItem == null)
         {
-            if (!TryTakeSliceIngredientFromInventory(out Item inventoryResult))
+            if (!TryTakeSliceIngredientFromInventory(out Item inventoryIngredient, out Item inventoryResult))
             {
                 SetStatus("손질할 재료가 없습니다");
                 return false;
             }
 
+            sourceItem = inventoryIngredient;
             pendingResult = inventoryResult;
             isCooking = true;
             SetStatus("손질 시작! E키를 눌러 손질!");
@@ -189,14 +196,16 @@ public class SliceUI : MonoBehaviour, IInteractable
             return false;
         }
 
+        sourceItem = consumedItem;
         pendingResult = resultItem;
         isCooking = true;
         SetStatus("손질 시작! E키를 눌러 손질!");
         return true;
     }
 
-    private bool TryTakeSliceIngredientFromInventory(out Item resultItem)
+    private bool TryTakeSliceIngredientFromInventory(out Item ingredientItem, out Item resultItem)
     {
+        ingredientItem = null;
         resultItem = null;
 
         if (inventoryManager == null)
@@ -215,6 +224,7 @@ public class SliceUI : MonoBehaviour, IInteractable
             }
 
             inventoryManager.RemoveItem(slot.item);
+            ingredientItem = slot.item;
             resultItem = sliceResult;
             return true;
         }
@@ -244,7 +254,44 @@ public class SliceUI : MonoBehaviour, IInteractable
         }
 
         pendingResult = null;
+        sourceItem = null;
         StartCoroutine(HideAfterCompleteMessageRoutine());
+    }
+
+    private void CancelAndClose()
+    {
+        if (isCooking && sourceItem != null && !TryReturnItem(sourceItem))
+        {
+            SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+            return;
+        }
+
+        isCooking = false;
+        sourceItem = null;
+        pendingResult = null;
+        ResetProgress();
+        HideUI();
+    }
+
+    private bool TryReturnItem(Item item)
+    {
+        if (item == null)
+        {
+            return true;
+        }
+
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item))
+        {
+            return true;
+        }
+
+        if (inventoryManager != null)
+        {
+            inventoryManager.AddItem(item);
+            return true;
+        }
+
+        return false;
     }
 
     private void ShowUI()

@@ -1,0 +1,463 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+public enum TimedCookingStyle
+{
+    StopAtRightTime,
+    FlipThenStop
+}
+
+[RequireComponent(typeof(Collider2D))]
+public class TimedCookingStation : MonoBehaviour, IInteractable
+{
+    [Header("Station")]
+    [SerializeField] private string stationName = "조리대";
+    [SerializeField] private ItemProcessType processType = ItemProcessType.Oven;
+    [SerializeField] private TimedCookingStyle cookingStyle = TimedCookingStyle.StopAtRightTime;
+
+    [Header("Inventory")]
+    [SerializeField] private InventoryManager inventoryManager;
+    [SerializeField] private PlayerFoodHolder playerFoodHolder;
+
+    [Header("Cooking UI")]
+    [SerializeField] private GameObject cookingUI;
+    [SerializeField] private Slider progressSlider;
+    [SerializeField] private Image progressFillImage;
+    [SerializeField] private Text statusText;
+    [SerializeField] private Image foodImage;
+
+    [Header("Timing")]
+    [Min(0.1f)]
+    [SerializeField] private float totalDuration = 8f;
+    [Range(0f, 1f)]
+    [SerializeField] private float successStart = 0.65f;
+    [Range(0f, 1f)]
+    [SerializeField] private float successEnd = 0.85f;
+    [Range(0f, 1f)]
+    [SerializeField] private float flipStart = 0.3f;
+    [Range(0f, 1f)]
+    [SerializeField] private float flipEnd = 0.5f;
+
+    [Header("Interaction")]
+    [Min(0.1f)]
+    [SerializeField] private float interactDistance = 2f;
+
+    [Header("Progress Colors")]
+    [SerializeField] private Color waitingColor = new Color(0.35f, 0.7f, 1f);
+    [SerializeField] private Color actionColor = new Color(1f, 0.8f, 0.2f);
+    [SerializeField] private Color successColor = new Color(0.25f, 0.85f, 0.35f);
+    [SerializeField] private Color failedColor = new Color(0.9f, 0.25f, 0.2f);
+
+    private bool isUIOpen;
+    private bool isCooking;
+    private bool isCookingComplete;
+    private bool hasFlipped;
+    private bool madeTimingMistake;
+    private bool isCookingSuccessful;
+    private float cookingProgress;
+    private Item ingredientInStation;
+    private Item pendingResult;
+
+    private void Awake()
+    {
+        if (inventoryManager == null)
+        {
+            inventoryManager = FindAnyObjectByType<InventoryManager>();
+        }
+
+        if (playerFoodHolder == null)
+        {
+            playerFoodHolder = FindAnyObjectByType<PlayerFoodHolder>();
+        }
+
+        ResetStationState();
+        HideUI();
+    }
+
+    private void Update()
+    {
+        if (!isUIOpen || Keyboard.current == null)
+        {
+            return;
+        }
+
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CancelAndClose();
+            return;
+        }
+
+        if (isCookingComplete)
+        {
+            if (Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                PullProcessedItem();
+            }
+
+            return;
+        }
+
+        if (!isCooking)
+        {
+            if (Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                TryStartCooking();
+            }
+
+            return;
+        }
+
+        AdvanceCookingProgress();
+
+        if (Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            HandleCookingAction();
+        }
+    }
+
+    public void Interact()
+    {
+        if (!IsPlayerCloseEnough() || isUIOpen)
+        {
+            return;
+        }
+
+        if (Manager.Instance != null && Manager.Instance.isInteracting)
+        {
+            return;
+        }
+
+        ShowUI();
+    }
+
+    private bool IsPlayerCloseEnough()
+    {
+        if (playerFoodHolder == null)
+        {
+            return false;
+        }
+
+        return Vector2.Distance(transform.position, playerFoodHolder.transform.position) <= interactDistance;
+    }
+
+    private bool TryStartCooking()
+    {
+        if (!TryTakeIngredient(out Item ingredient, out Item resultItem))
+        {
+            SetStatus($"{stationName}에서 조리할 재료가 없습니다");
+            return false;
+        }
+
+        ingredientInStation = ingredient;
+        pendingResult = resultItem;
+        cookingProgress = 0f;
+        hasFlipped = false;
+        madeTimingMistake = false;
+        isCookingSuccessful = false;
+        isCookingComplete = false;
+        isCooking = true;
+
+        UpdateFoodImage(ingredientInStation, Color.white);
+        UpdateProgressUI();
+        SetStatus(GetCookingInstruction());
+        return true;
+    }
+
+    private bool TryTakeIngredient(out Item ingredient, out Item resultItem)
+    {
+        ingredient = null;
+        resultItem = null;
+
+        if (playerFoodHolder != null && playerFoodHolder.HeldItem != null)
+        {
+            Item heldItem = playerFoodHolder.HeldItem;
+
+            if (!heldItem.TryGetProcessResult(processType, out resultItem))
+            {
+                SetStatus($"{heldItem.itemName}은(는) {stationName}에서 조리할 수 없습니다");
+                return false;
+            }
+
+            return playerFoodHolder.TryTakeItem(out ingredient);
+        }
+
+        if (inventoryManager == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < inventoryManager.items.Count; i++)
+        {
+            InventorySlot slot = inventoryManager.items[i];
+
+            if (slot.item == null || slot.count <= 0 ||
+                !slot.item.TryGetProcessResult(processType, out Item inventoryResult))
+            {
+                continue;
+            }
+
+            ingredient = slot.item;
+            resultItem = inventoryResult;
+            inventoryManager.RemoveItem(slot.item);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void AdvanceCookingProgress()
+    {
+        cookingProgress += Time.deltaTime / Mathf.Max(0.1f, totalDuration);
+        cookingProgress = Mathf.Clamp01(cookingProgress);
+        UpdateProgressUI();
+
+        if (cookingProgress >= 1f)
+        {
+            FinishCooking(false, "너무 오래 조리했습니다");
+            return;
+        }
+
+        SetStatus(GetProgressMessage());
+    }
+
+    private void HandleCookingAction()
+    {
+        if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped)
+        {
+            bool flippedInTime = IsInRange(cookingProgress, flipStart, flipEnd);
+            hasFlipped = true;
+            madeTimingMistake = !flippedInTime;
+
+            SetStatus(flippedInTime
+                ? "잘 뒤집었습니다! 초록 구간에서 E키를 누르세요"
+                : "뒤집는 타이밍을 놓쳤습니다. 그래도 끝까지 조리해 보세요");
+            UpdateProgressUI();
+            return;
+        }
+
+        bool stoppedInTime = IsInRange(cookingProgress, successStart, successEnd);
+        FinishCooking(stoppedInTime && !madeTimingMistake, stoppedInTime
+            ? "조리를 멈췄습니다"
+            : "꺼내는 타이밍을 놓쳤습니다");
+    }
+
+    private void FinishCooking(bool successful, string reason)
+    {
+        isCooking = false;
+        isCookingComplete = true;
+        isCookingSuccessful = successful;
+
+        if (successful)
+        {
+            UpdateFoodImage(pendingResult, Color.white);
+            SetStatus($"{stationName} 조리 성공! E키로 꺼내세요");
+            return;
+        }
+
+        UpdateFoodImage(ingredientInStation, new Color(0.55f, 0.55f, 0.55f, 1f));
+        SetStatus($"{reason}. E키로 재료를 꺼내세요");
+    }
+
+    private void PullProcessedItem()
+    {
+        if (ingredientInStation == null)
+        {
+            return;
+        }
+
+        Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStation;
+
+        if (!TryReturnItem(outputItem))
+        {
+            SetStatus("결과 아이템을 받을 공간이 없습니다");
+            return;
+        }
+
+        ResetStationState();
+        HideUI();
+    }
+
+    private void CancelAndClose()
+    {
+        if (ingredientInStation != null)
+        {
+            Item itemToReturn = isCookingComplete && isCookingSuccessful
+                ? pendingResult
+                : ingredientInStation;
+
+            if (!TryReturnItem(itemToReturn))
+            {
+                SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+                return;
+            }
+        }
+
+        ResetStationState();
+        HideUI();
+    }
+
+    private bool TryReturnItem(Item item)
+    {
+        if (item == null)
+        {
+            return true;
+        }
+
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item))
+        {
+            return true;
+        }
+
+        if (inventoryManager != null)
+        {
+            inventoryManager.AddItem(item);
+            return true;
+        }
+
+        return false;
+    }
+
+    private string GetCookingInstruction()
+    {
+        if (cookingStyle == TimedCookingStyle.FlipThenStop)
+        {
+            return $"{stationName} 조리 시작! 노란 구간에서 E키로 뒤집으세요";
+        }
+
+        return $"{stationName} 조리 시작! 초록 구간에서 E키를 누르세요";
+    }
+
+    private string GetProgressMessage()
+    {
+        int percent = Mathf.RoundToInt(cookingProgress * 100f);
+
+        if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped)
+        {
+            return $"{stationName} 조리중... {percent}% / 노란 구간에서 뒤집기";
+        }
+
+        return $"{stationName} 조리중... {percent}% / 초록 구간에서 꺼내기";
+    }
+
+    private void ShowUI()
+    {
+        isUIOpen = true;
+
+        if (Manager.Instance != null)
+        {
+            Manager.Instance.isInteracting = true;
+        }
+
+        if (cookingUI != null)
+        {
+            cookingUI.SetActive(true);
+        }
+
+        SetStatus($"E키를 눌러 {stationName} 조리를 시작하세요");
+        UpdateProgressUI();
+    }
+
+    private void HideUI()
+    {
+        isUIOpen = false;
+
+        if (Manager.Instance != null)
+        {
+            Manager.Instance.isInteracting = false;
+        }
+
+        if (cookingUI != null)
+        {
+            cookingUI.SetActive(false);
+        }
+    }
+
+    private void ResetStationState()
+    {
+        isCooking = false;
+        isCookingComplete = false;
+        hasFlipped = false;
+        madeTimingMistake = false;
+        isCookingSuccessful = false;
+        cookingProgress = 0f;
+        ingredientInStation = null;
+        pendingResult = null;
+        UpdateFoodImage(null, Color.white);
+        UpdateProgressUI();
+    }
+
+    private void UpdateFoodImage(Item item, Color color)
+    {
+        if (foodImage == null)
+        {
+            return;
+        }
+
+        foodImage.sprite = item != null ? item.icon : null;
+        foodImage.color = color;
+        foodImage.enabled = item != null && item.icon != null;
+    }
+
+    private void UpdateProgressUI()
+    {
+        if (progressSlider != null)
+        {
+            progressSlider.value = cookingProgress;
+        }
+
+        if (progressFillImage == null)
+        {
+            return;
+        }
+
+        if (isCookingComplete && !isCookingSuccessful)
+        {
+            progressFillImage.color = failedColor;
+            return;
+        }
+
+        if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped &&
+            IsInRange(cookingProgress, flipStart, flipEnd))
+        {
+            progressFillImage.color = actionColor;
+            return;
+        }
+
+        if (IsInRange(cookingProgress, successStart, successEnd))
+        {
+            progressFillImage.color = successColor;
+            return;
+        }
+
+        progressFillImage.color = cookingProgress > successEnd ? failedColor : waitingColor;
+    }
+
+    private void SetStatus(string message)
+    {
+        if (statusText != null)
+        {
+            statusText.text = message;
+            return;
+        }
+
+        Debug.Log($"[{stationName}] {message}", this);
+    }
+
+    private static bool IsInRange(float value, float minimum, float maximum)
+    {
+        return value >= minimum && value <= maximum;
+    }
+
+    private void OnValidate()
+    {
+        successEnd = Mathf.Max(successStart, successEnd);
+        flipEnd = Mathf.Max(flipStart, flipEnd);
+    }
+
+    private void Reset()
+    {
+        Collider2D stationCollider = GetComponent<Collider2D>();
+        stationCollider.isTrigger = true;
+    }
+}

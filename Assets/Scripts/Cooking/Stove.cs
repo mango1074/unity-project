@@ -1,111 +1,166 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using System.Collections;
+using UnityEngine.Serialization;
 
+[DisallowMultipleComponent]
+[AddComponentMenu("Cooking/Stove Station")]
 public class Stove : MonoBehaviour, IInteractable
 {
-    [SerializeField] private RectTransform stoveUI; // 보이고 안보이게 하기용
+    [Header("UI")]
+    [SerializeField] private RectTransform stoveUI;
     [SerializeField] private StoveHUD stoveHUD;
-    [SerializeField] private GameObject Outline;
+    [FormerlySerializedAs("Outline")]
+    [SerializeField] private GameObject outline;
+
+    [Header("Inventory")]
     [SerializeField] private InventoryManager inventoryManager;
     [SerializeField] private PlayerFoodHolder playerFoodHolder;
 
+    [Header("Temperature")]
+    [SerializeField] private float maximumTemperature = 200f;
+    [SerializeField] private float baseSuccessMinimum = 90f;
+    [SerializeField] private float baseSuccessMaximum = 110f;
+    [SerializeField] private float levelRangeBonus = 5f;
+
     private WaitForSeconds waitLong;
     private WaitForSeconds waitShort;
-    private int waitNum=1;
-    private bool isHeating = false;
-    private bool HeatEnd = false;
-    private bool FoodPulled = false;
+    private int waitNum = 1;
+    private bool isHeating;
+    private bool heatEnded;
     private bool isCookingSuccessful;
+    private float currentTemperature;
     private Item ingredientInStove;
     private Item pendingResult;
+
+    public float CurrentTemperature => currentTemperature;
+    public float MaximumTemperature => maximumTemperature;
+    public float SuccessMinimum => baseSuccessMinimum - (GetStoveLevel() - 1) * levelRangeBonus;
+    public float SuccessMaximum => baseSuccessMaximum + (GetStoveLevel() - 1) * levelRangeBonus;
+
     private void Awake()
     {
         waitLong = new WaitForSeconds(0.1f);
         waitShort = new WaitForSeconds(0.001f);
+
+        if (inventoryManager == null)
+        {
+            inventoryManager = FindAnyObjectByType<InventoryManager>();
+        }
+
+        if (playerFoodHolder == null)
+        {
+            playerFoodHolder = FindAnyObjectByType<PlayerFoodHolder>();
+        }
+
+        if (stoveHUD != null)
+        {
+            stoveHUD.Bind(this);
+        }
+
+        ResetStationState();
+        Hide();
     }
-    public void Interact()
+
+    private void Update()
     {
-        if (!IsPlayerCloseEnough() || stoveUI.localScale == Vector3.one)
+        bool playerIsClose = IsPlayerCloseEnough();
+
+        if (outline != null)
+        {
+            outline.SetActive(playerIsClose);
+        }
+
+        if (!playerIsClose || Keyboard.current == null || !IsUIOpen())
         {
             return;
         }
-        // 클릭했을 때 화면 안켜져 있으면 UI 띄우고 플레이어 못 움직이게 함
-        // (나중에 요리 들고 클릭하면 요리가 들어가는 걸 따로 작성할 예정)
-        Manager.Instance.isInteracting = true;
+
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CancelAndClose();
+        }
+    }
+
+    public void Interact()
+    {
+        if (!IsPlayerCloseEnough() || IsUIOpen())
+        {
+            return;
+        }
+
+        if (Manager.Instance != null && Manager.Instance.isInteracting)
+        {
+            return;
+        }
+
+        if (Manager.Instance != null)
+        {
+            Manager.Instance.isInteracting = true;
+        }
+
         Show();
     }
-    private bool IsPlayerCloseEnough()
-    {
-        Vector2 playerPos = (Vector2)Manager.Instance.player.transform.position; // 묵시적 형변환 되지만 명확하게 쓰기 위해 명시적 형변환
-        Vector2 stovePos = transform.position;
-        float distance = Vector2.Distance(playerPos, stovePos);
-        if (distance <= Manager.Instance.interactDistance)
-        {
-            Outline.SetActive(true);
-            return true;
-        }
-        else
-        {
-            Outline.SetActive(false);
-            return false;
-        }
-    }
-    private void Update()
-    {
-        if (IsPlayerCloseEnough())
-        {
-            // 1. 키보드가 연결되어 있는지 안전하게 확인
-            if (Keyboard.current == null)
-            {
-                return;
-            }
-            if (Keyboard.current.escapeKey.wasPressedThisFrame && stoveUI.localScale == Vector3.one)
-            {
-                Manager.Instance.isInteracting = false;
-                Hide();
 
-                if (FoodPulled)
-                {
-                    stoveHUD.StoveHUDReset();
-                    isHeating = false;
-                    HeatEnd = false;
-                    FoodPulled = false;
-                }
-            }
-        }
-    }
-    public void Show()
-    {
-        stoveUI.localScale = Vector3.one;
-    }
-    public void Hide()
-    {
-        stoveUI.localScale = Vector3.zero;
-    }
     public void OnClick()
     {
-        if (isHeating == false && HeatEnd == false)
+        if (!isHeating && !heatEnded)
         {
             if (!TryLoadIngredient())
             {
                 return;
             }
 
-            stoveHUD.FoodImageChange(ingredientInStove);
-            stoveHUD.HeatStart();
+            currentTemperature = 0f;
+            stoveHUD?.FoodImageChange(ingredientInStove);
+            stoveHUD?.HeatStart();
             StartCoroutine(HeatUpRoutine());
+            return;
         }
-        else if (isHeating == true && HeatEnd == false)
+
+        if (isHeating)
         {
-            isHeating = false;
-            HeatEnd = true;
-            isCookingSuccessful = IsSuccessfulTemperature();
-            stoveHUD.HeatStop();
+            StopHeating();
+            return;
         }
-        else
+
+        PullProcessedItem();
+    }
+
+    public bool IsSuccessfulTemperature()
+    {
+        return currentTemperature >= SuccessMinimum && currentTemperature <= SuccessMaximum;
+    }
+
+    private bool IsPlayerCloseEnough()
+    {
+        if (playerFoodHolder == null)
         {
-            PullProcessedItem();
+            return false;
+        }
+
+        float interactDistance = Manager.Instance != null ? Manager.Instance.interactDistance : 2f;
+        return Vector2.Distance(transform.position, playerFoodHolder.transform.position) <= interactDistance;
+    }
+
+    private bool IsUIOpen()
+    {
+        return stoveUI != null && stoveUI.localScale == Vector3.one;
+    }
+
+    private void Show()
+    {
+        if (stoveUI != null)
+        {
+            stoveUI.localScale = Vector3.one;
+        }
+    }
+
+    private void Hide()
+    {
+        if (stoveUI != null)
+        {
+            stoveUI.localScale = Vector3.zero;
         }
     }
 
@@ -113,7 +168,7 @@ public class Stove : MonoBehaviour, IInteractable
     {
         if (playerFoodHolder == null)
         {
-            stoveHUD.ShowMessage("아이템 홀더가 연결되지 않았습니다");
+            stoveHUD?.ShowMessage("아이템 홀더가 연결되지 않았습니다");
             return false;
         }
 
@@ -126,13 +181,13 @@ public class Stove : MonoBehaviour, IInteractable
 
         if (!heldItem.TryGetProcessResult(ItemProcessType.Stove, out Item resultItem))
         {
-            stoveHUD.ShowMessage("가열할 수 없는 아이템입니다");
+            stoveHUD?.ShowMessage("가열할 수 없는 아이템입니다");
             return false;
         }
 
         if (!playerFoodHolder.TryTakeItem(out ingredientInStove))
         {
-            stoveHUD.ShowMessage("재료를 가져오지 못했습니다");
+            stoveHUD?.ShowMessage("재료를 가져오지 못했습니다");
             return false;
         }
 
@@ -144,7 +199,7 @@ public class Stove : MonoBehaviour, IInteractable
     {
         if (inventoryManager == null)
         {
-            stoveHUD.ShowMessage("가열할 재료가 없습니다");
+            stoveHUD?.ShowMessage("가열할 재료가 없습니다");
             return false;
         }
 
@@ -164,131 +219,165 @@ public class Stove : MonoBehaviour, IInteractable
             return true;
         }
 
-        stoveHUD.ShowMessage("가열할 재료가 없습니다");
+        stoveHUD?.ShowMessage("가열할 재료가 없습니다");
         return false;
+    }
+
+    private void StopHeating()
+    {
+        isHeating = false;
+        heatEnded = true;
+        isCookingSuccessful = IsSuccessfulTemperature();
+        stoveHUD?.HeatStop();
     }
 
     private void PullProcessedItem()
     {
-        if (FoodPulled || ingredientInStove == null)
+        if (ingredientInStove == null)
         {
             return;
         }
 
         Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStove;
-        bool receivedItem = playerFoodHolder != null && playerFoodHolder.TryHoldItem(outputItem);
 
-        if (!receivedItem && inventoryManager != null)
+        if (!TryReturnItem(outputItem))
         {
-            inventoryManager.AddItem(outputItem);
-            receivedItem = true;
-        }
-
-        if (!receivedItem)
-        {
-            stoveHUD.ShowMessage("결과 아이템을 받을 수 없습니다");
+            stoveHUD?.ShowMessage("결과 아이템을 받을 수 없습니다");
             return;
         }
 
-        stoveHUD.FoodImageChange(outputItem);
-        stoveHUD.PullFood();
-        FoodPulled = true;
+        stoveHUD?.FoodImageChange(outputItem);
+        ResetStationState();
+        CloseUI();
+    }
+
+    private void CancelAndClose()
+    {
+        if (ingredientInStove != null)
+        {
+            Item itemToReturn = heatEnded && isCookingSuccessful ? pendingResult : ingredientInStove;
+
+            if (!TryReturnItem(itemToReturn))
+            {
+                stoveHUD?.ShowMessage("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+                return;
+            }
+        }
+
+        ResetStationState();
+        CloseUI();
+    }
+
+    private bool TryReturnItem(Item item)
+    {
+        if (item == null)
+        {
+            return true;
+        }
+
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item))
+        {
+            return true;
+        }
+
+        if (inventoryManager != null)
+        {
+            inventoryManager.AddItem(item);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void CloseUI()
+    {
+        if (Manager.Instance != null)
+        {
+            Manager.Instance.isInteracting = false;
+        }
+
+        Hide();
+    }
+
+    private void ResetStationState()
+    {
+        isHeating = false;
+        heatEnded = false;
+        isCookingSuccessful = false;
+        currentTemperature = 0f;
+        waitNum = 1;
         ingredientInStove = null;
         pendingResult = null;
+        stoveHUD?.StoveHUDReset();
     }
 
-    private bool IsSuccessfulTemperature()
+    private int GetStoveLevel()
     {
-        float minTemperature = 90f - (Manager.Instance.stoveLevel - 1) * 5f;
-        float maxTemperature = 110f + (Manager.Instance.stoveLevel - 1) * 5f;
-
-        return Manager.Instance.temperature >= minTemperature &&
-               Manager.Instance.temperature <= maxTemperature;
+        return Manager.Instance != null ? Mathf.Max(1, Manager.Instance.stoveLevel) : 1;
     }
 
-    // 온도를 지속적으로 올리는 코루틴 함수
     private IEnumerator HeatUpRoutine()
     {
         isHeating = true;
 
-        // itemId는 아이템을 구분하는 번호이고, 가열 방식은 별도의 heatProfile로 정합니다.
         switch (ingredientInStove.heatProfile)
         {
-            case ItemHeatProfile.SteadyRise:
-            default:
-                // 온도가 200도가 될 때까지 반복 실행
-                while (true)
-                {
-                    if (isHeating == false)
-                    {
-                        break;
-                    }
-                    if (Manager.Instance.temperature >= 200)
-                    {
-                        OnClick(); // 강제 가열 종료
-                        break;
-                    }
-                    Manager.Instance.temperature += 1f; // 원하는 만큼 온도 증가
-
-                    // 0.1초 동안 실행을 잠시 멈췄다가 다음 줄로 진행
-                    yield return waitLong;
-                }
-                break;
             case ItemHeatProfile.Cooling:
-                Manager.Instance.temperature = 200f;
-                while (true)
-                {
-                    if (isHeating == false)
-                    {
-                        break;
-                    }
-                    if (Manager.Instance.temperature <=0)
-                    {
-                        OnClick(); // 강제 가열 종료
-                        break;
-                    }
-                    Manager.Instance.temperature -= 1f;
+                currentTemperature = maximumTemperature;
 
+                while (isHeating && currentTemperature > 0f)
+                {
+                    currentTemperature -= 1f;
                     yield return waitLong;
                 }
                 break;
+
             case ItemHeatProfile.Accelerating:
                 waitNum = 100;
-                while (true)
+
+                while (isHeating && currentTemperature < maximumTemperature)
                 {
-                    if (isHeating == false)
+                    currentTemperature += 1f;
+
+                    for (int i = 0; i < waitNum; i++)
                     {
-                        break;
+                        yield return waitShort;
                     }
-                    if (Manager.Instance.temperature >= 200)
-                    {
-                        OnClick(); // 강제 가열 종료
-                        break;
-                    }
-                    Manager.Instance.temperature += 1f;
-                    for (int i=0;i<waitNum; i++) yield return waitShort;
-                    if (waitNum>1) waitNum--;
+
+                    waitNum = Mathf.Max(1, waitNum - 1);
                 }
                 break;
+
             case ItemHeatProfile.Decelerating:
                 waitNum = 1;
-                while (true)
-                {
-                    if (isHeating == false)
-                    {
-                        break;
-                    }
-                    if (Manager.Instance.temperature >= 200)
-                    {
-                        OnClick(); // 강제 가열 종료
-                        break;
-                    }
-                    Manager.Instance.temperature += 1f;
 
-                    for (int i = 0; i < waitNum; i++) yield return waitShort;
+                while (isHeating && currentTemperature < maximumTemperature)
+                {
+                    currentTemperature += 1f;
+
+                    for (int i = 0; i < waitNum; i++)
+                    {
+                        yield return waitShort;
+                    }
+
                     waitNum++;
                 }
                 break;
+
+            case ItemHeatProfile.SteadyRise:
+            default:
+                while (isHeating && currentTemperature < maximumTemperature)
+                {
+                    currentTemperature += 1f;
+                    yield return waitLong;
+                }
+                break;
+        }
+
+        if (isHeating)
+        {
+            currentTemperature = Mathf.Clamp(currentTemperature, 0f, maximumTemperature);
+            StopHeating();
         }
     }
 }

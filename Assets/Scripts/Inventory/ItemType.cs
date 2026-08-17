@@ -17,8 +17,11 @@ public enum ItemEffectType
 
 public enum ItemProcessType
 {
-    Slice,
-    Stove
+    Slice = 0,
+    Stove = 1,
+    Oven = 2,
+    Fry = 3,
+    Boil = 4
 }
 
 public enum ItemHeatProfile
