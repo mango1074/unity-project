@@ -7,14 +7,16 @@ using System.Runtime.ConstrainedExecution;
 
 public class Enemy : MonoBehaviour
 {
-    [SerializeField] private float speed;
-    [SerializeField] private float health;
-    [SerializeField] private float maxHealth;
-    [SerializeField] private float damage;
-    [SerializeField] private float detectRange;
-    [SerializeField] private float attackRange;
+    [SerializeField] private EnemyData enemyData;
     [SerializeField] private Rigidbody2D target;
     [SerializeField] private LayerMask player;
+
+    private float speed;
+    private float maxHealth;
+    private float detectRange;
+    private float health;
+    private float damage;
+    private float attackRange;
 
     private Vector2 moveDirection;
     private Vector2 attackDir;
@@ -23,6 +25,8 @@ public class Enemy : MonoBehaviour
     private bool isAttacking=false;
     private Collider2D hit;
     private float getDamage;
+    private Coroutine attackCoroutine;
+    private EnemyAttackArea enemyAttackArea;
 
     private Rigidbody2D rb;
     private Collider2D coll; // 캡슐이든 box이든 Collider2D로 조정 가능
@@ -41,7 +45,7 @@ public class Enemy : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.freezeRotation = true;
     }
-    public void Init(EnemyData enemyData)
+    public void Init()
     {
         anim.runtimeAnimatorController = enemyData.animCon;
         speed = enemyData.speed;
@@ -50,6 +54,9 @@ public class Enemy : MonoBehaviour
         maxHealth = enemyData.maxHealth;
         detectRange = enemyData.detectRange;
         attackRange = enemyData.AttackRange;
+        rb.bodyType = RigidbodyType2D.Dynamic;
+        isAttacking = false;
+        lastMoveDirection = Vector2.down;
     }
 
     void FixedUpdate()
@@ -65,7 +72,7 @@ public class Enemy : MonoBehaviour
             moveDirection = Vector2.zero;
             rb.bodyType = RigidbodyType2D.Kinematic;
 
-            StartCoroutine(Attack());
+            attackCoroutine = StartCoroutine(Attack());
         }
         else if (distance <= detectRange)
         {
@@ -129,13 +136,22 @@ public class Enemy : MonoBehaviour
         DamagePopup[] damagePopups = GetComponentsInChildren<DamagePopup>();
         foreach (var damagePopup in damagePopups)
         {
-            damagePopup.transform.SetParent(null, false);
+            damagePopup.transform.SetParent(null, true);
+        }
+        if (attackCoroutine != null)
+        {
+            StopCoroutine(attackCoroutine);
+            attackCoroutine = null;
+        }
+        if (enemyAttackArea != null)
+        {
+            enemyAttackArea.Stop();
         }
         gameObject.SetActive(false);
     }
     private IEnumerator Attack()
     {
-        EnemyAttackArea enemyAttackArea = Manager.Instance.pool.Get(2).GetComponent<EnemyAttackArea>();
+        enemyAttackArea = Manager.Instance.pool.Get(2).GetComponent<EnemyAttackArea>();
         attackDir = (target.position - rb.position).normalized;
         float dirX = attackDir.x < 0 ? -1 : 1;
         float dirY = attackDir.y < 0 ? -1 : 1;

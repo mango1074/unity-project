@@ -34,4 +34,9 @@ public class EnemyAttackArea : MonoBehaviour
             gameObject.SetActive(false);
         }
     }
+    public void Stop()
+    {
+        isShowing = false;
+        gameObject.SetActive(false);
+    }
 }

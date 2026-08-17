@@ -28,7 +28,6 @@ public class Knife : MonoBehaviour
         rb.linearVelocity = direction * knifeSpeed;
         flightTimer = 0f;
         lineRenderer.enabled = true;
-        // this.damage = damage;
     }
     private void LateUpdate()
     {
