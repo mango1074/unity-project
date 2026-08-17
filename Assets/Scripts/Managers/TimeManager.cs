@@ -71,7 +71,6 @@ public class TimeManager : MonoBehaviour
     private void AdvanceMinute()
     {
         CurrentMinute++;
-        OnMinuteChanged?.Invoke();
 
         if (CurrentMinute >= minutesPerHour)
         {
@@ -85,6 +84,8 @@ public class TimeManager : MonoBehaviour
                 AdvanceDay();
             }
         }
+
+        OnMinuteChanged?.Invoke();
     }
 
     private void AdvanceDay()

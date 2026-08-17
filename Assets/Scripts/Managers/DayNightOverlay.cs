@@ -1,0 +1,46 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public class DayNightOverlay : MonoBehaviour
+{
+    [SerializeField] private Image overlayImage;
+    [SerializeField, Range(0f, 1f)] private float maxNightAlpha = 0.6f;
+
+    private void Start()
+    {
+        if (TimeManager.Instance == null)
+        {
+            Debug.LogError("[DayNightOverlay] TimeManager.Instance가 null입니다.");
+            return;
+        }
+
+        TimeManager.Instance.OnMinuteChanged += UpdateOverlay;
+        UpdateOverlay();
+    }
+
+    private void OnDestroy()
+    {
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.OnMinuteChanged -= UpdateOverlay;
+        }
+    }
+
+    private void UpdateOverlay()
+    {
+        if (overlayImage == null)
+        {
+            return;
+        }
+
+        float hourFraction = (TimeManager.Instance.CurrentHour + TimeManager.Instance.CurrentMinute / 60f) / 24f;
+
+        // 정오(0.5)에 가장 밝고, 자정(0/1)에 가장 어두운 코사인 곡선
+        float brightness = (Mathf.Cos((hourFraction - 0.5f) * 2f * Mathf.PI) + 1f) * 0.5f;
+        float darkness = 1f - brightness;
+
+        Color color = overlayImage.color;
+        color.a = darkness * maxNightAlpha;
+        overlayImage.color = color;
+    }
+}

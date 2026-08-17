@@ -18,6 +18,10 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private InventorySlotUI slotPrefab;
     [SerializeField] private int maxSlotCount = 27;
 
+    [Header("Drop")]
+    [SerializeField] private float dropScatterRadius = 0.5f;
+    [SerializeField] private int dropSortingOrder = 2;
+
     [Header("Test Inventory")]
     [Tooltip("켜면 Play 시작 시 아래 목록의 아이템을 인벤토리에 추가합니다.")]
     [SerializeField] private bool useTestStartingItems = true;
@@ -33,6 +37,7 @@ public class InventoryManager : MonoBehaviour
         for (int i = 0; i < maxSlotCount; i++)
         {
             InventorySlotUI slotUI = Instantiate(slotPrefab, content);
+            slotUI.SetInventoryManager(this);
             slotUIs.Add(slotUI);
         }
     }
@@ -73,6 +78,46 @@ public class InventoryManager : MonoBehaviour
         }
 
         RefreshInventoryUI();
+    }
+
+    public void DropItem(Item item)
+    {
+        if (item == null)
+        {
+            return;
+        }
+
+        InventorySlot slot = items.Find(s => s.item.itemName == item.itemName);
+
+        if (slot == null)
+        {
+            return;
+        }
+
+        RemoveItem(item);
+        SpawnDroppedItem(item);
+    }
+
+    private void SpawnDroppedItem(Item item)
+    {
+        GameObject player = Manager.Instance != null ? Manager.Instance.player : null;
+        Vector3 basePosition = player != null ? player.transform.position : transform.position;
+        Vector2 scatter = Random.insideUnitCircle * dropScatterRadius;
+        Vector3 dropPosition = basePosition + new Vector3(scatter.x, scatter.y, 0f);
+
+        GameObject dropObject = new GameObject(item.itemName + " (Dropped)");
+        dropObject.transform.position = dropPosition;
+        dropObject.layer = LayerMask.NameToLayer("Interactable");
+
+        SpriteRenderer spriteRenderer = dropObject.AddComponent<SpriteRenderer>();
+        spriteRenderer.sprite = item.icon;
+        spriteRenderer.sortingOrder = dropSortingOrder;
+
+        BoxCollider2D dropCollider = dropObject.AddComponent<BoxCollider2D>();
+        dropCollider.isTrigger = true;
+
+        ItemPickup pickup = dropObject.AddComponent<ItemPickup>();
+        pickup.Initialize(this, item);
     }
 
     private void Start()

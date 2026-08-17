@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class ClickInteractor : MonoBehaviour
@@ -29,6 +30,11 @@ public class ClickInteractor : MonoBehaviour
         bool rightClicked = Mouse.current.rightButton.wasPressedThisFrame;
 
         if (!leftClicked && !rightClicked)
+        {
+            return;
+        }
+
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
         {
             return;
         }

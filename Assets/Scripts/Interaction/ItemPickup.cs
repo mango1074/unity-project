@@ -9,9 +9,16 @@ public class ItemPickup : MonoBehaviour, IInteractable
 
     private bool hasBeenPickedUp;
 
+    public void Initialize(InventoryManager targetInventoryManager, Item item)
+    {
+        inventoryManager = targetInventoryManager;
+        itemToGive = item;
+        hasBeenPickedUp = false;
+    }
+
     public void Interact()
     {
-        if (hasBeenPickedUp || inventoryManager == null || itemToGive == null)
+        if (hasBeenPickedUp || inventoryManager == null || itemToGive == null || !IsPlayerCloseEnough())
         {
             return;
         }
@@ -23,6 +30,13 @@ public class ItemPickup : MonoBehaviour, IInteractable
             hasBeenPickedUp = true;
             Destroy(gameObject);
         }
+    }
+
+    private bool IsPlayerCloseEnough()
+    {
+        Vector2 playerPosition = Manager.Instance.player.transform.position;
+        Vector2 pickupPosition = transform.position;
+        return Vector2.Distance(playerPosition, pickupPosition) <= Manager.Instance.interactDistance;
     }
 
     private void Reset()

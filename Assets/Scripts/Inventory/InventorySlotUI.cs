@@ -3,13 +3,19 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     [SerializeField] private Image itemIcon;
     [SerializeField] private TMP_Text countText;
 
+    private InventoryManager inventoryManager;
     private Item currentItem;
     private bool isHovering;
+
+    public void SetInventoryManager(InventoryManager manager)
+    {
+        inventoryManager = manager;
+    }
 
     public void Setup(Item item, int count)
     {
@@ -53,6 +59,17 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     {
         isHovering = false;
         TooltipUI.Instance.Hide();
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (currentItem == null || inventoryManager == null)
+            return;
+
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+
+        inventoryManager.DropItem(currentItem);
     }
 
     private void ShowTooltip()
