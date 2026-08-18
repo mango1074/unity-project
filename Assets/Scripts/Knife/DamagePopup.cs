@@ -15,6 +15,7 @@ public class DamagePopup : MonoBehaviour
     // spawn offset
     private Vector3 spawnOffset = new Vector3(0f, -0.2f, 0f);
     private float randomOffsetRange = 0.25f;
+    [SerializeField] private int sortingOrder = 100;
     
     private TextMeshPro text;
     private Color baseColor;
@@ -24,6 +25,7 @@ public class DamagePopup : MonoBehaviour
     void Awake()
     {
         text = GetComponent<TextMeshPro>();
+        text.sortingOrder = sortingOrder;
     }
 
     public void Setup(float damage, bool isCrit, Transform spawnTransform)
@@ -35,14 +37,17 @@ public class DamagePopup : MonoBehaviour
         timer = lifeTime;
         popTimer = 0f;
         isPopping = true;
-        transform.SetParent(spawnTransform, false);
-        transform.localPosition = Vector3.zero;
+
+        // 팝업은 몬스터의 자식이 아니라 월드 풀 아래에서 관리한다.
+        // 따라서 몬스터가 비활성화되어도 이 위치와 애니메이션이 유지된다.
+        transform.SetParent(Manager.Instance.pool.transform, false);
         Vector3 randomOffset = new Vector3(
             Random.Range(-randomOffsetRange, randomOffsetRange),
             Random.Range(-0.1f, 0.1f),
             0f
         );
-        transform.position += spawnOffset + randomOffset;
+        transform.position = spawnTransform.position + spawnOffset + randomOffset;
+        transform.localScale = Vector3.zero;
     }
 
     void Update()

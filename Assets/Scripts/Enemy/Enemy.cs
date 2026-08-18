@@ -133,11 +133,6 @@ public class Enemy : MonoBehaviour
             knife.transform.SetParent(null, true); // 월드 위치 유지하며 분리
             knife.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic; // 다시 정상 물리 상태로
         }
-        DamagePopup[] damagePopups = GetComponentsInChildren<DamagePopup>();
-        foreach (var damagePopup in damagePopups)
-        {
-            damagePopup.transform.SetParent(null, true);
-        }
         if (attackCoroutine != null)
         {
             StopCoroutine(attackCoroutine);
