@@ -48,6 +48,7 @@ public class TimeManager : MonoBehaviour
             return;
         }
         Instance = this;
+        transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);
 
         //초기설정

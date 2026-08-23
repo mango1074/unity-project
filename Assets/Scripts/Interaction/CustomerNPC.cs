@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Animator))]
+[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(CapsuleCollider2D))]
 public class CustomerNPC : MonoBehaviour
 {
     private enum CustomerState
@@ -15,8 +17,7 @@ public class CustomerNPC : MonoBehaviour
         Leaving
     }
 
-    [SerializeField] private TableSlot[] tableSlots;
-    [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private MoneyManager moneyManager;
     [SerializeField] private Transform queuePoint;
     [SerializeField] private Vector2 queueDirection = Vector2.down;
     [SerializeField] private float queueSpacing = 1f;
@@ -24,42 +25,70 @@ public class CustomerNPC : MonoBehaviour
     [SerializeField] private float moveSpeed = 2f;
     [SerializeField] private float eatTime = 2f;
     [SerializeField] private float arriveDistance = 0.05f;
+    [SerializeField] private float stuckRepathDelay = 0.4f;
+    [SerializeField] private float stuckMovementThreshold = 0.01f;
 
     private CustomerState state;
     private TableSlot targetTableSlot;
     private Animator animator;
+    private Rigidbody2D body;
+    private Collider2D movementCollider;
     private Coroutine eatingRoutine;
     private Vector2 moveDirection;
     private Vector2 lastMoveDirection = Vector2.down;
+    private readonly List<Vector2> movementPath = new List<Vector2>();
+    private int currentPathIndex;
+    private Vector2 currentDestination;
+    private bool hasDestination;
+    private bool updateFacingWhileMoving = true;
+    private float nextPathfindingTime;
+    private Vector2 lastMovementPosition;
+    private float stuckDuration;
+    private bool hasLastMovementPosition;
     private static readonly List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
+        body = GetComponent<Rigidbody2D>();
+        movementCollider = GetComponent<Collider2D>();
+        lastMovementPosition = body.position;
+        hasLastMovementPosition = true;
+        IgnorePhysicalCollisionWithCharacters();
     }
 
     private void Start()
     {
+        if (moneyManager == null)
+        {
+            moneyManager = FindAnyObjectByType<MoneyManager>();
+        }
+
+        if (StoreExpansionManager.Instance != null)
+        {
+            StoreExpansionManager.Instance.StateChanged += HandleStoreLayoutChanged;
+        }
+
         ChooseRandomTableSlot();
     }
 
     public void Initialize(
-        TableSlot[] availableTableSlots,
-        PlayerInventory inventory,
+        MoneyManager targetMoneyManager,
         Transform waitingPoint,
-        Transform leavePoint
+        Transform leavePoint,
+        Vector2 waitingDirection,
+        float waitingSpacing
     )
     {
-        tableSlots = availableTableSlots;
-        playerInventory = inventory;
+        moneyManager = targetMoneyManager;
         queuePoint = waitingPoint;
         exitPoint = leavePoint;
+        queueDirection = waitingDirection;
+        queueSpacing = Mathf.Max(0.5f, waitingSpacing);
     }
 
     private void Update()
     {
-        moveDirection = Vector2.zero;
-
         switch (state)
         {
             case CustomerState.MovingToQueue:
@@ -82,12 +111,14 @@ public class CustomerNPC : MonoBehaviour
         UpdateAnimation();
     }
 
+    private void FixedUpdate()
+    {
+        FollowMovementPath();
+    }
+
     private void ChooseRandomTableSlot()
     {
-        if (tableSlots == null || tableSlots.Length == 0)
-        {
-            tableSlots = FindObjectsOfType<TableSlot>();
-        }
+        TableSlot[] tableSlots = GetAvailableTableSlots();
 
         if (tableSlots == null || tableSlots.Length == 0)
         {
@@ -103,6 +134,8 @@ public class CustomerNPC : MonoBehaviour
 
     private bool TryChooseAvailableTableSlot()
     {
+        TableSlot[] tableSlots = GetAvailableTableSlots();
+
         if (tableSlots == null || tableSlots.Length == 0)
         {
             return false;
@@ -121,11 +154,27 @@ public class CustomerNPC : MonoBehaviour
             }
 
             targetTableSlot = tableSlot;
+            StopMoving();
             state = CustomerState.MovingToTable;
             return true;
         }
 
         return false;
+    }
+
+    private TableSlot[] GetAvailableTableSlots()
+    {
+        if (StoreExpansionManager.Instance != null)
+        {
+            TableSlot[] managedTables = StoreExpansionManager.Instance.GetAvailableTableSlots();
+
+            if (managedTables.Length > 0)
+            {
+                return managedTables;
+            }
+        }
+
+        return FindObjectsByType<TableSlot>(FindObjectsInactive.Exclude);
     }
 
     private void MoveToQueueOrLeave()
@@ -153,6 +202,7 @@ public class CustomerNPC : MonoBehaviour
 
         if (IsCloseTo(GetQueuePosition()))
         {
+            StopMoving();
             state = CustomerState.WaitingInQueue;
         }
     }
@@ -211,6 +261,7 @@ public class CustomerNPC : MonoBehaviour
     private void StartLeaving()
     {
         LeaveQueue();
+        StopMoving();
 
         if (targetTableSlot != null)
         {
@@ -233,6 +284,7 @@ public class CustomerNPC : MonoBehaviour
 
         if (IsCloseTo(targetTableSlot.SeatPosition))
         {
+            StopMoving();
             FaceTable();
             state = CustomerState.WaitingForFood;
         }
@@ -264,9 +316,9 @@ public class CustomerNPC : MonoBehaviour
 
         Item eatenItem = targetTableSlot != null ? targetTableSlot.TakeItem() : null;
 
-        if (playerInventory != null && eatenItem != null)
+        if (moneyManager != null && eatenItem != null)
         {
-            playerInventory.AddMoney(eatenItem.price);
+            moneyManager.AddMoney(eatenItem.price);
         }
 
         StartLeaving();
@@ -291,30 +343,193 @@ public class CustomerNPC : MonoBehaviour
 
     private void MoveTowards(Vector3 targetPosition, bool updateLastMoveDirection = true)
     {
-        Vector3 currentPosition = transform.position;
-        Vector3 nextPosition = Vector3.MoveTowards(
-            currentPosition,
-            targetPosition,
-            moveSpeed * Time.deltaTime
-        );
+        Vector2 target = targetPosition;
+        bool destinationChanged =
+            !hasDestination
+            || Vector2.Distance(currentDestination, target) > 0.1f;
 
-        transform.position = nextPosition;
-        moveDirection = nextPosition - currentPosition;
+        currentDestination = target;
+        hasDestination = true;
+        updateFacingWhileMoving = updateLastMoveDirection;
 
-        if (moveDirection != Vector2.zero)
+        if (
+            destinationChanged
+            || (currentPathIndex >= movementPath.Count && Time.time >= nextPathfindingTime)
+        )
         {
-            moveDirection = moveDirection.normalized;
+            RebuildMovementPath();
+        }
+    }
 
-            if (updateLastMoveDirection)
+    private void RebuildMovementPath()
+    {
+        movementPath.Clear();
+        currentPathIndex = 0;
+        nextPathfindingTime = Time.time + 0.5f;
+
+        Vector2 startPosition = body != null
+            ? body.position
+            : (Vector2)transform.position;
+
+        if (
+            CustomerGridPathfinder2D.TryFindPath(
+                startPosition,
+                currentDestination,
+                out List<Vector2> newPath
+            )
+        )
+        {
+            movementPath.AddRange(newPath);
+        }
+    }
+
+    private void FollowMovementPath()
+    {
+        if (body == null || currentPathIndex >= movementPath.Count)
+        {
+            moveDirection = Vector2.zero;
+            return;
+        }
+
+        Vector2 currentPosition = body.position;
+
+        if (TryRecoverFromStuck(currentPosition))
+        {
+            return;
+        }
+
+        Vector2 waypoint = movementPath[currentPathIndex];
+
+        while (
+            currentPathIndex < movementPath.Count
+            && Vector2.Distance(currentPosition, waypoint) <= arriveDistance
+        )
+        {
+            currentPathIndex++;
+
+            if (currentPathIndex >= movementPath.Count)
             {
-                lastMoveDirection = moveDirection;
+                moveDirection = Vector2.zero;
+                body.linearVelocity = Vector2.zero;
+                return;
             }
+
+            waypoint = movementPath[currentPathIndex];
+        }
+
+        Vector2 nextPosition = Vector2.MoveTowards(
+            currentPosition,
+            waypoint,
+            moveSpeed * Time.fixedDeltaTime
+        );
+        Vector2 movement = nextPosition - currentPosition;
+        body.MovePosition(nextPosition);
+        moveDirection = movement == Vector2.zero ? Vector2.zero : movement.normalized;
+
+        if (updateFacingWhileMoving && moveDirection != Vector2.zero)
+        {
+            lastMoveDirection = moveDirection;
+        }
+    }
+
+    private bool TryRecoverFromStuck(Vector2 currentPosition)
+    {
+        if (!hasLastMovementPosition)
+        {
+            lastMovementPosition = currentPosition;
+            hasLastMovementPosition = true;
+            return false;
+        }
+
+        float movedDistance = Vector2.Distance(currentPosition, lastMovementPosition);
+        lastMovementPosition = currentPosition;
+
+        if (movedDistance <= stuckMovementThreshold)
+        {
+            stuckDuration += Time.fixedDeltaTime;
+        }
+        else
+        {
+            stuckDuration = 0f;
+        }
+
+        if (stuckDuration < stuckRepathDelay || Time.time < nextPathfindingTime)
+        {
+            return false;
+        }
+
+        stuckDuration = 0f;
+        RebuildMovementPath();
+        return true;
+    }
+
+    private void StopMoving()
+    {
+        movementPath.Clear();
+        currentPathIndex = 0;
+        hasDestination = false;
+        moveDirection = Vector2.zero;
+        stuckDuration = 0f;
+        hasLastMovementPosition = false;
+
+        if (body != null)
+        {
+            body.linearVelocity = Vector2.zero;
         }
     }
 
     private bool IsCloseTo(Vector3 targetPosition)
     {
-        return Vector2.Distance(transform.position, targetPosition) <= arriveDistance;
+        Vector2 currentPosition = body != null
+            ? body.position
+            : (Vector2)transform.position;
+        return Vector2.Distance(currentPosition, targetPosition) <= arriveDistance;
+    }
+
+    private void IgnorePhysicalCollisionWithCharacters()
+    {
+        if (movementCollider == null)
+        {
+            return;
+        }
+
+        foreach (
+            CustomerNPC otherCustomer in FindObjectsByType<CustomerNPC>(
+                FindObjectsInactive.Exclude
+            )
+        )
+        {
+            if (otherCustomer == this)
+            {
+                continue;
+            }
+
+            Collider2D otherCollider = otherCustomer.GetComponent<Collider2D>();
+
+            if (otherCollider != null)
+            {
+                Physics2D.IgnoreCollision(movementCollider, otherCollider, true);
+            }
+        }
+
+        PlayerController player = FindAnyObjectByType<PlayerController>();
+
+        if (player == null)
+        {
+            return;
+        }
+
+        foreach (Collider2D playerCollider in player.GetComponentsInChildren<Collider2D>())
+        {
+            Physics2D.IgnoreCollision(movementCollider, playerCollider, true);
+        }
+    }
+
+    private void HandleStoreLayoutChanged()
+    {
+        movementPath.Clear();
+        currentPathIndex = 0;
+        nextPathfindingTime = 0f;
     }
 
     private void FaceTable()
@@ -359,6 +574,12 @@ public class CustomerNPC : MonoBehaviour
     private void OnDisable()
     {
         LeaveQueue();
+        StopMoving();
+
+        if (StoreExpansionManager.Instance != null)
+        {
+            StoreExpansionManager.Instance.StateChanged -= HandleStoreLayoutChanged;
+        }
 
         if (targetTableSlot != null)
         {

@@ -41,6 +41,7 @@ public class Manager : MonoBehaviour
         }
 
         Instance = this;
+        transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);
     }
 }

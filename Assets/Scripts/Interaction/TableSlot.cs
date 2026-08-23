@@ -18,6 +18,11 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     private void Awake()
     {
+        if (playerFoodHolder == null)
+        {
+            playerFoodHolder = FindAnyObjectByType<PlayerFoodHolder>();
+        }
+
         if (inventoryManager == null)
         {
             inventoryManager = FindAnyObjectByType<InventoryManager>();

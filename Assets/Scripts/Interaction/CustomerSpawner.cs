@@ -12,14 +12,24 @@ public class CustomerSpawner : MonoBehaviour
     [SerializeField] private float spawnInterval = 3f;
 
     [Header("Scene References")]
-    [SerializeField] private TableSlot[] tableSlots;
-    [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private MoneyManager moneyManager;
     [SerializeField] private Transform queuePoint;
     [SerializeField] private Transform exitPoint;
+    [SerializeField] private Vector2 queueDirection = Vector2.right;
+    [Min(0.5f)]
+    [SerializeField] private float queueSpacing = 1.25f;
 
     private Coroutine spawnRoutine;
 
     public bool IsSpawning => spawnRoutine != null;
+
+    private void Awake()
+    {
+        if (moneyManager == null)
+        {
+            moneyManager = FindAnyObjectByType<MoneyManager>();
+        }
+    }
 
     private void Update()
     {
@@ -79,7 +89,7 @@ public class CustomerSpawner : MonoBehaviour
             customerParent
         );
 
-        customer.Initialize(tableSlots, playerInventory, queuePoint, exitPoint);
+        customer.Initialize(moneyManager, queuePoint, exitPoint, queueDirection, queueSpacing);
     }
 
     private void OnDisable()

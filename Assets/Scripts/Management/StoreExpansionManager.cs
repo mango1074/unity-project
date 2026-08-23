@@ -1,0 +1,308 @@
+using System;
+using UnityEngine;
+
+public class StoreExpansionManager : MonoBehaviour
+{
+    public static StoreExpansionManager Instance { get; private set; }
+
+    [Header("References")]
+    [SerializeField] private MoneyManager moneyManager;
+    [SerializeField] private Transform storeRoot;
+    [SerializeField] private StoreStageLayout initialStageLayout;
+
+    [Header("Store Stages")]
+    [Tooltip("0번은 1단계, 1번은 2단계처럼 순서대로 가게 프리팹을 넣습니다.")]
+    [SerializeField] private StoreStageLayout[] stagePrefabs;
+    [Tooltip("각 단계에 도달할 때 필요한 가격입니다. 1단계 가격은 보통 0으로 둡니다.")]
+    [SerializeField] private int[] expansionCosts;
+    [Min(1)]
+    [SerializeField] private int startingStage = 1;
+    [Min(0)]
+    [SerializeField] private int startingPurchasedTableCount = 1;
+
+    [Header("Cooking Tool Purchases")]
+    [Tooltip("목록 순서대로 조리 도구를 구매합니다.")]
+    [SerializeField] private PurchasableCookingTool[] cookingTools;
+    [Min(0)]
+    [SerializeField] private int startingPurchasedCookingToolCount;
+
+    private StoreStageLayout activeLayout;
+    private int currentStage;
+    private int purchasedTableCount;
+    private int purchasedCookingToolCount;
+
+    public int CurrentStage => currentStage;
+    public int PurchasedTableCount => purchasedTableCount;
+    public int CurrentTableCapacity => activeLayout != null ? activeLayout.TableCapacity : 0;
+    public int PurchasedCookingToolCount => purchasedCookingToolCount;
+    public int CookingToolCount => cookingTools != null ? cookingTools.Length : 0;
+    public StoreStageLayout ActiveLayout => activeLayout;
+    public bool IsMaxStage => stagePrefabs == null || currentStage >= stagePrefabs.Length;
+
+    public event Action StateChanged;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+
+        if (moneyManager == null)
+        {
+            moneyManager = FindAnyObjectByType<MoneyManager>();
+        }
+
+        currentStage = Mathf.Max(1, startingStage);
+        purchasedTableCount = Mathf.Max(0, startingPurchasedTableCount);
+        purchasedCookingToolCount = Mathf.Clamp(
+            startingPurchasedCookingToolCount,
+            0,
+            CookingToolCount
+        );
+        activeLayout = initialStageLayout;
+
+        if (activeLayout == null && storeRoot != null)
+        {
+            activeLayout = storeRoot.GetComponentInChildren<StoreStageLayout>(true);
+        }
+
+        if (activeLayout == null || activeLayout.StageNumber != currentStage)
+        {
+            LoadStage(currentStage);
+        }
+        else
+        {
+            activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
+        }
+
+        ApplyPurchasedCookingTools();
+    }
+
+    public bool TryExpandStore(out string message)
+    {
+        if (IsMaxStage)
+        {
+            message = "이미 최대 확장 단계입니다.";
+            return false;
+        }
+
+        int nextStage = currentStage + 1;
+        int cost = GetExpansionCost(nextStage);
+
+        if (moneyManager == null || !moneyManager.TrySpendMoney(cost))
+        {
+            message = $"가게 확장에 {cost:N0}원이 필요합니다.";
+            return false;
+        }
+
+        LoadStage(nextStage);
+        message = $"가게가 {currentStage}단계로 확장되었습니다.";
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryPurchaseNextTable(out string message)
+    {
+        if (activeLayout == null)
+        {
+            message = "현재 가게 배치를 찾을 수 없습니다.";
+            return false;
+        }
+
+        if (!activeLayout.TryGetNextTablePrice(purchasedTableCount, out int price))
+        {
+            message = IsMaxStage
+                ? "현재 구매할 수 있는 테이블이 없습니다."
+                : "테이블을 더 놓으려면 먼저 가게를 확장해야 합니다.";
+            return false;
+        }
+
+        if (moneyManager == null || !moneyManager.TrySpendMoney(price))
+        {
+            message = $"테이블 구매에 {price:N0}원이 필요합니다.";
+            return false;
+        }
+
+        purchasedTableCount++;
+        activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
+        message = $"테이블을 구매했습니다. 현재 {purchasedTableCount}개입니다.";
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public int GetNextExpansionCost()
+    {
+        return IsMaxStage ? 0 : GetExpansionCost(currentStage + 1);
+    }
+
+    public bool TryPurchaseNextCookingTool(out string message)
+    {
+        if (!TryGetNextCookingTool(out PurchasableCookingTool tool))
+        {
+            message = "모든 조리 도구를 구매했습니다.";
+            return false;
+        }
+
+        if (currentStage < tool.RequiredStage)
+        {
+            message = $"{tool.DisplayName} 구매에는 가게 {tool.RequiredStage}단계가 필요합니다.";
+            return false;
+        }
+
+        if (moneyManager == null || !moneyManager.TrySpendMoney(tool.Price))
+        {
+            message = $"{tool.DisplayName} 구매에 {tool.Price:N0}원이 필요합니다.";
+            return false;
+        }
+
+        purchasedCookingToolCount++;
+        ApplyPurchasedCookingTools();
+        message = $"{tool.DisplayName} 구매 완료!";
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryGetNextCookingToolInfo(
+        out string displayName,
+        out int price,
+        out int requiredStage,
+        out bool stageUnlocked
+    )
+    {
+        displayName = string.Empty;
+        price = 0;
+        requiredStage = 0;
+        stageUnlocked = false;
+
+        if (!TryGetNextCookingTool(out PurchasableCookingTool tool))
+        {
+            return false;
+        }
+
+        displayName = tool.DisplayName;
+        price = tool.Price;
+        requiredStage = tool.RequiredStage;
+        stageUnlocked = currentStage >= requiredStage;
+        return true;
+    }
+
+    public bool TryGetNextTablePrice(out int price)
+    {
+        price = 0;
+        return activeLayout != null && activeLayout.TryGetNextTablePrice(purchasedTableCount, out price);
+    }
+
+    public TableSlot[] GetAvailableTableSlots()
+    {
+        return activeLayout != null ? activeLayout.GetPurchasedTableSlots() : Array.Empty<TableSlot>();
+    }
+
+    public void LoadStageForTest(int stageNumber)
+    {
+        LoadStage(stageNumber);
+        StateChanged?.Invoke();
+    }
+
+    [ContextMenu("Test/Load Store Stage 1")]
+    private void LoadStageOneForTest()
+    {
+        LoadStageForTest(1);
+    }
+
+    [ContextMenu("Test/Load Store Stage 2")]
+    private void LoadStageTwoForTest()
+    {
+        LoadStageForTest(2);
+    }
+
+    [ContextMenu("Test/Load Store Stage 3")]
+    private void LoadStageThreeForTest()
+    {
+        LoadStageForTest(3);
+    }
+
+    [ContextMenu("Test/Load Store Stage 4")]
+    private void LoadStageFourForTest()
+    {
+        LoadStageForTest(4);
+    }
+
+    private int GetExpansionCost(int stageNumber)
+    {
+        int index = stageNumber - 1;
+
+        if (expansionCosts == null || index < 0 || index >= expansionCosts.Length)
+        {
+            return 0;
+        }
+
+        return Mathf.Max(0, expansionCosts[index]);
+    }
+
+    private void LoadStage(int stageNumber)
+    {
+        if (stagePrefabs == null || stagePrefabs.Length == 0)
+        {
+            return;
+        }
+
+        int safeStage = Mathf.Clamp(stageNumber, 1, stagePrefabs.Length);
+        StoreStageLayout prefab = stagePrefabs[safeStage - 1];
+
+        if (prefab == null || storeRoot == null)
+        {
+            return;
+        }
+
+        if (activeLayout != null)
+        {
+            activeLayout.gameObject.SetActive(false);
+            Destroy(activeLayout.gameObject);
+        }
+
+        activeLayout = Instantiate(prefab, storeRoot);
+        activeLayout.transform.localPosition = Vector3.zero;
+        activeLayout.transform.localRotation = Quaternion.identity;
+        currentStage = safeStage;
+        activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
+        ApplyPurchasedCookingTools();
+    }
+
+    private bool TryGetNextCookingTool(out PurchasableCookingTool tool)
+    {
+        tool = null;
+
+        if (cookingTools == null || purchasedCookingToolCount >= cookingTools.Length)
+        {
+            return false;
+        }
+
+        tool = cookingTools[purchasedCookingToolCount];
+        return tool != null;
+    }
+
+    private void ApplyPurchasedCookingTools()
+    {
+        if (cookingTools == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < cookingTools.Length; i++)
+        {
+            cookingTools[i]?.SetUnlocked(i < purchasedCookingToolCount);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+}
