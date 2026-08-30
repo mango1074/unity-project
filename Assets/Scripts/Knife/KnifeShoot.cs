@@ -1,4 +1,5 @@
 using Unity.VisualScripting;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,9 +7,13 @@ public class KnifeShoot : MonoBehaviour
 {
     [SerializeField] private float fireCooldown = 0.1f; // 발사 쿨타임(연사 방지)
     [SerializeField] private LayerMask obstacleLayerMask;
+    [Header("Throw Preview")]
+    [SerializeField, Min(0.01f)] private float previewDashLength = 0.25f;
+    [SerializeField, Min(0.01f)] private float previewDashGap = 0.15f;
 
     private Camera mainCamera;
     private LineRenderer previewLine;
+    private readonly List<LineRenderer> previewDashes = new List<LineRenderer>();
     private Transform firePoint;       // 화살이 생성될 위치 (플레이어의 위치)
     private float lastFireTime = -999f;
     private bool isAiming = false;
@@ -18,6 +23,8 @@ public class KnifeShoot : MonoBehaviour
         mainCamera = Camera.main;
         firePoint = Manager.Instance.player.transform;
         previewLine = GetComponent<LineRenderer>();
+        previewLine.enabled = false;
+        previewDashes.Add(previewLine);
     }
     void Update()
     {
@@ -32,7 +39,7 @@ public class KnifeShoot : MonoBehaviour
         // 누르고 있는 동안 → 매 프레임 조준선 갱신
         if (isAiming)
             KnifeThrowPreview(); // 칼 날라갈 곳 미리 표시
-        else previewLine.enabled = false;
+        else HidePreview();
 
         // 떼는 순간 → 실제로 칼 던지기
         if (Mouse.current.rightButton.wasReleasedThisFrame && isAiming && Manager.Instance.knifeNum > 0 && Time.time >= lastFireTime + fireCooldown)
@@ -58,14 +65,81 @@ public class KnifeShoot : MonoBehaviour
         if (hit.collider != null)
         {
             endPoint = hit.point; // 장애물에 맞으면 그 지점까지 선 생성
-            previewLine.enabled = true;
-            previewLine.SetPosition(0, startPos);
-            previewLine.SetPosition(1, endPoint);
+            DrawDashedPreview(startPos, endPoint);
         }
         else
         {
-            previewLine.enabled = false;
+            HidePreview();
         }
+    }
+
+    private void DrawDashedPreview(Vector2 startPos, Vector2 endPoint)
+    {
+        float distance = Vector2.Distance(startPos, endPoint);
+        if (distance <= Mathf.Epsilon)
+        {
+            HidePreview();
+            return;
+        }
+
+        Vector2 direction = (endPoint - startPos) / distance; // (endPoint - startPos).normalized와 동일함
+        float dashStep = previewDashLength + previewDashGap;
+        int dashCount = Mathf.CeilToInt(distance / dashStep); // 이때 ceilToInt는 소수점 올림임
+
+        EnsureDashCount(dashCount);
+
+        for (int i = 0; i < previewDashes.Count; i++)
+        {
+            LineRenderer dash = previewDashes[i];
+            if (i >= dashCount)
+            {
+                dash.enabled = false;
+                continue;
+            }
+
+            float dashStartDistance = i * dashStep;
+            float dashEndDistance = Mathf.Min(dashStartDistance + previewDashLength, distance);
+
+            dash.enabled = true;
+            dash.positionCount = 2;
+            dash.SetPosition(0, startPos + direction * dashStartDistance);
+            dash.SetPosition(1, startPos + direction * dashEndDistance);
+        }
+    }
+
+    private void EnsureDashCount(int requiredCount)
+    {
+        while (previewDashes.Count < requiredCount)
+        {
+            GameObject dashObject = new GameObject($"Preview Dash {previewDashes.Count}"); // format으로 'Preview Dash 1'처럼 뜨게 함
+            dashObject.transform.SetParent(transform, false);
+
+            LineRenderer dash = dashObject.AddComponent<LineRenderer>();
+            CopyLineStyle(previewLine, dash);
+            previewDashes.Add(dash);
+        }
+    }
+
+    private static void CopyLineStyle(LineRenderer source, LineRenderer target)
+    {
+        target.sharedMaterial = source.sharedMaterial;
+        target.widthMultiplier = source.widthMultiplier;
+        target.widthCurve = source.widthCurve;
+        target.colorGradient = source.colorGradient;
+        target.alignment = source.alignment;
+        target.textureMode = source.textureMode;
+        target.numCornerVertices = source.numCornerVertices;
+        target.numCapVertices = Mathf.Max(source.numCapVertices, 4);
+        target.sortingLayerID = source.sortingLayerID;
+        target.sortingOrder = source.sortingOrder;
+        target.useWorldSpace = true;
+        target.enabled = false;
+    }
+
+    private void HidePreview()
+    {
+        for (int i = 0; i < previewDashes.Count; i++)
+            previewDashes[i].enabled = false;
     }
     private void Shoot() // 마우스 방향으로 칼을 생성하고 발사
     {

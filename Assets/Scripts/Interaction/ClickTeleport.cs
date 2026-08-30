@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]
-public class DoorTeleport : MonoBehaviour, IInteractable
+public class CLickTeleport : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform player;
     [SerializeField] private Transform targetPoint;
@@ -9,6 +9,16 @@ public class DoorTeleport : MonoBehaviour, IInteractable
 
     public void Interact()
     {
+        if (!IsPlayerCloseEnough())
+        {
+            return;
+        }
+
+        if (Manager.Instance != null && Manager.Instance.isInteracting)
+        {
+            return;
+        }
+
         if (player == null || targetPoint == null)
         {
             return;
@@ -22,7 +32,12 @@ public class DoorTeleport : MonoBehaviour, IInteractable
             return;
         }
 
-        player.position = targetPoint.position;
+        player.position = (Vector2)targetPoint.position + offset;
+    }
+    private bool IsPlayerCloseEnough()
+    {
+        float interactDistance = Manager.Instance != null ? Manager.Instance.interactDistance : 2f;
+        return Vector2.Distance(transform.position, player.transform.position) <= interactDistance;
     }
 
     private void Reset()

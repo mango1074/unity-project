@@ -21,3 +21,6 @@ MonoBehaviour:
   damage: 5
   detectRange: 7
   AttackRange: 2
+  centerYOffset: 0
+  attackReady: 0.5
+  attackEnd: 1
