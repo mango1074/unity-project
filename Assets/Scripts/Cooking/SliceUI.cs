@@ -15,6 +15,7 @@ public class SliceUI : MonoBehaviour, IInteractable
     [SerializeField] private Slider progressSlider;
     [SerializeField] private Image progressFillImage;
     [SerializeField] private Text statusText;
+    [SerializeField] private Image foodImage;
     [SerializeField] private GameObject sliceEffectPrefab;
     [SerializeField] private RectTransform sliceEffectArea;
     [SerializeField] private float interactDistance = 2f;
@@ -39,6 +40,7 @@ public class SliceUI : MonoBehaviour, IInteractable
     private void Awake()
     {
         ResetProgress();
+        UpdateFoodImage(null, Color.white);
         HideUI();
     }
 
@@ -180,6 +182,7 @@ public class SliceUI : MonoBehaviour, IInteractable
             sourceItem = inventoryIngredient;
             pendingResult = inventoryResult;
             isCooking = true;
+            UpdateFoodImage(sourceItem, Color.white);
             SetStatus("손질 시작! E키를 눌러 손질!");
             return true;
         }
@@ -199,6 +202,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         sourceItem = consumedItem;
         pendingResult = resultItem;
         isCooking = true;
+        UpdateFoodImage(sourceItem, Color.white);
         SetStatus("손질 시작! E키를 눌러 손질!");
         return true;
     }
@@ -238,6 +242,11 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         isCooking = false;
 
+        if (receivedResult || inventoryManager != null)
+        {
+            UpdateFoodImage(pendingResult, Color.white);
+        }
+
         if (!receivedResult && inventoryManager != null)
         {
             inventoryManager.AddItem(pendingResult);
@@ -269,6 +278,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         isCooking = false;
         sourceItem = null;
         pendingResult = null;
+        UpdateFoodImage(null, Color.white);
         ResetProgress();
         HideUI();
     }
@@ -333,6 +343,7 @@ public class SliceUI : MonoBehaviour, IInteractable
         yield return new WaitForSeconds(completeMessageDuration);
 
         isShowingCompleteMessage = false;
+        UpdateFoodImage(null, Color.white);
         ResetProgress();
         HideUI();
     }
@@ -377,6 +388,19 @@ public class SliceUI : MonoBehaviour, IInteractable
         {
             statusText.text = message;
         }
+    }
+
+    private void UpdateFoodImage(Item item, Color color)
+    {
+        if (foodImage == null)
+        {
+            return;
+        }
+
+        foodImage.sprite = item != null ? item.icon : null;
+        foodImage.color = color;
+        foodImage.preserveAspect = true;
+        foodImage.enabled = item != null && item.icon != null;
     }
 
     private void Reset()

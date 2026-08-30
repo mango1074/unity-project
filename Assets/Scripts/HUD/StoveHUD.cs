@@ -73,6 +73,8 @@ public class StoveHUD : MonoBehaviour
         {
             successEndText.text = $"{stove.SuccessMaximum:0}°";
         }
+
+        UpdateSuccessArea();
     }
 
     public void HeatStart()
@@ -136,15 +138,7 @@ public class StoveHUD : MonoBehaviour
         }
 
         Manager.Instance.stoveLevel += 1;
-
-        if (successArea == null)
-        {
-            return;
-        }
-
-        int levelOffset = (Manager.Instance.stoveLevel - 1) * 10;
-        successArea.offsetMin = new Vector2(180 - levelOffset, successArea.offsetMin.y);
-        successArea.offsetMax = new Vector2(-180 + levelOffset, successArea.offsetMax.y);
+        UpdateSuccessArea();
     }
 
     public void FoodImageChange(Item item)
@@ -152,6 +146,9 @@ public class StoveHUD : MonoBehaviour
         if (foodImage != null)
         {
             foodImage.sprite = item != null ? item.icon : null;
+            foodImage.color = defaultFoodColor;
+            foodImage.preserveAspect = true;
+            foodImage.enabled = item != null && item.icon != null;
         }
     }
 
@@ -169,6 +166,8 @@ public class StoveHUD : MonoBehaviour
         {
             foodImage.color = defaultFoodColor;
             foodImage.sprite = null;
+            foodImage.preserveAspect = true;
+            foodImage.enabled = false;
         }
 
         if (button != null)
@@ -198,5 +197,19 @@ public class StoveHUD : MonoBehaviour
 
         resultText.color = color;
         resultText.text = message;
+    }
+
+    private void UpdateSuccessArea()
+    {
+        if (stove == null || successArea == null)
+        {
+            return;
+        }
+
+        float maximumTemperature = Mathf.Max(1f, stove.MaximumTemperature);
+        successArea.anchorMin = new Vector2(stove.SuccessMinimum / maximumTemperature, 0f);
+        successArea.anchorMax = new Vector2(stove.SuccessMaximum / maximumTemperature, 1f);
+        successArea.offsetMin = Vector2.zero;
+        successArea.offsetMax = Vector2.zero;
     }
 }

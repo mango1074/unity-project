@@ -19,6 +19,11 @@ public class CustomerSpawner : MonoBehaviour
     [Min(0.5f)]
     [SerializeField] private float queueSpacing = 1.25f;
 
+    [Header("Queue Capacity")]
+    [Tooltip("테이블이 모두 사용 중일 때 줄에서 기다릴 수 있는 최대 손님 수입니다.")]
+    [Min(0)]
+    [SerializeField] private int maximumWaitingCustomers = 3;
+
     private Coroutine spawnRoutine;
 
     public bool IsSpawning => spawnRoutine != null;
@@ -75,9 +80,40 @@ public class CustomerSpawner : MonoBehaviour
     {
         while (true)
         {
-            SpawnCustomer();
+            if (HasRoomForAnotherCustomer())
+            {
+                SpawnCustomer();
+            }
+
             yield return new WaitForSeconds(spawnInterval);
         }
+    }
+
+    private bool HasRoomForAnotherCustomer()
+    {
+        int tableCount = 0;
+
+        if (StoreExpansionManager.Instance != null)
+        {
+            tableCount = StoreExpansionManager.Instance.GetAvailableTableSlots().Length;
+        }
+
+        if (tableCount == 0)
+        {
+            tableCount = FindObjectsByType<TableSlot>(FindObjectsInactive.Exclude).Length;
+        }
+
+        if (tableCount <= 0)
+        {
+            return false;
+        }
+
+        int customerLimit = tableCount + maximumWaitingCustomers;
+        int currentCustomerCount = customerParent != null
+            ? customerParent.GetComponentsInChildren<CustomerNPC>(false).Length
+            : FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude).Length;
+
+        return currentCustomerCount < customerLimit;
     }
 
     private void SpawnCustomer()

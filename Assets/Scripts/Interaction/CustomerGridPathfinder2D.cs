@@ -35,6 +35,10 @@ public static class CustomerGridPathfinder2D
         Vector3Int targetCell = referenceGrid.WorldToCell(targetWorldPosition);
         List<Tilemap> blockingTilemaps = GetBlockingTilemaps();
         List<Collider2D> blockingColliders = GetBlockingColliders();
+        bool exactTargetHasClearance = HasClearanceAtWorldPosition(
+            blockingColliders,
+            targetWorldPosition
+        );
         BoundsInt searchBounds = CreateSearchBounds(
             referenceGrid,
             startCell,
@@ -48,6 +52,7 @@ public static class CustomerGridPathfinder2D
             searchBounds,
             startCell,
             targetCell,
+            exactTargetHasClearance,
             out List<Vector3Int> cellPath
         ))
         {
@@ -65,6 +70,7 @@ public static class CustomerGridPathfinder2D
         BoundsInt searchBounds,
         Vector3Int startCell,
         Vector3Int targetCell,
+        bool exactTargetHasClearance,
         out List<Vector3Int> cellPath
     )
     {
@@ -109,7 +115,8 @@ public static class CustomerGridPathfinder2D
                         referenceGrid,
                         blockingTilemaps,
                         blockingColliders,
-                        neighbourCell
+                        neighbourCell,
+                        neighbourCell == targetCell && exactTargetHasClearance
                     )
                 )
                 {
@@ -183,7 +190,8 @@ public static class CustomerGridPathfinder2D
         Tilemap referenceGrid,
         List<Tilemap> blockingTilemaps,
         List<Collider2D> blockingColliders,
-        Vector3Int cell
+        Vector3Int cell,
+        bool ignoreColliderClearance
     )
     {
         Vector3 worldCenter = referenceGrid.GetCellCenterWorld(cell);
@@ -196,6 +204,11 @@ public static class CustomerGridPathfinder2D
             {
                 return true;
             }
+        }
+
+        if (ignoreColliderClearance)
+        {
+            return false;
         }
 
         foreach (Collider2D obstacle in blockingColliders)
@@ -217,6 +230,32 @@ public static class CustomerGridPathfinder2D
         }
 
         return false;
+    }
+
+    private static bool HasClearanceAtWorldPosition(
+        List<Collider2D> blockingColliders,
+        Vector2 worldPosition
+    )
+    {
+        foreach (Collider2D obstacle in blockingColliders)
+        {
+            if (obstacle == null)
+            {
+                continue;
+            }
+
+            Vector2 closestPoint = obstacle.ClosestPoint(worldPosition);
+
+            if (
+                Vector2.SqrMagnitude(closestPoint - worldPosition)
+                <= AgentClearance * AgentClearance
+            )
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static List<Vector3Int> ReconstructPath(

@@ -27,6 +27,8 @@ public class CustomerNPC : MonoBehaviour
     [SerializeField] private float arriveDistance = 0.05f;
     [SerializeField] private float stuckRepathDelay = 0.4f;
     [SerializeField] private float stuckMovementThreshold = 0.01f;
+    [Min(1)]
+    [SerializeField] private int maximumPathFailures = 3;
 
     private CustomerState state;
     private TableSlot targetTableSlot;
@@ -45,7 +47,9 @@ public class CustomerNPC : MonoBehaviour
     private Vector2 lastMovementPosition;
     private float stuckDuration;
     private bool hasLastMovementPosition;
+    private int consecutivePathFailures;
     private static readonly List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
+    private readonly HashSet<TableSlot> unreachableTableSlots = new HashSet<TableSlot>();
 
     private void Awake()
     {
@@ -122,7 +126,7 @@ public class CustomerNPC : MonoBehaviour
 
         if (tableSlots == null || tableSlots.Length == 0)
         {
-            enabled = false;
+            MoveToQueueOrLeave();
             return;
         }
 
@@ -148,7 +152,13 @@ public class CustomerNPC : MonoBehaviour
             int index = (startIndex + i) % tableSlots.Length;
             TableSlot tableSlot = tableSlots[index];
 
-            if (tableSlot == null || !tableSlot.TryReserve(this))
+            if (
+                tableSlot == null
+                || unreachableTableSlots.Contains(tableSlot)
+                || tableSlot.IsReserved
+                || !CanReachTableSlot(tableSlot)
+                || !tableSlot.TryReserve(this)
+            )
             {
                 continue;
             }
@@ -160,6 +170,19 @@ public class CustomerNPC : MonoBehaviour
         }
 
         return false;
+    }
+
+    private bool CanReachTableSlot(TableSlot tableSlot)
+    {
+        Vector2 startPosition = body != null
+            ? body.position
+            : (Vector2)transform.position;
+
+        return CustomerGridPathfinder2D.TryFindPath(
+            startPosition,
+            tableSlot.SeatPosition,
+            out _
+        );
     }
 
     private TableSlot[] GetAvailableTableSlots()
@@ -380,6 +403,45 @@ public class CustomerNPC : MonoBehaviour
         )
         {
             movementPath.AddRange(newPath);
+            consecutivePathFailures = 0;
+            return;
+        }
+
+        consecutivePathFailures++;
+
+        if (consecutivePathFailures >= maximumPathFailures)
+        {
+            HandleUnreachableDestination();
+        }
+    }
+
+    private void HandleUnreachableDestination()
+    {
+        if (state == CustomerState.MovingToTable)
+        {
+            if (targetTableSlot != null)
+            {
+                unreachableTableSlots.Add(targetTableSlot);
+                targetTableSlot.Release(this);
+                targetTableSlot = null;
+            }
+
+            StopMoving();
+            MoveToQueueOrLeave();
+            return;
+        }
+
+        if (state == CustomerState.MovingToQueue || state == CustomerState.WaitingInQueue)
+        {
+            LeaveQueue();
+            StopMoving();
+            state = CustomerState.Leaving;
+            return;
+        }
+
+        if (state == CustomerState.Leaving)
+        {
+            Destroy(gameObject);
         }
     }
 
@@ -471,6 +533,7 @@ public class CustomerNPC : MonoBehaviour
         moveDirection = Vector2.zero;
         stuckDuration = 0f;
         hasLastMovementPosition = false;
+        consecutivePathFailures = 0;
 
         if (body != null)
         {
@@ -530,6 +593,8 @@ public class CustomerNPC : MonoBehaviour
         movementPath.Clear();
         currentPathIndex = 0;
         nextPathfindingTime = 0f;
+        consecutivePathFailures = 0;
+        unreachableTableSlots.Clear();
     }
 
     private void FaceTable()

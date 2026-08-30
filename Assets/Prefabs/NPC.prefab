@@ -57,6 +57,9 @@ MonoBehaviour:
   moveSpeed: 2
   eatTime: 2
   arriveDistance: 0.05
+  stuckRepathDelay: 0.4
+  stuckMovementThreshold: 0.01
+  maximumPathFailures: 3
 --- !u!212 &8108106570731390945
 SpriteRenderer:
   serializedVersion: 2
