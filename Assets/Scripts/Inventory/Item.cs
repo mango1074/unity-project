@@ -31,6 +31,11 @@ public class Item : ScriptableObject
     [Tooltip("가열할 때 온도가 변하는 방식을 정합니다. 아이템 ID와는 별개의 설정입니다.")]
     public ItemHeatProfile heatProfile;
 
+    [Header("Equipment")]
+    [Tooltip("itemType가 Equipment일 때 장착되는 부위입니다.")]
+    public EquipmentSlotType equipmentSlot;
+    public float defenceBonus;
+
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;
 

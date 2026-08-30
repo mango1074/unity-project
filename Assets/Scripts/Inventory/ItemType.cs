@@ -3,7 +3,16 @@ public enum ItemType
     Ingredient,
     PreparedIngredient,
     Dish,
-    Consumable
+    Consumable,
+    Equipment
+}
+
+public enum EquipmentSlotType
+{
+    Head,
+    Chest,
+    Legs,
+    Feet
 }
 
 public enum ItemEffectType

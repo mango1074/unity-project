@@ -62,15 +62,18 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     }
 
     public void OnPointerClick(PointerEventData eventData)
-    {
-        if (currentItem == null || inventoryManager == null)
-            return;
+{
+    if (currentItem == null || inventoryManager == null)
+        return;
 
-        if (eventData.button != PointerEventData.InputButton.Left)
-            return;
+    if (eventData.button != PointerEventData.InputButton.Left)
+        return;
 
+    if (currentItem.itemType == ItemType.Equipment)
+        EquipmentManager.Instance.Equip(currentItem);
+    else
         inventoryManager.DropItem(currentItem);
-    }
+}
 
     private void ShowTooltip()
     {
