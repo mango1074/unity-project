@@ -10,7 +10,7 @@ public class DamagePopup : MonoBehaviour
     // Pop Animation
     private float popScale = 2f;
     private float popDuration = 0.1f;
-    private Color critColor = new Color(1f, 0.45f, 0.15f);
+    private Color critColor = Color.yellow;
 
     // spawn offset
     private Vector3 spawnOffset = new Vector3(0f, -0.2f, 0f);

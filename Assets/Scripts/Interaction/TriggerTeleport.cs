@@ -5,6 +5,7 @@ public class TriggerTeleport : MonoBehaviour
 {
     [SerializeField] private Transform targetPoint;
     [SerializeField] private string playerTag = "Player";
+    [SerializeField] private Vector2 offset;
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -23,11 +24,11 @@ public class TriggerTeleport : MonoBehaviour
 
         if (playerRb != null)
         {
-            playerRb.position = (Vector2)targetPoint.position;
+            playerRb.position = (Vector2)targetPoint.position + offset;
             return;
         }
 
-        other.transform.position = targetPoint.position;
+        other.transform.position = (Vector2)targetPoint.position + offset;
     }
 
     private void Reset()

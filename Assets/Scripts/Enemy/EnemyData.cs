@@ -18,4 +18,9 @@ public class EnemyData : ScriptableObject
     [Header("# Range")]
     public float detectRange;
     public float AttackRange;
+    public float centerYOffset;
+    
+    [Header("# Time")]
+    public float attackReady;
+    public float attackEnd;
 }

@@ -1,94 +1,240 @@
-using TMPro;
-using UnityEngine;
 using System.Collections;
-using UnityEditor.Build.Content;
-using UnityEditor;
-using System.Runtime.ConstrainedExecution;
+using UnityEngine;
 
+/// 모든 적이 공유하는 이동, 피격, 체력, 사망 처리를 담당한다.
+/// 적마다 달라지는 공격은 AttackRoutine을 오버라이드해서 구현한다.
 public class Enemy : MonoBehaviour
 {
+    [Header("Enemy Settings")]
     [SerializeField] private EnemyData enemyData;
     [SerializeField] private Rigidbody2D target;
     [SerializeField] private LayerMask player;
 
+    [Header("Death Effect")]
+    [SerializeField, Min(0f)] private float deathFadeDuration = 1f;
+
     private float speed;
     private float maxHealth;
-    private float detectRange;
+    private float followDetectRange;
     private float health;
     private float damage;
-    private float attackRange;
+    private float attackDetectRange;
+    private Vector3 centerOffset;
 
+    // anim
     private Vector2 moveDirection;
-    private Vector2 attackDir;
     private Vector2 lastMoveDirection = Vector2.down;
-    private Vector3 attackOffset;
-    private bool isAttacking=false;
-    private Collider2D hit;
-    private float getDamage;
+
+    // attack
+    private bool isAttacking;
+    private float attackReady;
+    private float attackEnd;
+    private WaitForSeconds attackReadyWait;
+    private WaitForSeconds attackEndWait;
     private Coroutine attackCoroutine;
     private EnemyAttackArea enemyAttackArea;
 
+    // death
+    private bool isDying;
+    private Coroutine deathCoroutine;
+    private SpriteRenderer[] spriteRenderers;
+    private Color[] originalSpriteColors;
+    private Collider2D[] colliders;
+    private bool[] originalColliderStates;
+
     private Rigidbody2D rb;
-    private Collider2D coll; // 캡슐이든 box이든 Collider2D로 조정 가능
     private Animator anim;
-    private WaitForFixedUpdate wait; // 죽음 애니메이션 대기
-    void Awake()
+
+    protected Rigidbody2D Rigidbody => rb;
+    protected Rigidbody2D Target => target;
+    protected Animator Animator => anim;
+    protected LayerMask PlayerLayer => player;
+    protected float AttackDamage => damage;
+    protected float AttackRange => attackDetectRange;
+    protected float Health => health;
+    protected float MaxHealth => maxHealth;
+    protected Vector2 LastMoveDirection
+    {
+        get => lastMoveDirection;
+        set => lastMoveDirection = value;
+    }
+
+    protected virtual void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        coll = GetComponent<Collider2D>();
         anim = GetComponent<Animator>();
-        wait = new WaitForFixedUpdate(); // 하나의 물리 프레임
-        if (target == null)
+
+        spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+        originalSpriteColors = new Color[spriteRenderers.Length];
+        for (int i = 0; i < spriteRenderers.Length; i++)
+            originalSpriteColors[i] = spriteRenderers[i].color;
+
+        colliders = GetComponentsInChildren<Collider2D>(true);
+        originalColliderStates = new bool[colliders.Length];
+        for (int i = 0; i < colliders.Length; i++)
+            originalColliderStates[i] = colliders[i].enabled;
+
+        if (target == null && Manager.Instance.player != null)
             target = Manager.Instance.player.GetComponent<Rigidbody2D>();
 
         rb.gravityScale = 0f;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.freezeRotation = true;
     }
-    public void Init()
+
+    /// <summary>풀에서 꺼낸 적의 공통 상태를 초기화한다.</summary>
+    public virtual void Init()
     {
+        isDying = false;
+        deathCoroutine = null;
+        RestoreAfterDeath();
+
         anim.runtimeAnimatorController = enemyData.animCon;
         speed = enemyData.speed;
         damage = enemyData.damage;
         health = enemyData.maxHealth;
         maxHealth = enemyData.maxHealth;
-        detectRange = enemyData.detectRange;
-        attackRange = enemyData.AttackRange;
+        followDetectRange = enemyData.detectRange;
+        attackDetectRange = enemyData.AttackRange;
+        attackReady = enemyData.attackReady;
+        attackEnd = enemyData.attackEnd;
+        attackReadyWait = new WaitForSeconds(enemyData.attackReady);
+        attackEndWait = new WaitForSeconds(enemyData.attackEnd);
+        centerOffset = new Vector3(0,enemyData.centerYOffset,0);
+
         rb.bodyType = RigidbodyType2D.Dynamic;
         isAttacking = false;
+        moveDirection = Vector2.zero;
         lastMoveDirection = Vector2.down;
+
+        OnInitialized();
     }
 
-    void FixedUpdate()
+    /// 자식 클래스에서 적 전용 초기화가 필요할 때 사용하기
+    protected virtual void OnInitialized() { }
+
+    protected virtual void FixedUpdate()
     {
-        if (isAttacking) {
+        if (target == null || isDying)
+            return;
+
+        if (isAttacking)
+        {
             rb.linearVelocity = Vector2.zero;
             return;
         }
-        float distance = Vector2.Distance(transform.position + new Vector3(0,-0.3f,0), target.position);
-        if (distance <= attackRange)
-        {
-            isAttacking = true;
-            moveDirection = Vector2.zero;
-            rb.bodyType = RigidbodyType2D.Kinematic;
 
-            attackCoroutine = StartCoroutine(Attack());
-        }
-        else if (distance <= detectRange)
+        float distance = Vector2.Distance(transform.position + centerOffset, target.position);
+        if (distance <= attackDetectRange && CanAttack())
         {
-            moveDirection = (target.position - rb.position).normalized;
-            lastMoveDirection = moveDirection;
-            Vector2 nextVec = moveDirection * speed * Time.fixedDeltaTime;
-            rb.MovePosition(rb.position + nextVec);
-            rb.linearVelocity = Vector2.zero;
+            StartAttack();
+        }
+        else if (distance <= followDetectRange)
+        {
+            MoveTowardsTarget();
         }
         else
         {
             moveDirection = Vector2.zero;
         }
+
         UpdateAnimation();
     }
-    private void UpdateAnimation()
+
+    /// 상태 이상이나 보스 패턴 전환 등으로 공격 시작을 막을 때 오버라이드하기
+    protected virtual bool CanAttack() => true;
+
+    private void MoveTowardsTarget()
+    {
+        moveDirection = (target.position - rb.position).normalized;
+        lastMoveDirection = moveDirection;
+        Vector2 nextPosition = rb.position + moveDirection * speed * Time.fixedDeltaTime;
+        rb.MovePosition(nextPosition);
+        rb.linearVelocity = Vector2.zero;
+    }
+
+    private void StartAttack()
+    {
+        isAttacking = true;
+        moveDirection = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        attackCoroutine = StartCoroutine(RunAttack());
+    }
+
+    private IEnumerator RunAttack()
+    {
+        yield return AttackRoutine();
+
+        attackCoroutine = null;
+        if (!gameObject.activeInHierarchy)
+            yield break;
+
+        rb.bodyType = RigidbodyType2D.Dynamic;
+        isAttacking = false;
+    }
+
+    /// <summary>
+    /// 적마다 다른 공격 패턴을 구현하는 핵심 확장 지점이다.
+    /// 이 메서드가 끝날 때까지 Enemy는 이동하지 않는다.
+    /// </summary>
+    protected virtual IEnumerator AttackRoutine()
+    {
+        Vector2 attackDirection = (target.position - rb.position).normalized;
+        float dirX = attackDirection.x < 0f ? -1f : 1f;
+        float dirY = attackDirection.y < 0f ? -1f : 1f;
+        Vector3 attackOffset;
+        Vector2 attackSize;
+
+        if (Mathf.Abs(attackDirection.x) < Mathf.Abs(attackDirection.y))
+        {
+            attackOffset = new Vector3(0f, dirY - 1f, 0f);
+            attackSize = new Vector2(1f, 2f);
+            dirX = 0f;
+        }
+        else
+        {
+            attackOffset = new Vector3(dirX, -1f, 0f);
+            attackSize = new Vector2(2f, 1f);
+            dirY = 0f;
+        }
+
+        lastMoveDirection = new Vector2(dirX, dirY);
+        UpdateAnimation();
+        ShowAttackArea((Vector2)transform.position + (Vector2)attackOffset, attackSize, attackReady);
+
+        yield return attackReadyWait;
+        DamagePlayerInBox((Vector2)transform.position + (Vector2)attackOffset, attackSize);
+        yield return attackEndWait;
+    }
+
+    /// 자식 공격에서 공통 경고 영역을 표시한다
+    protected void ShowAttackArea(Vector2 position, Vector2 size, float duration)
+    {
+        enemyAttackArea = Manager.Instance.pool.Get(2).GetComponent<EnemyAttackArea>();
+        enemyAttackArea.Setup(position, size.x, size.y, duration);
+    }
+
+    /// <summary>지정한 박스 안의 플레이어에게 이 적의 기본 공격력을 적용한다.</summary>
+    protected bool DamagePlayerInBox(Vector2 center, Vector2 size)
+    {
+        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, player);
+        if (hit == null)
+            return false;
+
+        DealDamageToPlayer(damage);
+        return true;
+    }
+
+    /// <summary>원거리/광역 공격 등에서 플레이어에게 피해를 줄 때 사용한다.</summary>
+    protected void DealDamageToPlayer(float rawDamage)
+    {
+        float finalDamage = rawDamage * (1f - Manager.Instance.defence / 100f);
+        Manager.Instance.health -= finalDamage;
+        Debug.Log($"플레이어 {finalDamage}피해 입음");
+    }
+
+    protected void UpdateAnimation()
     {
         anim.SetFloat("MoveX", moveDirection.x);
         anim.SetFloat("MoveY", moveDirection.y);
@@ -96,85 +242,122 @@ public class Enemy : MonoBehaviour
         anim.SetFloat("LastMoveY", lastMoveDirection.y);
         anim.SetBool("IsMoving", moveDirection != Vector2.zero);
     }
-    void OnTriggerEnter2D(Collider2D collision) // 공격 받을때
+
+    protected virtual void OnTriggerEnter2D(Collider2D collision)
     {
+        if (isDying)
+            return;
+
         if (!collision.CompareTag("PlayerAttack") && !collision.CompareTag("Knife"))
             return;
 
-        GetDamage(collision);
-
-        if (health > 0)
-        {
-            // Hit Animation
-        }
-        else
-        {
-            Dead();
-        }
+        TakeDamage(collision);
     }
-    private void GetDamage(Collider2D collision)
-    {
-        getDamage = collision.CompareTag("PlayerAttack") ? Manager.Instance.knifeDamage : Manager.Instance.knifeThrowDamage;
-        // bool isCrit = Random.Range(1,101) <= Manager.Instance.criticalChance; // 이건 크리 확률이 정수일때만 정상 작동!
-        bool isCrit = Random.value <= Manager.Instance.criticalChance / 100f; // 소수여도 작동하게 만들려면 이렇게 해야 함!
-        float criticalMultiplier = isCrit ? Manager.Instance.criticalMultiplier : 1;
-        health -= getDamage * criticalMultiplier;
 
+    private void TakeDamage(Collider2D collision)
+    {
+        float receivedDamage = collision.CompareTag("PlayerAttack")
+            ? Manager.Instance.knifeDamage
+            : Manager.Instance.knifeThrowDamage;
+        bool isCritical = Random.value <= Manager.Instance.criticalChance / 100f;
+        float criticalMultiplier = isCritical ? Manager.Instance.criticalMultiplier : 1f;
+        float finalDamage = receivedDamage * criticalMultiplier;
+
+        health -= finalDamage;
         Transform damagePopup = Manager.Instance.pool.Get(1).transform;
-        Debug.Log("데미지 입음!");
-        damagePopup.GetComponent<DamagePopup>().Setup(getDamage * criticalMultiplier, isCrit, transform);
+        damagePopup.GetComponent<DamagePopup>().Setup(finalDamage, isCritical, transform);
+
+        OnDamaged(finalDamage, isCritical);
+
+        if (health <= 0f)
+            Die();
     }
-    private void Dead()
+
+    /// <summary>피격 애니메이션이나 보스 페이즈 판정을 추가할 때 오버라이드한다.</summary>
+    protected virtual void OnDamaged(float receivedDamage, bool isCritical) { }
+
+    private void Die()
     {
-        // dead animation (아마 희미해지는(ship of fools처럼)걸로 할듯?)
+        if (isDying)
+            return;
+
+        isDying = true;
+        StopCurrentAttack();
+        rb.bodyType = RigidbodyType2D.Kinematic;
+
+        for (int i = 0; i < colliders.Length; i++)
+            colliders[i].enabled = false;
+
         Knife[] attachedKnives = GetComponentsInChildren<Knife>();
-        foreach (var knife in attachedKnives)
+        foreach (Knife knife in attachedKnives)
         {
-            knife.transform.SetParent(null, true); // 월드 위치 유지하며 분리
-            knife.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic; // 다시 정상 물리 상태로
+            knife.transform.SetParent(null, true);
+            knife.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic;
         }
+
+        OnDeath();
+        deathCoroutine = StartCoroutine(DeathFadeRoutine());
+    }
+
+    private IEnumerator DeathFadeRoutine()
+    {
+        float elapsedTime = 0f;
+
+        while (elapsedTime < deathFadeDuration)
+        {
+            elapsedTime += Time.deltaTime;
+            float alphaRatio = deathFadeDuration <= 0f
+                ? 0f
+                : 1f - Mathf.Clamp01(elapsedTime / deathFadeDuration);
+
+            for (int i = 0; i < spriteRenderers.Length; i++)
+            {
+                Color color = originalSpriteColors[i];
+                color.a *= alphaRatio;
+                spriteRenderers[i].color = color;
+            }
+
+            yield return null;
+        }
+
+        deathCoroutine = null;
+        gameObject.SetActive(false);
+    }
+
+    private void RestoreAfterDeath()
+    {
+        for (int i = 0; i < spriteRenderers.Length; i++)
+            spriteRenderers[i].color = originalSpriteColors[i];
+
+        for (int i = 0; i < colliders.Length; i++)
+            colliders[i].enabled = originalColliderStates[i];
+    }
+
+    /// 드롭 아이템이나 보스 연출 등 적 전용 사망 처리를 추가할 때 오버라이드하기
+    protected virtual void OnDeath() { }
+
+    protected virtual void OnDisable()
+    {
+        StopCurrentAttack();
+        deathCoroutine = null;
+    }
+
+    private void StopCurrentAttack()
+    {
         if (attackCoroutine != null)
         {
             StopCoroutine(attackCoroutine);
             attackCoroutine = null;
         }
+
         if (enemyAttackArea != null)
         {
             enemyAttackArea.Stop();
-        }
-        gameObject.SetActive(false);
-    }
-    private IEnumerator Attack()
-    {
-        enemyAttackArea = Manager.Instance.pool.Get(2).GetComponent<EnemyAttackArea>();
-        attackDir = (target.position - rb.position).normalized;
-        float dirX = attackDir.x < 0 ? -1 : 1;
-        float dirY = attackDir.y < 0 ? -1 : 1;
-        if (Mathf.Abs(attackDir.x) < Mathf.Abs(attackDir.y)) {
-            attackOffset = new Vector3(0,dirY-1,0);
-            dirX=0;
-        } 
-        else {
-            attackOffset = new Vector3(dirX,-1,0);
-            dirY=0;
+            enemyAttackArea = null;
         }
 
-        lastMoveDirection = new Vector2(dirX,dirY);
-        UpdateAnimation();
-        enemyAttackArea.Setup(transform.position + attackOffset,1+Mathf.Abs(dirX),1+Mathf.Abs(dirY),1);
-        yield return new WaitForSeconds(1f);
-        if (attackOffset.x == 0)
-            hit = Physics2D.OverlapBox(transform.position + attackOffset, new Vector2(1,2), 0f, player);
-        else
-            hit = Physics2D.OverlapBox(transform.position + attackOffset, new Vector2(2,1), 0f, player);
-        if (hit != null)
-        {
-            Manager.Instance.health -= damage * (1 - Manager.Instance.defence / 100f);
-            Debug.Log($"플레이어 {damage * (1 - Manager.Instance.defence / 100f)}피해 입음");
-        }
-        hit = null;
-        yield return new WaitForSeconds(2f);
-        rb.bodyType = RigidbodyType2D.Dynamic;
         isAttacking = false;
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
     }
 }
