@@ -347,6 +347,12 @@ public class CustomerNPC : MonoBehaviour
             moneyManager.AddMoney(DishGradeUtility.CalculatePrice(eatenItem, eatenGrade));
         }
 
+        // 식사 완료 시 서빙된 요리의 품질을 가게 평점에 반영
+        if (StoreRatingManager.Instance != null && eatenItem != null)
+        {
+            StoreRatingManager.Instance.AddDishRating(eatenItem.quality);
+        }
+
         StartLeaving();
         eatingRoutine = null;
     }

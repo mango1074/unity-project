@@ -16,7 +16,7 @@ MonoBehaviour:
   itemId: 2003
   itemName: "\uBD80\uCE20"
   description: "\uBC1C\uC744 \uBCF4\uD638\uD558\uB294 \uBD80\uCE20\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21300040, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300000, guid: baa09b944ece3e640bc3af994202a3ca, type: 3}
   effectType: 0
   price: 120
   heal: 0
@@ -25,3 +25,4 @@ MonoBehaviour:
   equipmentSlot: 3
   defenceBonus: 4
   processResults: []
+  quality: 3
