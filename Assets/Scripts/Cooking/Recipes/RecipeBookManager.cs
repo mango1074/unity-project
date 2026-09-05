@@ -1,0 +1,354 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+[DefaultExecutionOrder(-100)]
+[DisallowMultipleComponent]
+public class RecipeBookManager : MonoBehaviour
+{
+    [Serializable]
+    private class RecipeBookSaveData
+    {
+        public List<string> unlockedRecipeIds = new List<string>();
+        public List<RecipeMasterySaveData> recipeMasteries = new List<RecipeMasterySaveData>();
+    }
+
+    [Serializable]
+    private class RecipeMasterySaveData
+    {
+        public string recipeId;
+        public float mastery;
+        public int cookCount;
+    }
+
+    public static RecipeBookManager Instance { get; private set; }
+
+    [SerializeField] private RecipeDatabase recipeDatabase;
+    [SerializeField] private string saveFileName = "recipe-book.json";
+    [SerializeField] private bool saveAutomatically = true;
+    [Min(0.1f)]
+    [SerializeField] private float masteryGainPerDish = 5f;
+
+    private readonly HashSet<string> unlockedRecipeIds = new HashSet<string>();
+#if UNITY_EDITOR
+    // 테스트 해금은 Save()가 저장하는 실제 획득 목록과 분리합니다.
+    private readonly HashSet<string> testUnlockedRecipeIds = new HashSet<string>();
+#endif
+    private readonly Dictionary<string, RecipeMasterySaveData> masteryByRecipeId =
+        new Dictionary<string, RecipeMasterySaveData>();
+
+    public event Action<CookingRecipe> RecipeUnlocked;
+    public event Action RecipeBookChanged;
+
+    public RecipeDatabase Database => recipeDatabase;
+    public string SavePath => Path.Combine(Application.persistentDataPath, saveFileName);
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        Load();
+        AddDefaultRecipes();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    public bool IsUnlocked(CookingRecipe recipe)
+    {
+#if UNITY_EDITOR
+        if (recipe != null && testUnlockedRecipeIds.Contains(recipe.RecipeId))
+        {
+            return true;
+        }
+#endif
+        return recipe != null && unlockedRecipeIds.Contains(recipe.RecipeId);
+    }
+
+#if UNITY_EDITOR
+    public void TestUnlockRecipe(CookingRecipe recipe)
+    {
+        if (!Application.isPlaying || recipe == null || !recipe.IsValid)
+            return;
+
+        if (testUnlockedRecipeIds.Add(recipe.RecipeId))
+            RecipeBookChanged?.Invoke();
+    }
+
+    [ContextMenu("Test/Unlock All Recipes (Play Mode)")]
+    public void TestUnlockAllRecipes()
+    {
+        if (!Application.isPlaying || recipeDatabase == null)
+            return;
+
+        foreach (CookingRecipe recipe in recipeDatabase.Recipes)
+        {
+            if (recipe != null && recipe.IsValid)
+                testUnlockedRecipeIds.Add(recipe.RecipeId);
+        }
+
+        RecipeBookChanged?.Invoke();
+    }
+
+    public void TestClearRecipeUnlocks()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        testUnlockedRecipeIds.Clear();
+        RecipeBookChanged?.Invoke();
+    }
+#endif
+
+    public bool UnlockRecipe(CookingRecipe recipe)
+    {
+        if (recipe == null || !recipe.IsValid || !unlockedRecipeIds.Add(recipe.RecipeId))
+        {
+            return false;
+        }
+
+        if (saveAutomatically)
+        {
+            Save();
+        }
+
+        RecipeUnlocked?.Invoke(recipe);
+        RecipeBookChanged?.Invoke();
+        return true;
+    }
+
+    public List<CookingRecipe> GetUnlockedRecipes()
+    {
+        List<CookingRecipe> result = new List<CookingRecipe>();
+
+        if (recipeDatabase == null)
+        {
+            return result;
+        }
+
+        for (int i = 0; i < recipeDatabase.Recipes.Count; i++)
+        {
+            CookingRecipe recipe = recipeDatabase.Recipes[i];
+
+            if (IsUnlocked(recipe))
+            {
+                result.Add(recipe);
+            }
+        }
+
+        return result;
+    }
+
+    public float GetMastery(CookingRecipe recipe)
+    {
+        if (recipe == null || !masteryByRecipeId.TryGetValue(recipe.RecipeId, out RecipeMasterySaveData data))
+        {
+            return 0f;
+        }
+
+        return Mathf.Clamp(data.mastery, 0f, 100f);
+    }
+
+    public int GetCookCount(CookingRecipe recipe)
+    {
+        if (recipe == null || !masteryByRecipeId.TryGetValue(recipe.RecipeId, out RecipeMasterySaveData data))
+        {
+            return 0;
+        }
+
+        return Mathf.Max(0, data.cookCount);
+    }
+
+    public DishGradeChances GetGradeChances(CookingRecipe recipe)
+    {
+        float masteryRate = GetMastery(recipe) / 100f;
+
+        return new DishGradeChances
+        {
+            failed = Mathf.Lerp(30f, 2f, masteryRate),
+            low = Mathf.Lerp(45f, 8f, masteryRate),
+            medium = Mathf.Lerp(20f, 25f, masteryRate),
+            high = Mathf.Lerp(5f, 40f, masteryRate),
+            best = Mathf.Lerp(0f, 25f, masteryRate)
+        };
+    }
+
+    public DishGrade CreateDishGrade(CookingRecipe recipe)
+    {
+        if (recipe == null)
+        {
+            return DishGrade.Medium;
+        }
+
+        DishGrade grade = RollDishGrade(GetGradeChances(recipe));
+        RecordSuccessfulCooking(recipe);
+        return grade;
+    }
+
+    public void RecordSuccessfulCooking(CookingRecipe recipe)
+    {
+        if (recipe == null || !recipe.IsValid)
+        {
+            return;
+        }
+
+        if (!masteryByRecipeId.TryGetValue(recipe.RecipeId, out RecipeMasterySaveData data))
+        {
+            data = new RecipeMasterySaveData { recipeId = recipe.RecipeId };
+            masteryByRecipeId.Add(recipe.RecipeId, data);
+        }
+
+        data.mastery = Mathf.Clamp(data.mastery + masteryGainPerDish, 0f, 100f);
+        data.cookCount++;
+
+        if (saveAutomatically)
+        {
+            Save();
+        }
+
+        RecipeBookChanged?.Invoke();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            RecipeBookSaveData data = new RecipeBookSaveData
+            {
+                unlockedRecipeIds = new List<string>(unlockedRecipeIds),
+                recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values)
+            };
+
+            File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"레시피 저장에 실패했습니다: {exception.Message}", this);
+        }
+    }
+
+    public void Load()
+    {
+        unlockedRecipeIds.Clear();
+        masteryByRecipeId.Clear();
+
+        if (!File.Exists(SavePath))
+        {
+            return;
+        }
+
+        try
+        {
+            RecipeBookSaveData data = JsonUtility.FromJson<RecipeBookSaveData>(File.ReadAllText(SavePath));
+
+            if (data?.unlockedRecipeIds == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < data.unlockedRecipeIds.Count; i++)
+            {
+                string recipeId = data.unlockedRecipeIds[i];
+
+                if (!string.IsNullOrWhiteSpace(recipeId))
+                {
+                    unlockedRecipeIds.Add(recipeId);
+                }
+            }
+
+            if (data.recipeMasteries == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < data.recipeMasteries.Count; i++)
+            {
+                RecipeMasterySaveData masteryData = data.recipeMasteries[i];
+
+                if (masteryData == null || string.IsNullOrWhiteSpace(masteryData.recipeId))
+                {
+                    continue;
+                }
+
+                masteryData.mastery = Mathf.Clamp(masteryData.mastery, 0f, 100f);
+                masteryData.cookCount = Mathf.Max(0, masteryData.cookCount);
+                masteryByRecipeId[masteryData.recipeId] = masteryData;
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"레시피 불러오기에 실패했습니다: {exception.Message}", this);
+        }
+    }
+
+    public static bool IsRecipeAvailable(CookingRecipe recipe)
+    {
+        return recipe == null || (Instance != null && Instance.IsUnlocked(recipe));
+    }
+
+    public static string GetLockedMessage(CookingRecipe recipe)
+    {
+        string recipeName = recipe != null ? recipe.DisplayName : "해당 요리";
+        return $"{recipeName} 레시피가 필요합니다";
+    }
+
+    private void AddDefaultRecipes()
+    {
+        if (recipeDatabase == null)
+        {
+            Debug.LogWarning("Recipe Database가 연결되지 않았습니다.", this);
+            return;
+        }
+
+        for (int i = 0; i < recipeDatabase.Recipes.Count; i++)
+        {
+            CookingRecipe recipe = recipeDatabase.Recipes[i];
+
+            if (recipe != null && recipe.UnlockedByDefault)
+            {
+                unlockedRecipeIds.Add(recipe.RecipeId);
+            }
+        }
+    }
+
+    private static DishGrade RollDishGrade(DishGradeChances chances)
+    {
+        float roll = UnityEngine.Random.Range(0f, 100f);
+
+        if (roll < chances.failed)
+        {
+            return DishGrade.Failed;
+        }
+
+        roll -= chances.failed;
+        if (roll < chances.low)
+        {
+            return DishGrade.Low;
+        }
+
+        roll -= chances.low;
+        if (roll < chances.medium)
+        {
+            return DishGrade.Medium;
+        }
+
+        roll -= chances.medium;
+        if (roll < chances.high)
+        {
+            return DishGrade.High;
+        }
+
+        return DishGrade.Best;
+    }
+}

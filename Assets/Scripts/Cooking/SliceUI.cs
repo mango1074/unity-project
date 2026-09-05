@@ -35,7 +35,9 @@ public class SliceUI : MonoBehaviour, IInteractable
     private bool isShowingCompleteMessage;
     private float cookingProgress;
     private Item sourceItem;
+    private DishGrade sourceDishGrade;
     private Item pendingResult;
+    private CookingRecipe pendingRecipe;
 
     private void Awake()
     {
@@ -173,64 +175,109 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (heldItem == null)
         {
-            if (!TryTakeSliceIngredientFromInventory(out Item inventoryIngredient, out Item inventoryResult))
+            if (!TryTakeSliceIngredientFromInventory(
+                    out Item inventoryIngredient,
+                    out DishGrade inventoryIngredientGrade,
+                    out Item inventoryResult,
+                    out CookingRecipe inventoryRecipe))
             {
                 SetStatus("손질할 재료가 없습니다");
                 return false;
             }
 
             sourceItem = inventoryIngredient;
+            sourceDishGrade = inventoryIngredientGrade;
             pendingResult = inventoryResult;
+            pendingRecipe = inventoryRecipe;
             isCooking = true;
             UpdateFoodImage(sourceItem, Color.white);
             SetStatus("손질 시작! E키를 눌러 손질!");
             return true;
         }
 
-        if (!heldItem.TryGetProcessResult(ItemProcessType.Slice, out Item resultItem))
+        if (!heldItem.TryGetProcessResult(
+                ItemProcessType.Slice,
+                out Item resultItem,
+                out CookingRecipe requiredRecipe))
         {
             SetStatus("손질할 수 없는 아이템입니다");
             return false;
         }
 
-        if (!playerFoodHolder.TryTakeItem(out Item consumedItem))
+        if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+        {
+            SetStatus(RecipeBookManager.GetLockedMessage(requiredRecipe));
+            return false;
+        }
+
+        if (!playerFoodHolder.TryTakeItem(out Item consumedItem, out DishGrade consumedGrade))
         {
             SetStatus("재료를 가져오지 못했습니다");
             return false;
         }
 
         sourceItem = consumedItem;
+        sourceDishGrade = consumedGrade;
         pendingResult = resultItem;
+        pendingRecipe = requiredRecipe;
         isCooking = true;
         UpdateFoodImage(sourceItem, Color.white);
         SetStatus("손질 시작! E키를 눌러 손질!");
         return true;
     }
 
-    private bool TryTakeSliceIngredientFromInventory(out Item ingredientItem, out Item resultItem)
+    private bool TryTakeSliceIngredientFromInventory(
+        out Item ingredientItem,
+        out DishGrade ingredientGrade,
+        out Item resultItem,
+        out CookingRecipe recipe)
     {
         ingredientItem = null;
+        ingredientGrade = DishGrade.None;
         resultItem = null;
+        recipe = null;
 
         if (inventoryManager == null)
         {
             return false;
         }
 
+        CookingRecipe firstLockedRecipe = null;
+
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
             InventorySlot slot = inventoryManager.items[i];
 
             if (slot.item == null || slot.count <= 0 ||
-                !slot.item.TryGetProcessResult(ItemProcessType.Slice, out Item sliceResult))
+                !slot.item.TryGetProcessResult(
+                    ItemProcessType.Slice,
+                    out Item sliceResult,
+                    out CookingRecipe requiredRecipe))
             {
                 continue;
             }
 
-            inventoryManager.RemoveItem(slot.item);
+            if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+            {
+                if (firstLockedRecipe == null)
+                {
+                    firstLockedRecipe = requiredRecipe;
+                }
+
+                continue;
+            }
+
+            inventoryManager.RemoveItem(slot.item, slot.dishGrade);
             ingredientItem = slot.item;
+            ingredientGrade = slot.dishGrade;
             resultItem = sliceResult;
+            recipe = requiredRecipe;
             return true;
+        }
+
+        if (firstLockedRecipe != null)
+        {
+            SetStatus(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
         }
 
         return false;
@@ -238,7 +285,9 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void CompleteCooking()
     {
-        bool receivedResult = playerFoodHolder.TryHoldItem(pendingResult);
+        DishGrade resultGrade = CreateResultGrade();
+        string resultMessage = GetGradeResultMessage(resultGrade);
+        bool receivedResult = playerFoodHolder.TryHoldItem(pendingResult, resultGrade);
 
         isCooking = false;
 
@@ -249,8 +298,8 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (!receivedResult && inventoryManager != null)
         {
-            inventoryManager.AddItem(pendingResult);
-            SetStatus("손이 비어 있지 않아 인벤토리에 보관했습니다");
+            inventoryManager.AddItem(pendingResult, resultGrade);
+            SetStatus(resultMessage + "\n인벤토리에 보관했습니다");
         }
         else if (!receivedResult)
         {
@@ -259,17 +308,19 @@ public class SliceUI : MonoBehaviour, IInteractable
         }
         else
         {
-            SetStatus("완료");
+            SetStatus(resultMessage);
         }
 
         pendingResult = null;
+        pendingRecipe = null;
         sourceItem = null;
+        sourceDishGrade = DishGrade.None;
         StartCoroutine(HideAfterCompleteMessageRoutine());
     }
 
     private void CancelAndClose()
     {
-        if (isCooking && sourceItem != null && !TryReturnItem(sourceItem))
+        if (isCooking && sourceItem != null && !TryReturnItem(sourceItem, sourceDishGrade))
         {
             SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
             return;
@@ -277,31 +328,52 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         isCooking = false;
         sourceItem = null;
+        sourceDishGrade = DishGrade.None;
         pendingResult = null;
+        pendingRecipe = null;
         UpdateFoodImage(null, Color.white);
         ResetProgress();
         HideUI();
     }
 
-    private bool TryReturnItem(Item item)
+    private bool TryReturnItem(Item item, DishGrade dishGrade)
     {
         if (item == null)
         {
             return true;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item))
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade))
         {
             return true;
         }
 
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item);
+            inventoryManager.AddItem(item, dishGrade);
             return true;
         }
 
         return false;
+    }
+
+    private DishGrade CreateResultGrade()
+    {
+        if (pendingResult == null || pendingResult.itemType != ItemType.Dish)
+        {
+            return DishGrade.None;
+        }
+
+        return RecipeBookManager.Instance != null && pendingRecipe != null
+            ? RecipeBookManager.Instance.CreateDishGrade(pendingRecipe)
+            : DishGrade.Medium;
+    }
+
+    private static string GetGradeResultMessage(DishGrade grade)
+    {
+        return grade == DishGrade.None
+            ? "손질 완료"
+            : $"{DishGradeUtility.GetName(grade)} {DishGradeUtility.GetStars(grade)} 완성!";
     }
 
     private void ShowUI()

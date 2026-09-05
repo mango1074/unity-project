@@ -12,11 +12,13 @@ public class PlayerFoodHolder : MonoBehaviour
     [SerializeField] private SpriteRenderer heldFoodRenderer;
 
     private Item heldItem;
+    private DishGrade heldDishGrade;
     private FoodData heldFood;
 
     public bool HasItem => heldItem != null || heldFood != null;
     public bool HasFood => HasItem;
     public Item HeldItem => heldItem;
+    public DishGrade HeldDishGrade => heldDishGrade;
 
     private void Awake()
     {
@@ -37,18 +39,29 @@ public class PlayerFoodHolder : MonoBehaviour
 
     public bool TryHoldItem(Item item)
     {
+        return TryHoldItem(item, DishGrade.None);
+    }
+
+    public bool TryHoldItem(Item item, DishGrade dishGrade)
+    {
         if (item == null || HasItem)
         {
             return false;
         }
 
-        HoldItem(item);
+        HoldItem(item, dishGrade);
         return true;
     }
 
     public bool TryTakeItem(out Item item)
     {
+        return TryTakeItem(out item, out _);
+    }
+
+    public bool TryTakeItem(out Item item, out DishGrade dishGrade)
+    {
         item = heldItem;
+        dishGrade = heldDishGrade;
 
         if (item == null)
         {
@@ -56,6 +69,7 @@ public class PlayerFoodHolder : MonoBehaviour
         }
 
         heldItem = null;
+        heldDishGrade = DishGrade.None;
         UpdateHeldFoodVisual();
         return true;
     }
@@ -76,8 +90,8 @@ public class PlayerFoodHolder : MonoBehaviour
             return false;
         }
 
-        inventoryManager.RemoveItem(item);
-        HoldItem(item);
+        inventoryManager.RemoveItem(item, slot.dishGrade);
+        HoldItem(item, slot.dishGrade);
         return true;
     }
 
@@ -89,8 +103,10 @@ public class PlayerFoodHolder : MonoBehaviour
         }
 
         Item itemToStore = heldItem;
+        DishGrade gradeToStore = heldDishGrade;
         heldItem = null;
-        inventoryManager.AddItem(itemToStore);
+        heldDishGrade = DishGrade.None;
+        inventoryManager.AddItem(itemToStore, gradeToStore);
         UpdateHeldFoodVisual();
         return true;
     }
@@ -106,9 +122,10 @@ public class PlayerFoodHolder : MonoBehaviour
         return true;
     }
 
-    private void HoldItem(Item item)
+    private void HoldItem(Item item, DishGrade dishGrade = DishGrade.None)
     {
         heldItem = item;
+        heldDishGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
         UpdateHeldFoodVisual();
     }
 
@@ -129,6 +146,7 @@ public class PlayerFoodHolder : MonoBehaviour
     private void HoldFood(FoodData foodData)
     {
         heldFood = foodData;
+        heldDishGrade = DishGrade.None;
         UpdateHeldFoodVisual();
     }
 

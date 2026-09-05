@@ -5,6 +5,8 @@ public class ItemProcessResult
 {
     public ItemProcessType processType;
     public Item resultItem;
+    [Tooltip("이 가공 결과를 만들기 위해 필요한 레시피입니다. 비워 두면 항상 만들 수 있습니다.")]
+    public CookingRecipe requiredRecipe;
 }
 
 [CreateAssetMenu(fileName = "New Item", menuName = "Inventory/Item")]
@@ -41,7 +43,16 @@ public class Item : ScriptableObject
 
     public bool TryGetProcessResult(ItemProcessType processType, out Item resultItem)
     {
+        return TryGetProcessResult(processType, out resultItem, out _);
+    }
+
+    public bool TryGetProcessResult(
+        ItemProcessType processType,
+        out Item resultItem,
+        out CookingRecipe requiredRecipe)
+    {
         resultItem = null;
+        requiredRecipe = null;
 
         if (processResults == null)
         {
@@ -56,6 +67,7 @@ public class Item : ScriptableObject
             }
 
             resultItem = processResult.resultItem;
+            requiredRecipe = processResult.requiredRecipe;
             return resultItem != null;
         }
 

@@ -5,14 +5,21 @@ public class ItemPickup : MonoBehaviour, IInteractable
 {
     [SerializeField] private InventoryManager inventoryManager;
     [SerializeField] private Item itemToGive;
+    [SerializeField] private DishGrade dishGrade;
     [SerializeField] private bool destroyAfterPickup = true;
 
     private bool hasBeenPickedUp;
 
     public void Initialize(InventoryManager targetInventoryManager, Item item)
     {
+        Initialize(targetInventoryManager, item, DishGrade.None);
+    }
+
+    public void Initialize(InventoryManager targetInventoryManager, Item item, DishGrade grade)
+    {
         inventoryManager = targetInventoryManager;
         itemToGive = item;
+        dishGrade = DishGradeUtility.NormalizeForItem(item, grade);
         hasBeenPickedUp = false;
     }
 
@@ -23,7 +30,7 @@ public class ItemPickup : MonoBehaviour, IInteractable
             return;
         }
 
-        inventoryManager.AddItem(itemToGive);
+        inventoryManager.AddItem(itemToGive, dishGrade);
 
         if (destroyAfterPickup)
         {

@@ -1,0 +1,474 @@
+using System.Text;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+[DisallowMultipleComponent]
+public class RecipeBookUI : MonoBehaviour
+{
+    [Header("Data")]
+    [SerializeField] private RecipeBookManager recipeBookManager;
+    [SerializeField] private RecipeDatabase recipeDatabase;
+
+    [Header("Window")]
+    [SerializeField] private GameObject panel;
+    [SerializeField] private Transform contentRoot;
+    [SerializeField] private Button entryTemplate;
+    [SerializeField] private Button closeButton;
+    [SerializeField] private Text emptyText;
+    [SerializeField] private RectTransform bookWindow;
+    [SerializeField] private ScrollRect detailScroll;
+    [SerializeField] private Text listTitle;
+
+    [Header("Details")]
+    [SerializeField] private Image detailIcon;
+    [SerializeField] private Text detailName;
+    [SerializeField] private Text detailDescription;
+    [SerializeField] private Text detailMastery;
+    [SerializeField] private Text detailIngredients;
+    [SerializeField] private Text detailSteps;
+
+    [Header("Display")]
+    [SerializeField] private bool showLockedRecipes = true;
+    [SerializeField] private Color lockedIconColor = new Color(0.15f, 0.15f, 0.15f, 0.8f);
+
+    private bool ownsInteractionLock;
+    private CookingRecipe selectedRecipe;
+    private readonly System.Collections.Generic.Dictionary<CookingRecipe, Button> entries =
+        new System.Collections.Generic.Dictionary<CookingRecipe, Button>();
+
+    private void Awake()
+    {
+        if (recipeBookManager == null)
+        {
+            recipeBookManager = RecipeBookManager.Instance != null
+                ? RecipeBookManager.Instance
+                : FindAnyObjectByType<RecipeBookManager>();
+        }
+
+        if (recipeDatabase == null && recipeBookManager != null)
+        {
+            recipeDatabase = recipeBookManager.Database;
+        }
+
+        if (entryTemplate != null)
+        {
+            entryTemplate.gameObject.SetActive(false);
+        }
+
+        closeButton?.onClick.AddListener(Close);
+
+        if (panel != null)
+        {
+            panel.SetActive(false);
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (recipeBookManager != null)
+        {
+            recipeBookManager.RecipeBookChanged += HandleRecipeBookChanged;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (recipeBookManager != null)
+        {
+            recipeBookManager.RecipeBookChanged -= HandleRecipeBookChanged;
+        }
+
+        SetInteractionLock(false);
+    }
+
+    private void Update()
+    {
+        if (panel != null && panel.activeSelf)
+            FitWindow();
+
+        if (Keyboard.current == null)
+        {
+            return;
+        }
+
+        if (Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            Toggle();
+        }
+        else if (panel != null && panel.activeSelf && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            Close();
+        }
+    }
+
+    public void Toggle()
+    {
+        if (panel != null && panel.activeSelf)
+        {
+            Close();
+        }
+        else
+        {
+            Open();
+        }
+    }
+
+    public void Open()
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        if (Manager.Instance != null && Manager.Instance.isInteracting && !ownsInteractionLock)
+        {
+            return;
+        }
+
+        panel.SetActive(true);
+        FitWindow();
+        SetInteractionLock(true);
+        RefreshList();
+    }
+
+    public void Close()
+    {
+        if (panel != null)
+        {
+            panel.SetActive(false);
+        }
+
+        SetInteractionLock(false);
+    }
+
+    public void RefreshList()
+    {
+        if (contentRoot == null || entryTemplate == null || recipeDatabase == null)
+        {
+            return;
+        }
+
+        for (int i = contentRoot.childCount - 1; i >= 0; i--)
+        {
+            Transform child = contentRoot.GetChild(i);
+
+            if (child.gameObject != entryTemplate.gameObject)
+            {
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+        }
+
+        int visibleCount = 0;
+        int unlockedCount = 0;
+        entries.Clear();
+        CookingRecipe firstUnlockedRecipe = null;
+
+        for (int i = 0; i < recipeDatabase.Recipes.Count; i++)
+        {
+            CookingRecipe recipe = recipeDatabase.Recipes[i];
+
+            if (recipe == null)
+            {
+                continue;
+            }
+
+            bool isUnlocked = recipeBookManager != null && recipeBookManager.IsUnlocked(recipe);
+
+            if (!showLockedRecipes && !isUnlocked)
+            {
+                continue;
+            }
+
+            Button entry = Instantiate(entryTemplate, contentRoot);
+            entry.name = $"Recipe_{recipe.name}";
+            entry.gameObject.SetActive(true);
+
+            Image icon = FindChildComponent<Image>(entry.transform, "Icon");
+            Text nameText = FindChildComponent<Text>(entry.transform, "NameText");
+            Text lockText = FindChildComponent<Text>(entry.transform, "LockText");
+
+            if (icon != null)
+            {
+                icon.sprite = recipe.Icon;
+                icon.type = Image.Type.Simple;
+                icon.useSpriteMesh = false;
+                icon.preserveAspect = true;
+                icon.color = isUnlocked ? Color.white : lockedIconColor;
+                icon.enabled = recipe.Icon != null;
+            }
+
+            if (nameText != null)
+            {
+                nameText.text = isUnlocked ? recipe.DisplayName : "???";
+            }
+
+            if (lockText != null)
+            {
+                lockText.text = isUnlocked
+                    ? $"숙련 {Mathf.RoundToInt(recipeBookManager.GetMastery(recipe))}%"
+                    : "미획득";
+                lockText.color = isUnlocked
+                    ? new Color(0.035f, 0.12f, 0.055f)
+                    : new Color(0.16f, 0.12f, 0.085f);
+            }
+
+            CookingRecipe capturedRecipe = recipe;
+            entry.onClick.AddListener(() => ShowDetails(capturedRecipe));
+            entries[recipe] = entry;
+            if (isUnlocked) unlockedCount++;
+
+            if (isUnlocked && firstUnlockedRecipe == null)
+            {
+                firstUnlockedRecipe = recipe;
+            }
+
+            visibleCount++;
+        }
+
+        if (emptyText != null)
+        {
+            emptyText.gameObject.SetActive(visibleCount == 0);
+            emptyText.text = "표시할 레시피가 없습니다";
+        }
+
+        if (listTitle != null)
+            listTitle.text = $"요리 목록   {unlockedCount} / {recipeDatabase.Recipes.Count}";
+
+        if (selectedRecipe != null && entries.ContainsKey(selectedRecipe))
+        {
+            ShowDetails(selectedRecipe);
+        }
+        else if (firstUnlockedRecipe != null)
+        {
+            ShowDetails(firstUnlockedRecipe);
+        }
+        else
+        {
+            ShowLockedDetails();
+        }
+    }
+
+    private void ShowDetails(CookingRecipe recipe)
+    {
+        bool changed = selectedRecipe != recipe;
+        selectedRecipe = recipe;
+        foreach (var pair in entries)
+        {
+            if (pair.Value != null && pair.Value.image != null)
+                pair.Value.image.color = pair.Key == recipe
+                    ? new Color(0.82f, 0.74f, 0.56f)
+                    : new Color(0.96f, 0.93f, 0.85f);
+        }
+        if (changed && detailScroll != null)
+            detailScroll.verticalNormalizedPosition = 1f;
+
+        if (recipe == null || recipeBookManager == null || !recipeBookManager.IsUnlocked(recipe))
+        {
+            ShowLockedDetails();
+            return;
+        }
+
+        if (detailIcon != null)
+        {
+            detailIcon.sprite = recipe.Icon;
+            detailIcon.type = Image.Type.Simple;
+            detailIcon.useSpriteMesh = false;
+            detailIcon.color = Color.white;
+            detailIcon.preserveAspect = true;
+            detailIcon.enabled = recipe.Icon != null;
+        }
+
+        if (detailName != null)
+        {
+            detailName.text = recipe.DisplayName;
+        }
+
+        if (detailDescription != null)
+        {
+            detailDescription.text = string.IsNullOrWhiteSpace(recipe.Description)
+                ? "획득한 요리 레시피입니다."
+                : recipe.Description;
+        }
+
+        UpdateMasteryDetails(recipe);
+
+        if (detailIngredients != null)
+        {
+            StringBuilder ingredientsBuilder = new StringBuilder("필요 재료\n");
+
+            for (int i = 0; i < recipe.Ingredients.Length; i++)
+            {
+                RecipeIngredient ingredient = recipe.Ingredients[i];
+
+                if (ingredient != null && ingredient.Item != null)
+                {
+                    ingredientsBuilder.Append("• ")
+                        .Append(ingredient.Item.itemName)
+                        .Append(" x")
+                        .Append(ingredient.Amount)
+                        .AppendLine();
+                }
+            }
+
+            detailIngredients.text = ingredientsBuilder.ToString();
+        }
+
+        if (detailSteps != null)
+        {
+            StringBuilder stepsBuilder = new StringBuilder("조리 순서\n");
+
+            for (int i = 0; i < recipe.Steps.Length; i++)
+            {
+                CookingRecipeStep step = recipe.Steps[i];
+
+                if (step == null)
+                {
+                    continue;
+                }
+
+                string inputName = step.InputItem != null ? step.InputItem.itemName : "재료";
+                string outputName = step.OutputItem != null ? step.OutputItem.itemName : "결과";
+                stepsBuilder.Append(i + 1)
+                    .Append(". ")
+                    .Append(GetProcessName(step.ProcessType))
+                    .Append("\n    ")
+                    .Append(inputName)
+                    .Append(" → ")
+                    .Append(outputName)
+                    .AppendLine().AppendLine();
+            }
+
+            detailSteps.text = stepsBuilder.ToString();
+        }
+    }
+
+    private void HandleRecipeBookChanged()
+    {
+        if (panel != null && panel.activeSelf)
+        {
+            RefreshList();
+        }
+    }
+
+    private void ShowLockedDetails()
+    {
+        if (detailIcon != null)
+        {
+            detailIcon.sprite = null;
+            detailIcon.enabled = false;
+        }
+
+        if (detailName != null)
+        {
+            detailName.text = "아직 획득하지 않은 레시피";
+        }
+
+        if (detailDescription != null)
+        {
+            detailDescription.text = "레시피를 획득하면 재료와 조리 순서를 확인할 수 있습니다.";
+        }
+
+        if (detailMastery != null)
+        {
+            detailMastery.text = "숙련도\n???";
+        }
+
+        if (detailIngredients != null)
+        {
+            detailIngredients.text = "필요 재료\n???";
+        }
+
+        if (detailSteps != null)
+        {
+            detailSteps.text = "조리 순서\n???";
+        }
+    }
+
+    private void SetInteractionLock(bool isLocked)
+    {
+        if (Manager.Instance == null)
+        {
+            ownsInteractionLock = false;
+            return;
+        }
+
+        if (isLocked)
+        {
+            Manager.Instance.isInteracting = true;
+            ownsInteractionLock = true;
+        }
+        else if (ownsInteractionLock)
+        {
+            Manager.Instance.isInteracting = false;
+            ownsInteractionLock = false;
+        }
+    }
+
+    private void UpdateMasteryDetails(CookingRecipe recipe)
+    {
+        if (detailMastery == null || recipeBookManager == null)
+        {
+            return;
+        }
+
+        float mastery = recipeBookManager.GetMastery(recipe);
+        int cookCount = recipeBookManager.GetCookCount(recipe);
+        DishGradeChances chances = recipeBookManager.GetGradeChances(recipe);
+
+        detailMastery.text =
+            $"숙련도  {mastery:0.#} / 100     ·     제작 {cookCount}회\n\n" +
+            $"최상  ★★★★★     {chances.best:0.#}%\n" +
+            $"상급  ★★★★☆     {chances.high:0.#}%\n" +
+            $"중급  ★★★☆☆     {chances.medium:0.#}%\n" +
+            $"하급  ★★☆☆☆     {chances.low:0.#}%\n" +
+            $"실패  ★☆☆☆☆     {chances.failed:0.#}%";
+    }
+
+    // 고정 디자인 비율을 유지하면서 작은 Game 창에도 전체 창이 들어가게 합니다.
+    private void FitWindow()
+    {
+        if (bookWindow == null || panel == null) return;
+        RectTransform panelRect = panel.transform as RectTransform;
+        if (panelRect == null || panelRect.rect.width <= 0f || panelRect.rect.height <= 0f) return;
+        float scale = Mathf.Min(1f,
+            (panelRect.rect.width - 32f) / bookWindow.sizeDelta.x,
+            (panelRect.rect.height - 32f) / bookWindow.sizeDelta.y);
+        bookWindow.localScale = Vector3.one * Mathf.Max(0.05f, scale);
+    }
+
+    private static T FindChildComponent<T>(Transform root, string childName) where T : Component
+    {
+        Transform[] children = root.GetComponentsInChildren<Transform>(true);
+
+        for (int i = 0; i < children.Length; i++)
+        {
+            if (children[i].name == childName)
+            {
+                return children[i].GetComponent<T>();
+            }
+        }
+
+        return null;
+    }
+
+    private static string GetProcessName(ItemProcessType processType)
+    {
+        switch (processType)
+        {
+            case ItemProcessType.Slice:
+                return "손질";
+            case ItemProcessType.Stove:
+                return "가열";
+            case ItemProcessType.Oven:
+                return "오븐";
+            case ItemProcessType.Fry:
+                return "프라이팬";
+            case ItemProcessType.Boil:
+                return "냄비";
+            default:
+                return processType.ToString();
+        }
+    }
+}

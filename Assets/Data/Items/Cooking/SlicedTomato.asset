@@ -22,6 +22,9 @@ MonoBehaviour:
   heal: 0
   effectRate: 0
   heatProfile: 2
+  equipmentSlot: 0
+  defenceBonus: 0
   processResults:
   - processType: 4
     resultItem: {fileID: 11400000, guid: 7ad8f33a3a78df54d8b1a6280f7965cd, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: 52a83dd278b711c4eaf92d35d92750ef, type: 2}

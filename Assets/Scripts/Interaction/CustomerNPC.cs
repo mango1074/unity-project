@@ -337,11 +337,14 @@ public class CustomerNPC : MonoBehaviour
 
         yield return new WaitForSeconds(eatTime);
 
-        Item eatenItem = targetTableSlot != null ? targetTableSlot.TakeItem() : null;
+        DishGrade eatenGrade = DishGrade.None;
+        Item eatenItem = targetTableSlot != null
+            ? targetTableSlot.TakeItem(out eatenGrade)
+            : null;
 
         if (moneyManager != null && eatenItem != null)
         {
-            moneyManager.AddMoney(eatenItem.price);
+            moneyManager.AddMoney(DishGradeUtility.CalculatePrice(eatenItem, eatenGrade));
         }
 
         StartLeaving();

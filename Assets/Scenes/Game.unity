@@ -411,7 +411,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &222348115
 RectTransform:
   m_ObjectHideFlags: 0
@@ -530,6 +530,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TriggerTeleport
   targetPoint: {fileID: 1368966636}
   playerTag: Player
+  offset: {x: 0, y: 0}
 --- !u!61 &488905357
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -67322,7 +67323,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1857080605
 RectTransform:
   m_ObjectHideFlags: 0

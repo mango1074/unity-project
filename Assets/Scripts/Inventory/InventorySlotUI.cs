@@ -9,7 +9,9 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     [SerializeField] private TMP_Text countText;
 
     private InventoryManager inventoryManager;
+    private PlayerFoodHolder playerFoodHolder;
     private Item currentItem;
+    private DishGrade currentDishGrade;
     private bool isHovering;
 
     public void SetInventoryManager(InventoryManager manager)
@@ -19,7 +21,13 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     public void Setup(Item item, int count)
     {
+        Setup(item, count, DishGrade.None);
+    }
+
+    public void Setup(Item item, int count, DishGrade dishGrade)
+    {
         currentItem = item;
+        currentDishGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
 
         if (item == null)
         {
@@ -36,6 +44,9 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         }
 
         itemIcon.sprite = item.icon;
+        itemIcon.type = Image.Type.Simple;
+        itemIcon.preserveAspect = true;
+        itemIcon.useSpriteMesh = false;
         itemIcon.enabled = true;
 
         countText.text = count.ToString();
@@ -62,18 +73,27 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     }
 
     public void OnPointerClick(PointerEventData eventData)
-{
-    if (currentItem == null || inventoryManager == null)
-        return;
+    {
+        if (currentItem == null || inventoryManager == null)
+            return;
 
-    if (eventData.button != PointerEventData.InputButton.Left)
-        return;
+        if (eventData.button == PointerEventData.InputButton.Left)
+        {
+            if (playerFoodHolder == null)
+            {
+                playerFoodHolder = Manager.Instance != null && Manager.Instance.player != null
+                    ? Manager.Instance.player.GetComponentInChildren<PlayerFoodHolder>()
+                    : FindAnyObjectByType<PlayerFoodHolder>();
+            }
 
-    if (currentItem.itemType == ItemType.Equipment)
-        EquipmentManager.Instance.Equip(currentItem);
-    else
-        inventoryManager.DropItem(currentItem);
-}
+            inventoryManager.TryExchangeHeldItem(playerFoodHolder, currentItem, currentDishGrade);
+        }
+        else if (eventData.button == PointerEventData.InputButton.Right &&
+                 currentItem.itemType == ItemType.Equipment && EquipmentManager.Instance != null)
+        {
+            EquipmentManager.Instance.Equip(currentItem);
+        }
+    }
 
     private void ShowTooltip()
     {
@@ -84,6 +104,18 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         Vector3 topRight = corners[2];
 
         Vector3 offset = new Vector3(-65, 40, 0);
-        TooltipUI.Instance.Show(currentItem.description, topRight + offset);
+        string tooltip = currentItem.description + "\n좌클릭: 손에 들기 / 들고 있는 아이템 교체";
+        if (currentItem.itemType == ItemType.Equipment)
+            tooltip += "\n우클릭: 장착";
+
+        if (currentDishGrade != DishGrade.None)
+        {
+            tooltip +=
+                $"\n등급: {DishGradeUtility.GetName(currentDishGrade)} " +
+                DishGradeUtility.GetStars(currentDishGrade) +
+                $"\n판매가: {DishGradeUtility.CalculatePrice(currentItem, currentDishGrade):N0}원";
+        }
+
+        TooltipUI.Instance.Show(tooltip, topRight + offset);
     }
 }

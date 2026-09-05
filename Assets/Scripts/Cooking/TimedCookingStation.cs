@@ -57,7 +57,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     private bool isCookingSuccessful;
     private float cookingProgress;
     private Item ingredientInStation;
+    private DishGrade ingredientDishGrade;
     private Item pendingResult;
+    private CookingRecipe pendingRecipe;
+    private DishGrade cookedResultGrade;
 
     private void Awake()
     {
@@ -143,14 +146,20 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
 
     private bool TryStartCooking()
     {
-        if (!TryTakeIngredient(out Item ingredient, out Item resultItem))
+        if (!TryTakeIngredient(
+                out Item ingredient,
+                out DishGrade ingredientGrade,
+                out Item resultItem,
+                out CookingRecipe recipe))
         {
             SetStatus($"{stationName}에서 조리할 재료가 없습니다");
             return false;
         }
 
         ingredientInStation = ingredient;
+        ingredientDishGrade = ingredientGrade;
         pendingResult = resultItem;
+        pendingRecipe = recipe;
         cookingProgress = 0f;
         hasFlipped = false;
         madeTimingMistake = false;
@@ -164,22 +173,38 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         return true;
     }
 
-    private bool TryTakeIngredient(out Item ingredient, out Item resultItem)
+    private bool TryTakeIngredient(
+        out Item ingredient,
+        out DishGrade ingredientGrade,
+        out Item resultItem,
+        out CookingRecipe recipe)
     {
         ingredient = null;
+        ingredientGrade = DishGrade.None;
         resultItem = null;
+        recipe = null;
 
         if (playerFoodHolder != null && playerFoodHolder.HeldItem != null)
         {
             Item heldItem = playerFoodHolder.HeldItem;
 
-            if (!heldItem.TryGetProcessResult(processType, out resultItem))
+            if (!heldItem.TryGetProcessResult(
+                    processType,
+                    out resultItem,
+                    out CookingRecipe requiredRecipe))
             {
                 SetStatus($"{heldItem.itemName}은(는) {stationName}에서 조리할 수 없습니다");
                 return false;
             }
 
-            return playerFoodHolder.TryTakeItem(out ingredient);
+            if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+            {
+                SetStatus(RecipeBookManager.GetLockedMessage(requiredRecipe));
+                return false;
+            }
+
+            recipe = requiredRecipe;
+            return playerFoodHolder.TryTakeItem(out ingredient, out ingredientGrade);
         }
 
         if (inventoryManager == null)
@@ -187,20 +212,42 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             return false;
         }
 
+        CookingRecipe firstLockedRecipe = null;
+
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
             InventorySlot slot = inventoryManager.items[i];
 
             if (slot.item == null || slot.count <= 0 ||
-                !slot.item.TryGetProcessResult(processType, out Item inventoryResult))
+                !slot.item.TryGetProcessResult(
+                    processType,
+                    out Item inventoryResult,
+                    out CookingRecipe requiredRecipe))
             {
                 continue;
             }
 
+            if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+            {
+                if (firstLockedRecipe == null)
+                {
+                    firstLockedRecipe = requiredRecipe;
+                }
+
+                continue;
+            }
+
             ingredient = slot.item;
+            ingredientGrade = slot.dishGrade;
             resultItem = inventoryResult;
-            inventoryManager.RemoveItem(slot.item);
+            recipe = requiredRecipe;
+            inventoryManager.RemoveItem(slot.item, slot.dishGrade);
             return true;
+        }
+
+        if (firstLockedRecipe != null)
+        {
+            SetStatus(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
         }
 
         return false;
@@ -250,8 +297,12 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
 
         if (successful)
         {
+            cookedResultGrade = CreateResultGrade();
             UpdateFoodImage(pendingResult, Color.white);
-            SetStatus($"{stationName} 조리 성공! E키로 꺼내세요");
+            string gradeText = cookedResultGrade == DishGrade.None
+                ? "조리 성공"
+                : $"{DishGradeUtility.GetName(cookedResultGrade)} {DishGradeUtility.GetStars(cookedResultGrade)}";
+            SetStatus($"{stationName} {gradeText}! E키로 꺼내세요");
             return;
         }
 
@@ -267,8 +318,9 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         }
 
         Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStation;
+        DishGrade outputGrade = isCookingSuccessful ? cookedResultGrade : ingredientDishGrade;
 
-        if (!TryReturnItem(outputItem))
+        if (!TryReturnItem(outputItem, outputGrade))
         {
             SetStatus("결과 아이템을 받을 공간이 없습니다");
             return;
@@ -285,8 +337,11 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             Item itemToReturn = isCookingComplete && isCookingSuccessful
                 ? pendingResult
                 : ingredientInStation;
+            DishGrade gradeToReturn = isCookingComplete && isCookingSuccessful
+                ? cookedResultGrade
+                : ingredientDishGrade;
 
-            if (!TryReturnItem(itemToReturn))
+            if (!TryReturnItem(itemToReturn, gradeToReturn))
             {
                 SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
                 return;
@@ -297,21 +352,21 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         HideUI();
     }
 
-    private bool TryReturnItem(Item item)
+    private bool TryReturnItem(Item item, DishGrade dishGrade)
     {
         if (item == null)
         {
             return true;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item))
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade))
         {
             return true;
         }
 
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item);
+            inventoryManager.AddItem(item, dishGrade);
             return true;
         }
 
@@ -382,7 +437,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         isCookingSuccessful = false;
         cookingProgress = 0f;
         ingredientInStation = null;
+        ingredientDishGrade = DishGrade.None;
         pendingResult = null;
+        pendingRecipe = null;
+        cookedResultGrade = DishGrade.None;
         UpdateFoodImage(null, Color.white);
         UpdateProgressUI();
     }
@@ -447,6 +505,18 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     private static bool IsInRange(float value, float minimum, float maximum)
     {
         return value >= minimum && value <= maximum;
+    }
+
+    private DishGrade CreateResultGrade()
+    {
+        if (pendingResult == null || pendingResult.itemType != ItemType.Dish)
+        {
+            return DishGrade.None;
+        }
+
+        return RecipeBookManager.Instance != null && pendingRecipe != null
+            ? RecipeBookManager.Instance.CreateDishGrade(pendingRecipe)
+            : DishGrade.Medium;
     }
 
     private void OnValidate()

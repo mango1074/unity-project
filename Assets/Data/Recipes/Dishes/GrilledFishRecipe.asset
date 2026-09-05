@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: GrilledFishRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: dish_c2cf7c18863c7da4db0b714bcf6acf9b
+  displayName: "\uC0DD\uC120\uAD6C\uC774"
+  description: "\uC0DD\uC120\uAD6C\uC774\uC744(\uB97C) \uB9CC\uB4DC\uB294 \uC694\uB9AC
+    \uB808\uC2DC\uD53C\uC785\uB2C8\uB2E4."
+  icon: {fileID: 21302204, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  resultItem: {fileID: 11400000, guid: c2cf7c18863c7da4db0b714bcf6acf9b, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 24b54442a67c79e44a66d92d5c3cbb52, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 24b54442a67c79e44a66d92d5c3cbb52, type: 2}
+    processType: 0
+    outputItem: {fileID: 11400000, guid: e2ce5bd5de6aae84c9b4f43aea5dfa1c, type: 2}
+  - inputItem: {fileID: 11400000, guid: e2ce5bd5de6aae84c9b4f43aea5dfa1c, type: 2}
+    processType: 1
+    outputItem: {fileID: 11400000, guid: c2cf7c18863c7da4db0b714bcf6acf9b, type: 2}
+  unlockedByDefault: 0

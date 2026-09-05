@@ -31,7 +31,10 @@ public class Stove : MonoBehaviour, IInteractable
     private bool isCookingSuccessful;
     private float currentTemperature;
     private Item ingredientInStove;
+    private DishGrade ingredientDishGrade;
     private Item pendingResult;
+    private CookingRecipe pendingRecipe;
+    private DishGrade cookedResultGrade;
 
     public float CurrentTemperature => currentTemperature;
     public float MaximumTemperature => maximumTemperature;
@@ -179,19 +182,29 @@ public class Stove : MonoBehaviour, IInteractable
             return TryLoadIngredientFromInventory();
         }
 
-        if (!heldItem.TryGetProcessResult(ItemProcessType.Stove, out Item resultItem))
+        if (!heldItem.TryGetProcessResult(
+                ItemProcessType.Stove,
+                out Item resultItem,
+                out CookingRecipe requiredRecipe))
         {
             stoveHUD?.ShowMessage("가열할 수 없는 아이템입니다");
             return false;
         }
 
-        if (!playerFoodHolder.TryTakeItem(out ingredientInStove))
+        if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+        {
+            stoveHUD?.ShowMessage(RecipeBookManager.GetLockedMessage(requiredRecipe));
+            return false;
+        }
+
+        if (!playerFoodHolder.TryTakeItem(out ingredientInStove, out ingredientDishGrade))
         {
             stoveHUD?.ShowMessage("재료를 가져오지 못했습니다");
             return false;
         }
 
         pendingResult = resultItem;
+        pendingRecipe = requiredRecipe;
         return true;
     }
 
@@ -203,20 +216,43 @@ public class Stove : MonoBehaviour, IInteractable
             return false;
         }
 
+        CookingRecipe firstLockedRecipe = null;
+
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
             InventorySlot slot = inventoryManager.items[i];
 
             if (slot.item == null || slot.count <= 0 ||
-                !slot.item.TryGetProcessResult(ItemProcessType.Stove, out Item stoveResult))
+                !slot.item.TryGetProcessResult(
+                    ItemProcessType.Stove,
+                    out Item stoveResult,
+                    out CookingRecipe requiredRecipe))
             {
                 continue;
             }
 
+            if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+            {
+                if (firstLockedRecipe == null)
+                {
+                    firstLockedRecipe = requiredRecipe;
+                }
+
+                continue;
+            }
+
             ingredientInStove = slot.item;
+            ingredientDishGrade = slot.dishGrade;
             pendingResult = stoveResult;
-            inventoryManager.RemoveItem(slot.item);
+            pendingRecipe = requiredRecipe;
+            inventoryManager.RemoveItem(slot.item, slot.dishGrade);
             return true;
+        }
+
+        if (firstLockedRecipe != null)
+        {
+            stoveHUD?.ShowMessage(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
+            return false;
         }
 
         stoveHUD?.ShowMessage("가열할 재료가 없습니다");
@@ -228,7 +264,20 @@ public class Stove : MonoBehaviour, IInteractable
         isHeating = false;
         heatEnded = true;
         isCookingSuccessful = IsSuccessfulTemperature();
+
+        if (isCookingSuccessful)
+        {
+            cookedResultGrade = CreateResultGrade();
+        }
+
         stoveHUD?.HeatStop();
+
+        if (isCookingSuccessful && cookedResultGrade != DishGrade.None)
+        {
+            stoveHUD?.ShowMessage(
+                $"최종상태: {DishGradeUtility.GetName(cookedResultGrade)} " +
+                DishGradeUtility.GetStars(cookedResultGrade));
+        }
     }
 
     private void PullProcessedItem()
@@ -239,8 +288,9 @@ public class Stove : MonoBehaviour, IInteractable
         }
 
         Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStove;
+        DishGrade outputGrade = isCookingSuccessful ? cookedResultGrade : ingredientDishGrade;
 
-        if (!TryReturnItem(outputItem))
+        if (!TryReturnItem(outputItem, outputGrade))
         {
             stoveHUD?.ShowMessage("결과 아이템을 받을 수 없습니다");
             return;
@@ -256,8 +306,11 @@ public class Stove : MonoBehaviour, IInteractable
         if (ingredientInStove != null)
         {
             Item itemToReturn = heatEnded && isCookingSuccessful ? pendingResult : ingredientInStove;
+            DishGrade gradeToReturn = heatEnded && isCookingSuccessful
+                ? cookedResultGrade
+                : ingredientDishGrade;
 
-            if (!TryReturnItem(itemToReturn))
+            if (!TryReturnItem(itemToReturn, gradeToReturn))
             {
                 stoveHUD?.ShowMessage("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
                 return;
@@ -268,21 +321,21 @@ public class Stove : MonoBehaviour, IInteractable
         CloseUI();
     }
 
-    private bool TryReturnItem(Item item)
+    private bool TryReturnItem(Item item, DishGrade dishGrade)
     {
         if (item == null)
         {
             return true;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item))
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade))
         {
             return true;
         }
 
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item);
+            inventoryManager.AddItem(item, dishGrade);
             return true;
         }
 
@@ -307,8 +360,23 @@ public class Stove : MonoBehaviour, IInteractable
         currentTemperature = 0f;
         waitNum = 1;
         ingredientInStove = null;
+        ingredientDishGrade = DishGrade.None;
         pendingResult = null;
+        pendingRecipe = null;
+        cookedResultGrade = DishGrade.None;
         stoveHUD?.StoveHUDReset();
+    }
+
+    private DishGrade CreateResultGrade()
+    {
+        if (pendingResult == null || pendingResult.itemType != ItemType.Dish)
+        {
+            return DishGrade.None;
+        }
+
+        return RecipeBookManager.Instance != null && pendingRecipe != null
+            ? RecipeBookManager.Instance.CreateDishGrade(pendingRecipe)
+            : DishGrade.Medium;
     }
 
     private int GetStoveLevel()

@@ -16,10 +16,12 @@ MonoBehaviour:
   itemId: 1038
   itemName: "\uD1A0\uB9C8\uD1A0 \uC218\uD504"
   description: "\uC0C1\uD07C\uD558\uACE0 \uB530\uB73B\uD55C \uD1A0\uB9C8\uD1A0 \uC218\uD504."
-  icon: {fileID: 21302436, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300000, guid: fbce99697cdc1d947a7308711993d528, type: 2}
   effectType: 1
   price: 250
   heal: 0
   effectRate: 0
   heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
   processResults: []
