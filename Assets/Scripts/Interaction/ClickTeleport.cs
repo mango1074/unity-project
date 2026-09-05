@@ -42,7 +42,7 @@ public class CLickTeleport : MonoBehaviour, IInteractable
 
     private void Reset()
     {
-        Collider2D doorCollider = GetComponent<Collider2D>();
-        doorCollider.isTrigger = true;
+        Collider2D Collider = GetComponent<Collider2D>();
+        Collider.isTrigger = true;
     }
 }

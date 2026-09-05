@@ -40,6 +40,8 @@ public class Manager : MonoBehaviour
             return;
         }
 
+        health = maxhealth;
+
         Instance = this;
         transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);

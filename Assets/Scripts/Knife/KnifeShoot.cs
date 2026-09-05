@@ -15,6 +15,7 @@ public class KnifeShoot : MonoBehaviour
     private LineRenderer previewLine;
     private readonly List<LineRenderer> previewDashes = new List<LineRenderer>();
     private Transform firePoint;       // 화살이 생성될 위치 (플레이어의 위치)
+    private int throwHitLayerMask;
     private float lastFireTime = -999f;
     private bool isAiming = false;
 
@@ -25,6 +26,18 @@ public class KnifeShoot : MonoBehaviour
         previewLine = GetComponent<LineRenderer>();
         previewLine.enabled = false;
         previewDashes.Add(previewLine);
+
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer < 0)
+        {
+            Debug.LogError("Enemy 레이어가 없습니다. 투척 미리보기가 적을 감지할 수 없습니다.", this);
+            throwHitLayerMask = obstacleLayerMask.value;
+        }
+        else
+        {
+            // 기존 장애물 마스크에 Enemy 레이어도 추가한다.
+            throwHitLayerMask = obstacleLayerMask.value | (1 << enemyLayer);
+        }
     }
     void Update()
     {
@@ -60,7 +73,7 @@ public class KnifeShoot : MonoBehaviour
         Vector2 direction = (mouseWorldPos - (Vector2)startPos).normalized;
 
         float maxRange = Manager.Instance.knifeDistance;
-        RaycastHit2D hit = Physics2D.Raycast(startPos, direction, maxRange, obstacleLayerMask);
+        RaycastHit2D hit = Physics2D.Raycast(startPos, direction, maxRange, throwHitLayerMask);
         Vector2 endPoint;
         if (hit.collider != null)
         {

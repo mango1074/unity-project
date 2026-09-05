@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 2914728814314851995}
   - component: {fileID: 3348370861085256820}
   - component: {fileID: 8543590794147170064}
-  m_Layer: 7
+  m_Layer: 11
   m_Name: Enemy1
   m_TagString: Enemy
   m_Icon: {fileID: 0}
@@ -198,3 +198,4 @@ MonoBehaviour:
   player:
     serializedVersion: 2
     m_Bits: 256
+  deathFadeDuration: 1

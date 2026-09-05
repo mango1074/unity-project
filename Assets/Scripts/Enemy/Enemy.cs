@@ -5,6 +5,9 @@ using UnityEngine;
 /// 적마다 달라지는 공격은 AttackRoutine을 오버라이드해서 구현한다.
 public class Enemy : MonoBehaviour
 {
+    private static bool enemyCollisionConfigured;
+    private static readonly int IdleStateHash = Animator.StringToHash("Base Layer.Idle");
+
     [Header("Enemy Settings")]
     [SerializeField] private EnemyData enemyData;
     [SerializeField] private Rigidbody2D target;
@@ -61,6 +64,8 @@ public class Enemy : MonoBehaviour
 
     protected virtual void Awake()
     {
+        ConfigureEnemyCollision();
+
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
 
@@ -82,6 +87,24 @@ public class Enemy : MonoBehaviour
         rb.freezeRotation = true;
     }
 
+    private void ConfigureEnemyCollision()
+    {
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer < 0)
+        {
+            Debug.LogError("Enemy 레이어가 없습니다. Project Settings > Tags and Layers를 확인하세요.", this);
+            return;
+        }
+
+        gameObject.layer = enemyLayer;
+
+        if (enemyCollisionConfigured)
+            return;
+
+        Physics2D.IgnoreLayerCollision(enemyLayer, enemyLayer, true);
+        enemyCollisionConfigured = true;
+    }
+
     /// <summary>풀에서 꺼낸 적의 공통 상태를 초기화한다.</summary>
     public virtual void Init()
     {
@@ -90,6 +113,7 @@ public class Enemy : MonoBehaviour
         RestoreAfterDeath();
 
         anim.runtimeAnimatorController = enemyData.animCon;
+        anim.speed = 1f;
         speed = enemyData.speed;
         damage = enemyData.damage;
         health = enemyData.maxHealth;
@@ -284,6 +308,7 @@ public class Enemy : MonoBehaviour
         isDying = true;
         StopCurrentAttack();
         rb.bodyType = RigidbodyType2D.Kinematic;
+        SetDeathIdlePose();
 
         for (int i = 0; i < colliders.Length; i++)
             colliders[i].enabled = false;
@@ -297,6 +322,23 @@ public class Enemy : MonoBehaviour
 
         OnDeath();
         deathCoroutine = StartCoroutine(DeathFadeRoutine());
+    }
+
+    private void SetDeathIdlePose()
+    {
+        moveDirection = Vector2.zero;
+        anim.SetFloat("MoveX", 0f);
+        anim.SetFloat("MoveY", 0f);
+        anim.SetBool("IsMoving", false);
+        anim.ResetTrigger("DoAttack");
+
+        // 전환 설정과 관계없이 바라보던 방향의 Idle 상태로 즉시 이동한다.
+        if (anim.HasState(0, IdleStateHash))
+            anim.Play(IdleStateHash, 0, 0f);
+
+        // 같은 프레임에 Idle 스프라이트를 반영한 뒤 페이드 동안 고정한다.
+        anim.Update(0f);
+        anim.speed = 0f;
     }
 
     private IEnumerator DeathFadeRoutine()

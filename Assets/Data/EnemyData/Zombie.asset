@@ -16,11 +16,11 @@ MonoBehaviour:
   EnemyName: "\uC880\uBE44"
   EnemyDesc: 
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
-  speed: 3
+  speed: 4
   maxHealth: 20
   damage: 5
   detectRange: 7
-  AttackRange: 2
-  centerYOffset: 0
+  AttackRange: 1.5
+  centerYOffset: -0.7
   attackReady: 0.5
   attackEnd: 1
