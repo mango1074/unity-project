@@ -17,12 +17,16 @@ MonoBehaviour:
   itemName: "\uC625\uC218\uC218"
   description: "\uB178\uB780 \uC625\uC218\uC218. \uC54C\uC744 \uBD84\uB9AC\uD574
     \uC218\uD504\uB85C \uB053\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-  icon: {fileID: 21302524, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300058, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
   effectType: 0
   price: 40
   heal: 0
   effectRate: 0
   heatProfile: 1
+  equipmentSlot: 0
+  defenceBonus: 0
   processResults:
   - processType: 0
     resultItem: {fileID: 11400000, guid: aa348e2317074e246a30d37d5651fca8, type: 2}
+    requiredRecipe: {fileID: 0}
+  quality: 3

@@ -16,7 +16,7 @@ MonoBehaviour:
   itemId: 1020
   itemName: "\uC587\uAC8C \uC36C \uC0AC\uACFC"
   description: "\uD30C\uC774\uB85C \uAD7D\uAE30 \uC88B\uAC8C \uC190\uC9C8\uD55C \uC0AC\uACFC\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21302506, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300004, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
   effectType: 0
   price: 70
   heal: 0
@@ -28,3 +28,4 @@ MonoBehaviour:
   - processType: 2
     resultItem: {fileID: 11400000, guid: f09740689b67d9340bcdbb8b19a9e6c2, type: 2}
     requiredRecipe: {fileID: 11400000, guid: 4edbb83ab63856e499e32ab3e29cbb5c, type: 2}
+  quality: 3

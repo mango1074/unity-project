@@ -32,6 +32,12 @@ public class RecipeBookManager : MonoBehaviour
 
     private readonly HashSet<string> unlockedRecipeIds = new HashSet<string>();
 #if UNITY_EDITOR
+    [SerializeField, HideInInspector] private bool resetMasteryOnPlay;
+    private bool testMasterySessionActive;
+    // 테스트 중 Save()가 호출되어도 원래 숙련도를 덮어쓰지 않습니다.
+    private List<RecipeMasterySaveData> savedMasteriesBeforeTest;
+    public bool IsTestMasterySession => testMasterySessionActive;
+
     // 테스트 해금은 Save()가 저장하는 실제 획득 목록과 분리합니다.
     private readonly HashSet<string> testUnlockedRecipeIds = new HashSet<string>();
 #endif
@@ -107,6 +113,23 @@ public class RecipeBookManager : MonoBehaviour
             return;
 
         testUnlockedRecipeIds.Clear();
+        RecipeBookChanged?.Invoke();
+    }
+
+    [ContextMenu("Test/Reset Mastery (This Play Only)")]
+    public void TestResetMastery()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        if (!testMasterySessionActive)
+        {
+            // 딕셔너리를 비운 뒤 요리하면 새 데이터가 생성되므로 이 목록은 바뀌지 않습니다.
+            savedMasteriesBeforeTest = new List<RecipeMasterySaveData>(masteryByRecipeId.Values);
+            testMasterySessionActive = true;
+        }
+
+        masteryByRecipeId.Clear();
         RecipeBookChanged?.Invoke();
     }
 #endif
@@ -229,6 +252,10 @@ public class RecipeBookManager : MonoBehaviour
                 unlockedRecipeIds = new List<string>(unlockedRecipeIds),
                 recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values)
             };
+#if UNITY_EDITOR
+            if (testMasterySessionActive)
+                data.recipeMasteries = savedMasteriesBeforeTest;
+#endif
 
             File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
         }
@@ -239,6 +266,20 @@ public class RecipeBookManager : MonoBehaviour
     }
 
     public void Load()
+    {
+        LoadFromDisk();
+#if UNITY_EDITOR
+        // 테스트 중 다시 불러와도 저장 데이터와 이번 Play의 숙련도는 분리합니다.
+        if (Application.isPlaying && (resetMasteryOnPlay || testMasterySessionActive))
+        {
+            savedMasteriesBeforeTest = new List<RecipeMasterySaveData>(masteryByRecipeId.Values);
+            testMasterySessionActive = true;
+            masteryByRecipeId.Clear();
+        }
+#endif
+    }
+
+    private void LoadFromDisk()
     {
         unlockedRecipeIds.Clear();
         masteryByRecipeId.Clear();

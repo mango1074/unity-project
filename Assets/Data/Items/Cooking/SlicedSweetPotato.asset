@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemType: 1
   itemId: 1032
-  itemName: "\uC587\uAC8C \uC36C \uACE0\uAD6C\uB9C8"
+  itemName: "\uC190\uC9C8\uD55C \uACE0\uAD6C\uB9C8"
   description: "\uAD6C\uC6E0\uC744 \uB54C \uACE0\uB974\uAC8C \uC775\uB3C4\uB85D \uC36C
     \uACE0\uAD6C\uB9C8\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21302510, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300042, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
   effectType: 0
   price: 75
   heal: 0
@@ -29,3 +29,4 @@ MonoBehaviour:
   - processType: 2
     resultItem: {fileID: 11400000, guid: 6bf0cd6bba57f0247b9eefda5c7237a9, type: 2}
     requiredRecipe: {fileID: 11400000, guid: a873388876039724fb6f8ff14b1c9de2, type: 2}
+  quality: 3

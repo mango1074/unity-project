@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: FrenchFriesRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: foodpack_frenchfries
+  displayName: "\uAC10\uC790\uD280\uAE40"
+  description: "\uAC10\uC790 1\uAC1C\uB97C \uC544\uB798 \uC21C\uC11C\uB85C \uC870\uB9AC\uD569\uB2C8\uB2E4.
+    \uC900\uBE44\uC7AC\uB8CC\uC5D0 \uD3EC\uD568\uB41C \uBD80\uC7AC\uB8CC\uB294 \uBCC4\uB3C4\uB85C
+    \uC18C\uBAA8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+  icon: {fileID: 21300172, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  resultItem: {fileID: 11400000, guid: 255b2f86444a2db46826a4d81de1d13f, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: be83758dca324ff4a9f41e357c8221bb, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: be83758dca324ff4a9f41e357c8221bb, type: 2}
+    processType: 0
+    outputItem: {fileID: 11400000, guid: 675973e4475481c4f9347f3e57b976d7, type: 2}
+  - inputItem: {fileID: 11400000, guid: 675973e4475481c4f9347f3e57b976d7, type: 2}
+    processType: 3
+    outputItem: {fileID: 11400000, guid: 255b2f86444a2db46826a4d81de1d13f, type: 2}
+  unlockedByDefault: 0

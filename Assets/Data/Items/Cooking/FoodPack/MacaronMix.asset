@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: MacaronMix
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 1
+  itemId: 1108
+  itemName: "\uB9C8\uCE74\uB871 \uBC18\uC8FD"
+  description: "\uC544\uBAAC\uB4DC\uC640 \uC124\uD0D5 \uB4F1 \uBD80\uC7AC\uB8CC\uB97C
+    \uD3EC\uD568\uD55C \uB9C8\uCE74\uB871 \uC804\uC6A9 \uC900\uBE44\uC7AC\uB8CC\uC785\uB2C8\uB2E4."
+  icon: {fileID: 21300110, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  effectType: 0
+  price: 130
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  processResults:
+  - processType: 2
+    resultItem: {fileID: 11400000, guid: 5bb31b9630101774d9d94c16dc285487, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: f19aebe64deb58445b00aadf191ecfda, type: 2}
+  quality: 3

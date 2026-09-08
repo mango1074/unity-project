@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: dish_fb3b3dc48e4d92c458ba7b8535436cbe
   displayName: "\uAC10\uC790 \uC218\uD504"
-  description: "\uAC10\uC790 \uC218\uD504\uC744(\uB97C) \uB9CC\uB4DC\uB294 \uC694\uB9AC
-    \uB808\uC2DC\uD53C\uC785\uB2C8\uB2E4."
+  description: "\uAC10\uC790 \uC218\uD504 \uC870\uB9AC\uBC95\uC785\uB2C8\uB2E4. \uD45C\uC2DC\uB41C
+    \uC7AC\uB8CC\uB97C \uC900\uBE44\uD558\uACE0 \uC544\uB798 \uC21C\uC11C\uB85C \uC870\uB9AC\uD558\uC138\uC694."
   icon: {fileID: 21300000, guid: c66d9844bba24354b9d4b0a4d41a115b, type: 2}
   resultItem: {fileID: 11400000, guid: fb3b3dc48e4d92c458ba7b8535436cbe, type: 2}
   ingredients:

@@ -17,12 +17,16 @@ MonoBehaviour:
   itemName: "\uBE75"
   description: "\uBC00\uAC00\uB8E8\uB97C \uAD6C\uC6CC \uB9CC\uB4E0 \uBE75. \uB2E4\uC2DC
     \uC370\uC5B4 \uD1A0\uC2A4\uD2B8\uB85C \uB9CC\uB4E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-  icon: {fileID: 21302236, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300000, guid: 23945268d4b9ec14bbf9ff3d819fbc2d, type: 2}
   effectType: 0
   price: 150
   heal: 0
   effectRate: 0
   heatProfile: 3
+  equipmentSlot: 0
+  defenceBonus: 0
   processResults:
   - processType: 0
     resultItem: {fileID: 11400000, guid: fd3ff05c6bb395b4faf21b8041b05e67, type: 2}
+    requiredRecipe: {fileID: 0}
+  quality: 3

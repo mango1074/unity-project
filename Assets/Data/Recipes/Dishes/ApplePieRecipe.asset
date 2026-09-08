@@ -14,14 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: dish_f09740689b67d9340bcdbb8b19a9e6c2
   displayName: "\uC0AC\uACFC \uD30C\uC774"
-  description: "\uC0AC\uACFC \uD30C\uC774\uC744(\uB97C) \uB9CC\uB4DC\uB294 \uC694\uB9AC
-    \uB808\uC2DC\uD53C\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21300000, guid: b54cdae3d75f3dc4b8141ec7f0c3e92a, type: 2}
+  description: "\uC0AC\uACFC \uD30C\uC774 \uC870\uB9AC\uBC95\uC785\uB2C8\uB2E4. \uD45C\uC2DC\uB41C
+    \uC7AC\uB8CC\uB97C \uC900\uBE44\uD558\uACE0 \uC544\uB798 \uC21C\uC11C\uB85C \uC870\uB9AC\uD558\uC138\uC694."
+  icon: {fileID: 21300004, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
   resultItem: {fileID: 11400000, guid: f09740689b67d9340bcdbb8b19a9e6c2, type: 2}
   ingredients:
-  - item: {fileID: 11400000, guid: ab1e23fed25e1464f96a2118f1874af1, type: 2}
+  - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
     amount: 1
   steps:
+  - inputItem: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
+    processType: 0
+    outputItem: {fileID: 11400000, guid: ab1e23fed25e1464f96a2118f1874af1, type: 2}
   - inputItem: {fileID: 11400000, guid: ab1e23fed25e1464f96a2118f1874af1, type: 2}
     processType: 2
     outputItem: {fileID: 11400000, guid: f09740689b67d9340bcdbb8b19a9e6c2, type: 2}

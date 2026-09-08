@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemType: 1
   itemId: 1036
-  itemName: "\uC2DD\uBE75 \uC870\uAC01"
+  itemName: "\uBE75 \uC870\uAC01"
   description: "\uB178\uB987\uD558\uAC8C \uAD7D\uAE30 \uC88B\uAC8C \uC36C \uBE75\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21302504, guid: 31e24ed712cbf3b4595a8dbc9b18aa9c, type: 3}
+  icon: {fileID: 21300000, guid: 23945268d4b9ec14bbf9ff3d819fbc2d, type: 2}
   effectType: 0
   price: 180
   heal: 0
@@ -28,3 +28,4 @@ MonoBehaviour:
   - processType: 3
     resultItem: {fileID: 11400000, guid: 36c03448bdecc4642a614cde2420bc07, type: 2}
     requiredRecipe: {fileID: 11400000, guid: dc0981156fb8e5f46955f64bb5c2a9d5, type: 2}
+  quality: 3
