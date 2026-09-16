@@ -253,8 +253,15 @@ public class Enemy : MonoBehaviour
     /// <summary>원거리/광역 공격 등에서 플레이어에게 피해를 줄 때 사용한다.</summary>
     protected void DealDamageToPlayer(float rawDamage)
     {
-        float finalDamage = rawDamage * (1f - Manager.Instance.defence / 100f);
-        Manager.Instance.health -= finalDamage;
+        if (Manager.Instance == null) return;
+        float finalDamage;
+        if (Manager.Instance.Vitality != null)
+            finalDamage = Manager.Instance.Vitality.TakeDamage(rawDamage);
+        else
+        {
+            finalDamage = Mathf.Max(0, rawDamage) * (1f - Mathf.Clamp(Manager.Instance.defence, 0, 80) / 100f);
+            Manager.Instance.health = Mathf.Max(0, Manager.Instance.health - finalDamage);
+        }
         Debug.Log($"플레이어 {finalDamage}피해 입음");
     }
 
@@ -280,12 +287,18 @@ public class Enemy : MonoBehaviour
 
     private void TakeDamage(Collider2D collision)
     {
-        float receivedDamage = collision.CompareTag("PlayerAttack")
-            ? Manager.Instance.knifeDamage
-            : Manager.Instance.knifeThrowDamage;
-        bool isCritical = Random.value <= Manager.Instance.criticalChance / 100f;
-        float criticalMultiplier = isCritical ? Manager.Instance.criticalMultiplier : 1f;
-        float finalDamage = receivedDamage * criticalMultiplier;
+        if (Manager.Instance == null || (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return;
+        bool isCritical;
+        float finalDamage;
+        if (Manager.Instance.Stats != null)
+            finalDamage = Manager.Instance.Stats.RollAttackDamage(collision.CompareTag("Knife"), out isCritical);
+        else
+        {
+            float receivedDamage = collision.CompareTag("PlayerAttack")
+                ? Manager.Instance.knifeDamage : Manager.Instance.knifeThrowDamage;
+            isCritical = Random.value < Mathf.Clamp(Manager.Instance.criticalChance, 0, 100) / 100f;
+            finalDamage = receivedDamage * (isCritical ? Manager.Instance.criticalMultiplier : 1f);
+        }
 
         health -= finalDamage;
         Transform damagePopup = Manager.Instance.pool.Get(1).transform;
