@@ -15,6 +15,8 @@ public class StoreExpansionManager : MonoBehaviour
     [SerializeField] private StoreStageLayout[] stagePrefabs;
     [Tooltip("각 단계에 도달할 때 필요한 가격입니다. 1단계 가격은 보통 0으로 둡니다.")]
     [SerializeField] private int[] expansionCosts;
+    [Tooltip("기존 씬의 상점 타일을 유지하고, 확장 프리팹에서는 테이블/조리 도구 배치만 사용합니다.")]
+    [SerializeField] private bool preserveSceneMapOnStageSwap;
     [Min(1)]
     [SerializeField] private int startingStage = 1;
     [Min(0)]
@@ -267,9 +269,33 @@ public class StoreExpansionManager : MonoBehaviour
         activeLayout = Instantiate(prefab, storeRoot);
         activeLayout.transform.localPosition = Vector3.zero;
         activeLayout.transform.localRotation = Quaternion.identity;
+
+        if (preserveSceneMapOnStageSwap)
+        {
+            SetStageTilemapsVisible(activeLayout, false);
+        }
+
         currentStage = safeStage;
         activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
         ApplyPurchasedCookingTools();
+    }
+
+    private static void SetStageTilemapsVisible(StoreStageLayout layout, bool visible)
+    {
+        if (layout == null)
+        {
+            return;
+        }
+
+        foreach (var renderer in layout.GetComponentsInChildren<UnityEngine.Tilemaps.TilemapRenderer>(true))
+        {
+            renderer.enabled = visible;
+        }
+
+        foreach (var collider in layout.GetComponentsInChildren<UnityEngine.Tilemaps.TilemapCollider2D>(true))
+        {
+            collider.enabled = visible;
+        }
     }
 
     private bool TryGetNextCookingTool(out PurchasableCookingTool tool)

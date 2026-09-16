@@ -22,5 +22,6 @@ public class EnemyData : ScriptableObject
     
     [Header("# Time")]
     public float attackReady;
+    public float attackDur;
     public float attackEnd;
 }

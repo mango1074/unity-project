@@ -12,6 +12,13 @@ public class Enemy : MonoBehaviour
     [SerializeField] private EnemyData enemyData;
     [SerializeField] private Rigidbody2D target;
     [SerializeField] private LayerMask player;
+    [SerializeField] private SPUMEnemyVisual spumVisual;
+    private bool initialized;
+
+    [Header("Spawn")]
+    [SerializeField, Min(0f)] private float spawnActionDelay = 0.5f;
+    private float spawnReadyAt;
+    private bool waitingAfterSpawn;
 
     [Header("Death Effect")]
     [SerializeField, Min(0f)] private float deathFadeDuration = 1f;
@@ -22,7 +29,7 @@ public class Enemy : MonoBehaviour
     private float health;
     private float damage;
     private float attackDetectRange;
-    private Vector3 centerOffset;
+    private float centerYOffset;
 
     // anim
     private Vector2 moveDirection;
@@ -31,8 +38,10 @@ public class Enemy : MonoBehaviour
     // attack
     private bool isAttacking;
     private float attackReady;
+    private float attackDur;
     private float attackEnd;
     private WaitForSeconds attackReadyWait;
+    private WaitForSeconds attackDurWait;
     private WaitForSeconds attackEndWait;
     private Coroutine attackCoroutine;
     private EnemyAttackArea enemyAttackArea;
@@ -64,10 +73,14 @@ public class Enemy : MonoBehaviour
 
     protected virtual void Awake()
     {
-        ConfigureEnemyCollision();
-
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
+        if (spumVisual == null) spumVisual = GetComponentInChildren<SPUMEnemyVisual>(true);
+        else
+        {
+            spumVisual.Initialize();
+            anim = spumVisual.AnimationController;
+        }
 
         spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
         originalSpriteColors = new Color[spriteRenderers.Length];
@@ -79,7 +92,7 @@ public class Enemy : MonoBehaviour
         for (int i = 0; i < colliders.Length; i++)
             originalColliderStates[i] = colliders[i].enabled;
 
-        if (target == null && Manager.Instance.player != null)
+        if (target == null && Manager.Instance != null && Manager.Instance.player != null)
             target = Manager.Instance.player.GetComponent<Rigidbody2D>();
 
         rb.gravityScale = 0f;
@@ -87,32 +100,17 @@ public class Enemy : MonoBehaviour
         rb.freezeRotation = true;
     }
 
-    private void ConfigureEnemyCollision()
-    {
-        int enemyLayer = LayerMask.NameToLayer("Enemy");
-        if (enemyLayer < 0)
-        {
-            Debug.LogError("Enemy 레이어가 없습니다. Project Settings > Tags and Layers를 확인하세요.", this);
-            return;
-        }
-
-        gameObject.layer = enemyLayer;
-
-        if (enemyCollisionConfigured)
-            return;
-
-        Physics2D.IgnoreLayerCollision(enemyLayer, enemyLayer, true);
-        enemyCollisionConfigured = true;
-    }
-
     /// <summary>풀에서 꺼낸 적의 공통 상태를 초기화한다.</summary>
     public virtual void Init()
     {
+        StopCurrentAttack();
+        if (deathCoroutine != null) StopCoroutine(deathCoroutine);
         isDying = false;
         deathCoroutine = null;
         RestoreAfterDeath();
 
-        anim.runtimeAnimatorController = enemyData.animCon;
+        if (spumVisual == null) anim.runtimeAnimatorController = enemyData.animCon;
+        else spumVisual.ResetVisual();
         anim.speed = 1f;
         speed = enemyData.speed;
         damage = enemyData.damage;
@@ -121,15 +119,25 @@ public class Enemy : MonoBehaviour
         followDetectRange = enemyData.detectRange;
         attackDetectRange = enemyData.AttackRange;
         attackReady = enemyData.attackReady;
+        attackDur = enemyData.attackDur;
         attackEnd = enemyData.attackEnd;
         attackReadyWait = new WaitForSeconds(enemyData.attackReady);
+        attackDurWait = new WaitForSeconds(enemyData.attackDur);
         attackEndWait = new WaitForSeconds(enemyData.attackEnd);
-        centerOffset = new Vector3(0,enemyData.centerYOffset,0);
+        centerYOffset = enemyData.centerYOffset;
 
-        rb.bodyType = RigidbodyType2D.Dynamic;
+        // 풀에서 다시 등장할 때마다 대기 시간을 새로 시작한다.
+        spawnReadyAt = Time.time + Mathf.Max(0f, spawnActionDelay);
+        waitingAfterSpawn = spawnActionDelay > 0f;
+        rb.bodyType = waitingAfterSpawn ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
         isAttacking = false;
         moveDirection = Vector2.zero;
         lastMoveDirection = Vector2.down;
+
+        initialized = true;
+        if (target == null && Manager.Instance != null && Manager.Instance.player != null)
+            target = Manager.Instance.player.GetComponent<Rigidbody2D>();
+        UpdateAnimation();
 
         OnInitialized();
     }
@@ -137,10 +145,27 @@ public class Enemy : MonoBehaviour
     /// 자식 클래스에서 적 전용 초기화가 필요할 때 사용하기
     protected virtual void OnInitialized() { }
 
+    // 씬에 직접 배치한 적도 초기화한다. 풀에서 이미 Init한 적은 중복 초기화하지 않는다.
+    protected virtual void Start()
+    {
+        if (!initialized) Init();
+    }
+
     protected virtual void FixedUpdate()
     {
-        if (target == null || isDying)
+        if (!initialized || isDying)
             return;
+
+        // 이동/공격만 잠시 보류한다. 피격과 사망 처리는 계속 가능하다.
+        if (waitingAfterSpawn)
+        {
+            rb.linearVelocity = Vector2.zero;
+            if (Time.time < spawnReadyAt) return;
+            waitingAfterSpawn = false;
+            rb.bodyType = RigidbodyType2D.Dynamic;
+        }
+
+        if (target == null) return;
 
         if (isAttacking)
         {
@@ -148,7 +173,7 @@ public class Enemy : MonoBehaviour
             return;
         }
 
-        float distance = Vector2.Distance(transform.position + centerOffset, target.position);
+        float distance = Vector2.Distance(transform.position + new Vector3(0,centerYOffset,0), target.position);
         if (distance <= attackDetectRange && CanAttack())
         {
             StartAttack();
@@ -183,6 +208,8 @@ public class Enemy : MonoBehaviour
         moveDirection = Vector2.zero;
         rb.linearVelocity = Vector2.zero;
         rb.bodyType = RigidbodyType2D.Kinematic;
+        // 경고가 표시되는 동안에는 공격하지 않고 정지 자세로 기다린다.
+        if (spumVisual != null) spumVisual.SetLocomotion(Vector2.zero);
         attackCoroutine = StartCoroutine(RunAttack());
     }
 
@@ -196,12 +223,11 @@ public class Enemy : MonoBehaviour
 
         rb.bodyType = RigidbodyType2D.Dynamic;
         isAttacking = false;
+        UpdateAnimation();
     }
 
-    /// <summary>
     /// 적마다 다른 공격 패턴을 구현하는 핵심 확장 지점이다.
     /// 이 메서드가 끝날 때까지 Enemy는 이동하지 않는다.
-    /// </summary>
     protected virtual IEnumerator AttackRoutine()
     {
         Vector2 attackDirection = (target.position - rb.position).normalized;
@@ -212,13 +238,13 @@ public class Enemy : MonoBehaviour
 
         if (Mathf.Abs(attackDirection.x) < Mathf.Abs(attackDirection.y))
         {
-            attackOffset = new Vector3(0f, dirY - 1f, 0f);
+            attackOffset = new Vector3(0f, dirY + centerYOffset, 0f);
             attackSize = new Vector2(1f, 2f);
             dirX = 0f;
         }
         else
         {
-            attackOffset = new Vector3(dirX, -1f, 0f);
+            attackOffset = new Vector3(dirX, centerYOffset, 0f);
             attackSize = new Vector2(2f, 1f);
             dirY = 0f;
         }
@@ -228,8 +254,16 @@ public class Enemy : MonoBehaviour
         ShowAttackArea((Vector2)transform.position + (Vector2)attackOffset, attackSize, attackReady);
 
         yield return attackReadyWait;
+        PlayAttackAnimation(lastMoveDirection);
+        yield return attackDur;
         DamagePlayerInBox((Vector2)transform.position + (Vector2)attackOffset, attackSize);
         yield return attackEndWait;
+    }
+
+    /// 경고 대기가 끝난 시점에 호출한다. 자식의 공격 패턴에서도 사용할 수 있다.
+    protected void PlayAttackAnimation(Vector2 direction)
+    {
+        if (spumVisual != null) spumVisual.PlayAttack(direction);
     }
 
     /// 자식 공격에서 공통 경고 영역을 표시한다
@@ -260,6 +294,11 @@ public class Enemy : MonoBehaviour
 
     protected void UpdateAnimation()
     {
+        if (spumVisual != null)
+        {
+            if (!isDying && !isAttacking) spumVisual.SetLocomotion(moveDirection);
+            return;
+        }
         anim.SetFloat("MoveX", moveDirection.x);
         anim.SetFloat("MoveY", moveDirection.y);
         anim.SetFloat("LastMoveX", lastMoveDirection.x);
@@ -291,6 +330,8 @@ public class Enemy : MonoBehaviour
         Transform damagePopup = Manager.Instance.pool.Get(1).transform;
         damagePopup.GetComponent<DamagePopup>().Setup(finalDamage, isCritical, transform);
 
+        // 사망 시에는 기존 Idle 고정/페이드 연출을 우선한다.
+        if (health > 0f && spumVisual != null) spumVisual.PlayDamaged();
         OnDamaged(finalDamage, isCritical);
 
         if (health <= 0f)
@@ -327,6 +368,11 @@ public class Enemy : MonoBehaviour
     private void SetDeathIdlePose()
     {
         moveDirection = Vector2.zero;
+        if (spumVisual != null)
+        {
+            spumVisual.FreezeIdle();
+            return;
+        }
         anim.SetFloat("MoveX", 0f);
         anim.SetFloat("MoveY", 0f);
         anim.SetBool("IsMoving", false);

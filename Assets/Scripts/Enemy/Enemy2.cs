@@ -39,6 +39,7 @@ public class Enemy2 : Enemy
         ShowAttackArea(attackCenter, attackSize, attackReadyTime);
 
         yield return new WaitForSeconds(attackReadyTime);
+        PlayAttackAnimation(attackDirection);
         DamagePlayerInBox(attackCenter, attackSize);
         yield return new WaitForSeconds(attackEndTime);
     }

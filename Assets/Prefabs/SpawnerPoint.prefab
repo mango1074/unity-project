@@ -10,8 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 581883993210520798}
   - component: {fileID: 9019940849184271751}
+  - component: {fileID: 5908167045304157484}
   m_Layer: 0
-  m_Name: EnemySpawnerPoint
+  m_Name: SpawnerPoint
   m_TagString: Untagged
   m_Icon: {fileID: 7148428337604731935, guid: 0000000000000000d000000000000000, type: 0}
   m_NavMeshLayer: 0
@@ -45,3 +46,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   spawnInterval: 5
+--- !u!114 &5908167045304157484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7072483392154389942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemyPoolIndex: 3
+  emergenceDuration: 3
+  spawnPoint: {fileID: 0}
+  groundOffset: {x: 0, y: -1}
+  dirtEffectPrefab: {fileID: 0}
