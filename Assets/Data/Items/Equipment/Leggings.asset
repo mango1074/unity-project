@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: Leggings
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 4
+  itemId: 2002
+  itemName: "\uB808\uAE45\uC2A4"
+  description: "\uB2E4\uB9AC\uB97C \uBCF4\uD638\uD558\uB294 \uB808\uAE45\uC2A4\uC785\uB2C8\uB2E4."
+  icon: {fileID: 21300000, guid: 5fc0d28b01281a34d9be196ad1d6150c, type: 3}
+  effectType: 0
+  price: 180
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 2
+  defenceBonus: 7
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  processResults: []
+  quality: 3

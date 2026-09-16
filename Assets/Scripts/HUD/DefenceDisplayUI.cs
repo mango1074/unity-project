@@ -12,6 +12,7 @@ public class DefenceDisplayUI : MonoBehaviour
             return;
         }
 
-        defenceText.text = "방어력 " + Manager.Instance.defence.ToString("F1");
+        float defence = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.defence : Manager.Instance.defence;
+        defenceText.text = "방어력 " + defence.ToString("F1") + "%";
     }
 }

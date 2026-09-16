@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
-using UnityEditorInternal;
-using UnityEditor.Rendering;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Animator))]
@@ -31,8 +29,12 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (Manager.Instance.isInteracting)
+        if (Manager.Instance == null || !Manager.Instance.CanAct)
+        {
+            moveInput = Vector2.zero;
+            UpdateAnimation();
             return;
+        }
         ReadMoveInput();
         if (Manager.Instance.isAttacking) 
             return;
@@ -41,15 +43,19 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (Manager.Instance.isInteracting)
+        if (Manager.Instance == null || !Manager.Instance.CanAct)
+        {
+            rb.linearVelocity = Vector2.zero;
             return;
+        }
         else if (Manager.Instance.isKnifeStuck)
         {
             GoToKnife();
             previousPosition = rb.position;
             return;
         }
-        rb.MovePosition(rb.position + moveInput * moveSpeed * Time.fixedDeltaTime);
+        float currentSpeed = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.moveSpeed : moveSpeed;
+        rb.MovePosition(rb.position + moveInput * currentSpeed * Time.fixedDeltaTime);
         previousPosition = rb.position;
     }
 

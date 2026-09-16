@@ -41,6 +41,9 @@ public class ClickInteractor : MonoBehaviour
 
         Collider2D hit = GetColliderUnderPointer();
 
+        if (Manager.Instance != null && Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)
+            return;
+
         if (hit == null)
         {
             if (leftClicked)

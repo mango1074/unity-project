@@ -2,6 +2,7 @@ using Unity.VisualScripting;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public class KnifeShoot : MonoBehaviour
 {
@@ -41,7 +42,12 @@ public class KnifeShoot : MonoBehaviour
     }
     void Update()
     {
-        if (Mouse.current == null) return;
+        if (Mouse.current == null || Manager.Instance == null || !Manager.Instance.CanAct ||
+            (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+        {
+            CancelAim();
+            return;
+        }
 
         // 누르기 시작 → 조준(프리뷰) 시작
         if (Mouse.current.rightButton.wasPressedThisFrame)
@@ -55,10 +61,11 @@ public class KnifeShoot : MonoBehaviour
         else HidePreview();
 
         // 떼는 순간 → 실제로 칼 던지기
-        if (Mouse.current.rightButton.wasReleasedThisFrame && isAiming && Manager.Instance.knifeNum > 0 && Time.time >= lastFireTime + fireCooldown)
+        if (Mouse.current.rightButton.wasReleasedThisFrame)
         {
-            Shoot();
-            isAiming = false;
+            if (isAiming && Manager.Instance.knifeNum > 0 && Time.time >= lastFireTime + fireCooldown)
+                Shoot();
+            CancelAim();
         }
         // else if (Mouse.current.leftButton.wasPressedThisFrame)
         // {
@@ -156,6 +163,7 @@ public class KnifeShoot : MonoBehaviour
     }
     private void Shoot() // 마우스 방향으로 칼을 생성하고 발사
     {
+        lastFireTime = Time.time;
         Manager.Instance.knifeNum--;
 
         Vector2 mouseWorldPos = mainCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
@@ -167,4 +175,12 @@ public class KnifeShoot : MonoBehaviour
         knife.rotation = Quaternion.FromToRotation(Vector3.down, direction);
         knife.GetComponent<Knife>().Init(direction);
     }
+
+    public void CancelAim()
+    {
+        isAiming = false;
+        HidePreview();
+    }
+
+    private void OnDisable() => CancelAim();
 }

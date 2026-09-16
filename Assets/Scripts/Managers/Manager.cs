@@ -1,8 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+[DefaultExecutionOrder(-300)]
 public class Manager : MonoBehaviour
 {
     public static Manager Instance { get; private set; }
+    // 다른 씬의 기존 데이터는 유지하고, 새 컴포넌트가 있는 플레이어는 새 시스템을 사용합니다.
+    public PlayerStats Stats => player != null ? player.GetComponent<PlayerStats>() : null;
+    public PlayerHealth Vitality => player != null ? player.GetComponent<PlayerHealth>() : null;
+    public bool CanAct => !isInteracting && (Vitality == null || !Vitality.IsDead);
 
     [Header("# Knife Info")]
     public int knifeNum;
@@ -16,7 +21,7 @@ public class Manager : MonoBehaviour
     public bool isInteracting = false;
     public float interactDistance = 2f;
 
-    [Header("# Player Info")]
+    [Header("# Legacy Player Info (PlayerStats가 없는 씬 전용)")]
     public float health;
     public float maxhealth=100f;
     public float defence=50;

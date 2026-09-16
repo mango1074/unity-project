@@ -37,6 +37,8 @@ public class Item : ScriptableObject
     [Tooltip("itemType가 Equipment일 때 장착되는 부위입니다.")]
     public EquipmentSlotType equipmentSlot;
     public float defenceBonus;
+    [Tooltip("추가 장비 능력치입니다. 방어력은 기존 Defence Bonus와 합산됩니다.")]
+    public StatValues equipmentBonus;
 
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;

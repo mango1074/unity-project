@@ -20,6 +20,8 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private Transform content;
     [SerializeField] private InventorySlotUI slotPrefab;
     [SerializeField] private int maxSlotCount = 27;
+    // 장비를 돌려받을 빈 칸을 검사할 때만 사용합니다. 인벤토리 동작은 바꾸지 않습니다.
+    public int MaxSlotCount => maxSlotCount;
 
     [Header("Drop")]
     [SerializeField] private float dropScatterRadius = 0.5f;

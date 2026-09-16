@@ -20,10 +20,10 @@ public class StoreManager : MonoBehaviour
 
     private void Start()
     {
-        if (TimeManager.Instance != null)
-            TimeManager.Instance.OnHourChanged += HandleHourChanged;
-
-        UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: false);
+        if (TimeManager.Instance == null) return;
+        TimeManager.Instance.OnHourChanged += HandleHourChanged;
+        // 간판이 먼저 Start되어도 초기 영업 상태를 전달합니다.
+        UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: true);
     }
 
     private void OnDestroy()

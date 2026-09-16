@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: LemonSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 1
+  itemId: 1033
+  itemName: "\uB808\uBAAC \uC870\uAC01"
+  description: "\uCC28\uC5D0 \uB123\uAE30 \uC88B\uAC8C \uC587\uAC8C \uC36C \uB808\uBAAC\uC785\uB2C8\uB2E4."
+  icon: {fileID: 21300026, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  effectType: 0
+  price: 70
+  heal: 0
+  effectRate: 0
+  heatProfile: 1
+  equipmentSlot: 0
+  defenceBonus: 0
+  processResults:
+  - processType: 4
+    resultItem: {fileID: 11400000, guid: db2aa8994db904647b63f063ad41a6a2, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: 46f720a6997b0534fb0d4eeba9c55b05, type: 2}
+  quality: 3

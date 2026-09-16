@@ -9,6 +9,7 @@ public class EquipmentManager : MonoBehaviour
     [SerializeField] private EquipmentSlotUI chestSlotUI;
     [SerializeField] private EquipmentSlotUI legsSlotUI;
     [SerializeField] private EquipmentSlotUI feetSlotUI;
+    private PlayerStats playerStats;
 
     private readonly Item[] equippedItems = new Item[4];
 
@@ -17,32 +18,58 @@ public class EquipmentManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnEnable()
+    {
+        playerStats = GetComponent<PlayerStats>();
+        if (playerStats == null && Manager.Instance != null) playerStats = Manager.Instance.Stats;
+        if (playerStats != null)
+            for (int i = 0; i < equippedItems.Length; i++) UpdateStatModifier(i);
+    }
+
+    private void OnDisable()
+    {
+        if (playerStats != null)
+            for (int i = 0; i < equippedItems.Length; i++) playerStats.RemoveModifier("Equipment:" + i);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     public Item GetEquipped(EquipmentSlotType slot)
     {
-        return equippedItems[(int)slot];
+        return (int)slot >= 0 && (int)slot < equippedItems.Length ? equippedItems[(int)slot] : null;
     }
 
     public void Equip(Item item)
     {
-        if (item == null || item.itemType != ItemType.Equipment || inventoryManager == null)
+        if (!isActiveAndEnabled || item == null || item.itemType != ItemType.Equipment || inventoryManager == null ||
+            (Manager.Instance != null && Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead))
             return;
 
         int slotIndex = (int)item.equipmentSlot;
+        if (slotIndex < 0 || slotIndex >= equippedItems.Length) return;
+        InventorySlot ownedSlot = inventoryManager.items.Find(s => s != null && s.item == item && s.count > 0);
+        if (ownedSlot == null) return; // 소유하지 않은 아이템을 장착하는 것을 막습니다.
         Item previousItem = equippedItems[slotIndex];
 
         if (previousItem == item)
             return;
 
+        if (previousItem != null && !CanReturnItem(previousItem, ownedSlot.count == 1 ? 1 : 0)) return;
+
         inventoryManager.RemoveItem(item);
 
         if (previousItem != null)
         {
-            Manager.Instance.defence -= previousItem.defenceBonus;
+            if (playerStats == null && Manager.Instance != null) Manager.Instance.defence -= previousItem.defenceBonus;
             inventoryManager.AddItem(previousItem);
         }
 
         equippedItems[slotIndex] = item;
-        Manager.Instance.defence += item.defenceBonus;
+        if (playerStats != null) UpdateStatModifier(slotIndex);
+        else if (Manager.Instance != null) Manager.Instance.defence += item.defenceBonus;
 
         RefreshSlotUI((EquipmentSlotType)slotIndex);
     }
@@ -50,16 +77,40 @@ public class EquipmentManager : MonoBehaviour
     public void Unequip(EquipmentSlotType slot)
     {
         int slotIndex = (int)slot;
+        if (slotIndex < 0 || slotIndex >= equippedItems.Length) return;
         Item item = equippedItems[slotIndex];
 
         if (item == null || inventoryManager == null)
             return;
+        if (!CanReturnItem(item, 0)) return;
 
         equippedItems[slotIndex] = null;
-        Manager.Instance.defence -= item.defenceBonus;
+        if (playerStats != null) UpdateStatModifier(slotIndex);
+        else if (Manager.Instance != null) Manager.Instance.defence -= item.defenceBonus;
         inventoryManager.AddItem(item);
 
         RefreshSlotUI(slot);
+    }
+
+    private bool CanReturnItem(Item item, int freedSlots)
+    {
+        bool canStack = inventoryManager.items.Exists(s => s != null && s.item == item && s.count > 0);
+        if (canStack || inventoryManager.items.Count - freedSlots < inventoryManager.MaxSlotCount) return true;
+        Debug.Log("장비를 돌려받을 인벤토리 공간이 없습니다.", this);
+        return false;
+    }
+
+    private void UpdateStatModifier(int slotIndex)
+    {
+        Item item = equippedItems[slotIndex];
+        string source = "Equipment:" + slotIndex;
+        if (item == null) playerStats.RemoveModifier(source);
+        else
+        {
+            StatValues bonus = item.equipmentBonus;
+            bonus.defence += item.defenceBonus;
+            playerStats.SetModifier(source, bonus);
+        }
     }
 
     private void RefreshSlotUI(EquipmentSlotType slot)

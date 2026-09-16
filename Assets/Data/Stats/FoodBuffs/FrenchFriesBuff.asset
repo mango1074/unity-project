@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c6df7a428fce374ab27d4ae3e7ea2f3, type: 3}
+  m_Name: FrenchFriesBuff
+  m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
+  food: {fileID: 11400000, guid: 255b2f86444a2db46826a4d81de1d13f, type: 2}
+  healAmount: 10
+  duration: 60
+  bonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0.5
+    attackInterval: 0

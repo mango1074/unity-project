@@ -6,25 +6,27 @@ public class PlayerAttack : MonoBehaviour
 {
     [SerializeField] private GameObject[] attackArea;
     private Animator animator;
-    private WaitForSeconds attackCooldown;
+    private Coroutine attackRoutine;
     private WaitForSeconds hitDelay;
     private WaitForFixedUpdate hitFrame;
     private void Awake()
     {
         animator = GetComponentInParent<Animator>();
-        attackCooldown = new WaitForSeconds(0.5f);
         hitDelay = new WaitForSeconds(0.02f);
         hitFrame = new WaitForFixedUpdate();
     }
     public void AttackStart()
     {
-        if (Manager.Instance.isAttacking)
+        if (Manager.Instance == null || !Manager.Instance.CanAct || Manager.Instance.isAttacking ||
+            Mouse.current == null || Camera.main == null)
             return;
-        StartCoroutine(AttackRoutine());
+        attackRoutine = StartCoroutine(AttackRoutine());
     }
     private IEnumerator AttackRoutine()
     {
         Manager.Instance.isAttacking = true;
+        float startedAt = Time.time;
+        float interval = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.attackInterval : 0.5f;
 
         Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
         Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
@@ -47,12 +49,32 @@ public class PlayerAttack : MonoBehaviour
         }
 
         yield return hitDelay;
+        if (!Manager.Instance.CanAct)
+        {
+            Manager.Instance.isAttacking = false;
+            attackRoutine = null;
+            yield break;
+        }
         attackArea[activeAttackArea].SetActive(true);
         yield return hitFrame;
         attackArea[activeAttackArea].SetActive(false);
 
-        yield return attackCooldown;
+        yield return new WaitForSeconds(Mathf.Max(0, interval - (Time.time - startedAt)));
 
         Manager.Instance.isAttacking = false;
+        attackRoutine = null;
     }
+
+    public void CancelAttack()
+    {
+        if (attackRoutine != null) StopCoroutine(attackRoutine);
+        attackRoutine = null;
+        if (attackArea != null)
+            foreach (GameObject area in attackArea)
+                if (area != null) area.SetActive(false);
+        if (Manager.Instance != null) Manager.Instance.isAttacking = false;
+        if (animator != null) animator.ResetTrigger("DoAttack");
+    }
+
+    private void OnDisable() => CancelAttack();
 }

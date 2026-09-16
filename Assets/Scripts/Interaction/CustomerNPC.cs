@@ -350,7 +350,11 @@ public class CustomerNPC : MonoBehaviour
         // 식사 완료 시 서빙된 요리의 품질을 가게 평점에 반영
         if (StoreRatingManager.Instance != null && eatenItem != null)
         {
-            StoreRatingManager.Instance.AddDishRating(eatenItem.quality);
+            // 같은 Item 에셋이라도 이번에 만든 요리의 등급은 다를 수 있습니다.
+            DishQuality servedQuality = eatenGrade != DishGrade.None
+                ? (DishQuality)Mathf.Clamp((int)eatenGrade, 1, 5)
+                : eatenItem.quality;
+            StoreRatingManager.Instance.AddDishRating(servedQuality);
         }
 
         StartLeaving();
