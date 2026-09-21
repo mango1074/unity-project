@@ -43,10 +43,6 @@ public class Item : ScriptableObject
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;
 
-    [Header("Quality")]
-    [Tooltip("이 요리가 손님에게 서빙되었을 때 가게 평점에 반영되는 품질 등급입니다.")]
-    public DishQuality quality = DishQuality.Good;
-
     public bool TryGetProcessResult(ItemProcessType processType, out Item resultItem)
     {
         return TryGetProcessResult(processType, out resultItem, out _);

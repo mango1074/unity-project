@@ -11,9 +11,19 @@ public class StoreRatingManager : MonoBehaviour
     [Min(1)]
     [SerializeField] private int recentDishSampleSize = 20;
 
+    [Tooltip("아직 서빙한 요리가 없을 때 보여줄 기본 평점")]
+    [Range(0f, 10f)]
+    [SerializeField] private float initialRating = 5f;
+
+    [Tooltip("음식을 받지 못하고 떠난 손님을 몇 등급으로 칠지 정합니다.")]
+    [SerializeField] private DishGrade customerLeftGrade = DishGrade.Failed;
+
     public float CurrentRating { get; private set; }
 
-    private readonly Queue<DishQuality> recentDishQualities = new Queue<DishQuality>();
+    // 평점에 반영된 요리 건수 (아직 0이면 기본 평점을 유지)
+    public int RatedDishCount => recentDishGrades.Count;
+
+    private readonly Queue<DishGrade> recentDishGrades = new Queue<DishGrade>();
 
     public event Action OnRatingChanged;
 
@@ -27,37 +37,61 @@ public class StoreRatingManager : MonoBehaviour
         Instance = this;
         transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);
+
+        //초기설정
+        CurrentRating = initialRating;
     }
 
     // 손님이 요리를 다 먹었을 때 호출해서 평점에 반영
-    public void AddDishRating(DishQuality quality)
+    public void AddDishRating(DishGrade grade)
     {
-        recentDishQualities.Enqueue(quality);
-
-        while (recentDishQualities.Count > recentDishSampleSize)
+        // None은 요리가 아닌 아이템(재료 등)이므로 평점에 반영하지 않는다
+        if (grade == DishGrade.None)
         {
-            recentDishQualities.Dequeue();
+            return;
+        }
+
+        recentDishGrades.Enqueue(grade);
+
+        while (recentDishGrades.Count > recentDishSampleSize)
+        {
+            recentDishGrades.Dequeue();
         }
 
         RecalculateRating();
     }
 
+    // 손님이 음식을 받지 못하고 떠났을 때 호출해서 평점에 반영
+    public void AddCustomerLeftWithoutFood()
+    {
+        // 이탈도 최근 접객 기록의 한 건으로 세어, 서빙 실패와 같은 방식으로 평점을 깎습니다.
+        AddDishRating(customerLeftGrade);
+    }
+
+    // 평점 기록 초기화 (새 게임 등에서 사용)
+    public void ResetRating()
+    {
+        recentDishGrades.Clear();
+        CurrentRating = initialRating;
+        OnRatingChanged?.Invoke();
+    }
+
     private void RecalculateRating()
     {
-        if (recentDishQualities.Count == 0)
+        if (recentDishGrades.Count == 0)
         {
             return;
         }
 
         float sum = 0f;
 
-        foreach (DishQuality quality in recentDishQualities)
+        foreach (DishGrade grade in recentDishGrades)
         {
-            sum += (int)quality;
+            sum += (int)grade;
         }
 
-        float averageQuality = sum / recentDishQualities.Count; // DishQuality 기준 1~5
-        float normalizedRating = (averageQuality - 1f) / 4f * 10f; // 0~10 점수로 변환
+        float averageGrade = sum / recentDishGrades.Count;      // DishGrade 기준 1~5
+        float normalizedRating = (averageGrade - 1f) / 4f * 10f; // 0~10 점수로 변환
 
         CurrentRating = Mathf.Clamp(normalizedRating, 0f, 10f);
         OnRatingChanged?.Invoke();
