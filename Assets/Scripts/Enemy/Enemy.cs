@@ -29,7 +29,6 @@ public class Enemy : MonoBehaviour
     private float health;
     private float damage;
     private float attackDetectRange;
-    private float centerYOffset;
 
     // anim
     private Vector2 moveDirection;
@@ -58,6 +57,8 @@ public class Enemy : MonoBehaviour
     private Animator anim;
 
     protected Rigidbody2D Rigidbody => rb;
+    // 모든 적이 공유하는 감지/공격 기준점. 데이터 수정도 즉시 반영한다.
+    protected Vector2 CenterPosition => rb.position + enemyData.centerOffset;
     protected Rigidbody2D Target => target;
     protected Animator Animator => anim;
     protected LayerMask PlayerLayer => player;
@@ -124,7 +125,6 @@ public class Enemy : MonoBehaviour
         attackReadyWait = new WaitForSeconds(enemyData.attackReady);
         attackDurWait = new WaitForSeconds(enemyData.attackDur);
         attackEndWait = new WaitForSeconds(enemyData.attackEnd);
-        centerYOffset = enemyData.centerYOffset;
 
         // 풀에서 다시 등장할 때마다 대기 시간을 새로 시작한다.
         spawnReadyAt = Time.time + Mathf.Max(0f, spawnActionDelay);
@@ -173,7 +173,7 @@ public class Enemy : MonoBehaviour
             return;
         }
 
-        float distance = Vector2.Distance(transform.position + new Vector3(0,centerYOffset,0), target.position);
+        float distance = Vector2.Distance(CenterPosition, target.position);
         if (distance <= attackDetectRange && CanAttack())
         {
             StartAttack();
@@ -195,7 +195,7 @@ public class Enemy : MonoBehaviour
 
     private void MoveTowardsTarget()
     {
-        moveDirection = (target.position - rb.position).normalized;
+        moveDirection = (target.position - CenterPosition).normalized;
         lastMoveDirection = moveDirection;
         Vector2 nextPosition = rb.position + moveDirection * speed * Time.fixedDeltaTime;
         rb.MovePosition(nextPosition);
@@ -230,7 +230,8 @@ public class Enemy : MonoBehaviour
     /// 이 메서드가 끝날 때까지 Enemy는 이동하지 않는다.
     protected virtual IEnumerator AttackRoutine()
     {
-        Vector2 attackDirection = (target.position - rb.position).normalized;
+        Vector2 origin = CenterPosition;
+        Vector2 attackDirection = (target.position - origin).normalized;
         float dirX = attackDirection.x < 0f ? -1f : 1f;
         float dirY = attackDirection.y < 0f ? -1f : 1f;
         Vector3 attackOffset;
@@ -238,25 +239,27 @@ public class Enemy : MonoBehaviour
 
         if (Mathf.Abs(attackDirection.x) < Mathf.Abs(attackDirection.y))
         {
-            attackOffset = new Vector3(0f, dirY + centerYOffset, 0f);
+            attackOffset = new Vector3(0f, dirY, 0f);
             attackSize = new Vector2(1f, 2f);
             dirX = 0f;
         }
         else
         {
-            attackOffset = new Vector3(dirX, centerYOffset, 0f);
+            attackOffset = new Vector3(dirX, 0f, 0f);
             attackSize = new Vector2(2f, 1f);
             dirY = 0f;
         }
 
         lastMoveDirection = new Vector2(dirX, dirY);
         UpdateAnimation();
-        ShowAttackArea((Vector2)transform.position + (Vector2)attackOffset, attackSize, attackReady);
+        // 경고 시작 시 중심을 고정하여 경고와 실제 피해 영역이 일치하게 한다.
+        Vector2 attackCenter = origin + (Vector2)attackOffset;
+        ShowAttackArea(attackCenter, attackSize, attackReady);
 
         yield return attackReadyWait;
         PlayAttackAnimation(lastMoveDirection);
         yield return attackDur;
-        DamagePlayerInBox((Vector2)transform.position + (Vector2)attackOffset, attackSize);
+        DamagePlayerInBox(attackCenter, attackSize);
         yield return attackEndWait;
     }
 

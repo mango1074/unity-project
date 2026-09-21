@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
-  m_Name: Zombie
+  m_Name: Zombie3
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  EnemyId: 1
-  EnemyName: "\uC880\uBE44"
+  EnemyId: 2
+  EnemyName: "\uCE7C \uB4E0 \uC880\uBE44"
   EnemyDesc: 
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
-  speed: 4
-  maxHealth: 20
-  damage: 5
+  speed: 5
+  maxHealth: 30
+  damage: 10
   detectRange: 7
-  AttackRange: 1.5
-  centerYOffset: -0.5
+  AttackRange: 3
+  centerOffset: {x: 0, y: -0.5}
   attackReady: 0.5
   attackDur: 0.05
   attackEnd: 1
