@@ -20,7 +20,7 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private Transform content;
     [SerializeField] private InventorySlotUI slotPrefab;
     [SerializeField] private int maxSlotCount = 27;
-    // 장비를 돌려받을 빈 칸을 검사할 때만 사용합니다. 인벤토리 동작은 바꾸지 않습니다.
+    // 등급이나 추가 요금이 다른 음식은 별도 칸을 사용합니다.
     public int MaxSlotCount => maxSlotCount;
 
     [Header("Drop")]
@@ -53,21 +53,22 @@ public class InventoryManager : MonoBehaviour
     }
 
     // 목록과 손의 아이템을 모두 교체한 다음 UI를 한 번만 갱신합니다.
-    public bool TryExchangeHeldItem(PlayerFoodHolder holder, Item item, DishGrade grade)
+    public bool TryExchangeHeldItem(PlayerFoodHolder holder, Item item, DishGrade grade, int priceAdjustment = 0)
     {
         if (holder == null || item == null || (holder.HasItem && holder.HeldItem == null))
             return false;
 
         DishGrade selectedGrade = DishGradeUtility.NormalizeForItem(item, grade);
         InventorySlot selected = items.Find(s => s != null && s.item == item && s.count > 0 &&
-            DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == selectedGrade);
+            DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == selectedGrade && s.priceAdjustment == priceAdjustment);
         if (selected == null)
             return false;
 
         Item previousItem = holder.HeldItem;
         DishGrade previousGrade = holder.HeldDishGrade;
+        int previousAdjustment = holder.HeldPriceAdjustment;
         InventorySlot returnSlot = items.Find(s => s != null && s.item == previousItem && s.count > 0 &&
-            DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == previousGrade);
+            DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == previousGrade && s.priceAdjustment == previousAdjustment);
 
         // 선택한 묶음이 남고 기존 아이템을 새 칸에 넣어야 할 때는 빈 칸을 확인합니다.
         if (previousItem != null && returnSlot == null &&
@@ -80,10 +81,10 @@ public class InventoryManager : MonoBehaviour
         if (previousItem != null)
             holder.TryTakeItem(out _, out _);
 
-        if (!holder.TryHoldItem(item, selectedGrade))
+        if (!holder.TryHoldItem(item, selectedGrade, priceAdjustment))
         {
             if (previousItem != null)
-                holder.TryHoldItem(previousItem, previousGrade);
+                holder.TryHoldItem(previousItem, previousGrade, previousAdjustment);
             return false;
         }
 
@@ -96,23 +97,28 @@ public class InventoryManager : MonoBehaviour
             if (returnSlot != null && items.Contains(returnSlot))
                 returnSlot.count++;
             else
-                items.Add(new InventorySlot { item = previousItem, dishGrade = previousGrade, count = 1 });
+                items.Add(new InventorySlot { item = previousItem, dishGrade = previousGrade, priceAdjustment = previousAdjustment, count = 1 });
         }
 
         RefreshInventoryUI();
         return true;
     }
 
-    public void AddItem(Item item, DishGrade dishGrade)
+    public void AddItem(Item item, DishGrade dishGrade, int priceAdjustment = 0)
+    {
+        TryAddItem(item, dishGrade, priceAdjustment);
+    }
+
+    public bool TryAddItem(Item item, DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
     {
         if (item == null)
         {
-            return;
+            return false;
         }
 
         DishGrade normalizedGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
         InventorySlot slot = items.Find(s =>
-            s.item != null && s.item == item && s.dishGrade == normalizedGrade);
+            s.item != null && s.item == item && s.dishGrade == normalizedGrade && s.priceAdjustment == priceAdjustment);
 
         if (slot != null)
         {
@@ -120,9 +126,12 @@ public class InventoryManager : MonoBehaviour
         }
         else
         {
+            if (items.Count >= maxSlotCount)
+                return false;
             InventorySlot newSlot = new InventorySlot();
             newSlot.item = item;
             newSlot.dishGrade = normalizedGrade;
+            newSlot.priceAdjustment = priceAdjustment;
             newSlot.count = 1;
 
             items.Add(newSlot);
@@ -133,6 +142,7 @@ public class InventoryManager : MonoBehaviour
             ? $" [{DishGradeUtility.GetName(normalizedGrade)} {DishGradeUtility.GetStars(normalizedGrade)}]"
             : string.Empty;
         Debug.Log(item.itemName + gradeText + " 획득!");
+        return true;
     }
 
     public void RemoveItem(Item item)
@@ -142,11 +152,11 @@ public class InventoryManager : MonoBehaviour
         RemoveSlotItem(slot);
     }
 
-    public void RemoveItem(Item item, DishGrade dishGrade)
+    public void RemoveItem(Item item, DishGrade dishGrade, int priceAdjustment = 0)
     {
         DishGrade normalizedGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
         InventorySlot slot = items.Find(s =>
-            s.item != null && s.item == item && s.dishGrade == normalizedGrade);
+            s.item != null && s.item == item && s.dishGrade == normalizedGrade && s.priceAdjustment == priceAdjustment);
 
         RemoveSlotItem(slot);
     }
@@ -172,7 +182,7 @@ public class InventoryManager : MonoBehaviour
         DropItem(item, DishGrade.None);
     }
 
-    public void DropItem(Item item, DishGrade dishGrade)
+    public void DropItem(Item item, DishGrade dishGrade, int priceAdjustment = 0)
     {
         if (item == null)
         {
@@ -181,18 +191,18 @@ public class InventoryManager : MonoBehaviour
 
         DishGrade normalizedGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
         InventorySlot slot = items.Find(s =>
-            s.item != null && s.item == item && s.dishGrade == normalizedGrade);
+            s.item != null && s.item == item && s.dishGrade == normalizedGrade && s.priceAdjustment == priceAdjustment);
 
         if (slot == null)
         {
             return;
         }
 
-        RemoveItem(item, normalizedGrade);
-        SpawnDroppedItem(item, normalizedGrade);
+        RemoveItem(item, normalizedGrade, priceAdjustment);
+        SpawnDroppedItem(item, normalizedGrade, priceAdjustment);
     }
 
-    private void SpawnDroppedItem(Item item, DishGrade dishGrade)
+    private void SpawnDroppedItem(Item item, DishGrade dishGrade, int priceAdjustment)
     {
         GameObject player = Manager.Instance != null ? Manager.Instance.player : null;
         Vector3 basePosition = player != null ? player.transform.position : transform.position;
@@ -211,7 +221,7 @@ public class InventoryManager : MonoBehaviour
         dropCollider.isTrigger = true;
 
         ItemPickup pickup = dropObject.AddComponent<ItemPickup>();
-        pickup.Initialize(this, item, dishGrade);
+        pickup.Initialize(this, item, dishGrade, priceAdjustment);
     }
 
     private void Start()
@@ -260,7 +270,7 @@ public class InventoryManager : MonoBehaviour
         for (int i = 0; i < slotUIs.Count; i++)
         {
             if (i < items.Count)
-                slotUIs[i].Setup(items[i].item, items[i].count, items[i].dishGrade);
+                slotUIs[i].Setup(items[i].item, items[i].count, items[i].dishGrade, items[i].priceAdjustment);
             else
                 slotUIs[i].Setup(null, 0, DishGrade.None);
         }

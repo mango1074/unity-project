@@ -12,6 +12,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     private PlayerFoodHolder playerFoodHolder;
     private Item currentItem;
     private DishGrade currentDishGrade;
+    private int currentPriceAdjustment;
     private bool isHovering;
 
     public void SetInventoryManager(InventoryManager manager)
@@ -24,10 +25,11 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         Setup(item, count, DishGrade.None);
     }
 
-    public void Setup(Item item, int count, DishGrade dishGrade)
+    public void Setup(Item item, int count, DishGrade dishGrade, int priceAdjustment = 0)
     {
         currentItem = item;
         currentDishGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
+        currentPriceAdjustment = priceAdjustment;
 
         if (item == null)
         {
@@ -86,7 +88,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
                     : FindAnyObjectByType<PlayerFoodHolder>();
             }
 
-            inventoryManager.TryExchangeHeldItem(playerFoodHolder, currentItem, currentDishGrade);
+            inventoryManager.TryExchangeHeldItem(playerFoodHolder, currentItem, currentDishGrade, currentPriceAdjustment);
         }
         else if (eventData.button == PointerEventData.InputButton.Right &&
                  currentItem.itemType == ItemType.Equipment && EquipmentManager.Instance != null)
@@ -112,9 +114,12 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         {
             tooltip +=
                 $"\n등급: {DishGradeUtility.GetName(currentDishGrade)} " +
-                DishGradeUtility.GetStars(currentDishGrade) +
-                $"\n판매가: {DishGradeUtility.CalculatePrice(currentItem, currentDishGrade):N0}원";
+                DishGradeUtility.GetStars(currentDishGrade);
         }
+
+        tooltip += $"\n가격: {DishGradeUtility.FormatPrice(currentItem, currentDishGrade, currentPriceAdjustment)}원";
+        if (currentPriceAdjustment != 0)
+            tooltip += $"\n최종 판매가: {DishGradeUtility.CalculatePrice(currentItem, currentDishGrade, currentPriceAdjustment):N0}원";
 
         TooltipUI.Instance.Show(tooltip, topRight + offset);
     }

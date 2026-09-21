@@ -38,6 +38,9 @@ public class SliceUI : MonoBehaviour, IInteractable
     private DishGrade sourceDishGrade;
     private Item pendingResult;
     private CookingRecipe pendingRecipe;
+    private int sourcePriceAdjustment;
+    private bool resultPrepared;
+    private DishGrade preparedGrade;
 
     private void Awake()
     {
@@ -151,7 +154,7 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void DecayCookingProgress()
     {
-        if (!isCooking || cookingProgress <= 0f)
+        if (!isCooking || resultPrepared || cookingProgress <= 0f)
         {
             return;
         }
@@ -210,7 +213,7 @@ public class SliceUI : MonoBehaviour, IInteractable
             return false;
         }
 
-        if (!playerFoodHolder.TryTakeItem(out Item consumedItem, out DishGrade consumedGrade))
+        if (!playerFoodHolder.TryTakeItem(out Item consumedItem, out DishGrade consumedGrade, out sourcePriceAdjustment))
         {
             SetStatus("재료를 가져오지 못했습니다");
             return false;
@@ -267,7 +270,8 @@ public class SliceUI : MonoBehaviour, IInteractable
                 continue;
             }
 
-            inventoryManager.RemoveItem(slot.item, slot.dishGrade);
+            sourcePriceAdjustment = slot.priceAdjustment;
+            inventoryManager.RemoveItem(slot.item, slot.dishGrade, slot.priceAdjustment);
             ingredientItem = slot.item;
             ingredientGrade = slot.dishGrade;
             resultItem = sliceResult;
@@ -285,31 +289,22 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void CompleteCooking()
     {
-        DishGrade resultGrade = CreateResultGrade();
-        string resultMessage = GetGradeResultMessage(resultGrade);
-        bool receivedResult = playerFoodHolder.TryHoldItem(pendingResult, resultGrade);
-
-        isCooking = false;
-
-        if (receivedResult || inventoryManager != null)
+        if (!isCooking || pendingResult == null)
+            return;
+        if (!resultPrepared)
         {
-            UpdateFoodImage(pendingResult, Color.white);
+            preparedGrade = CreateResultGrade();
+            resultPrepared = true;
         }
-
-        if (!receivedResult && inventoryManager != null)
+        if (!TryReturnItem(pendingResult, preparedGrade, sourcePriceAdjustment))
         {
-            inventoryManager.AddItem(pendingResult, resultGrade);
-            SetStatus(resultMessage + "\n인벤토리에 보관했습니다");
-        }
-        else if (!receivedResult)
-        {
-            SetStatus("결과 아이템을 받을 수 없습니다");
+            SetStatus("결과 아이템을 받을 공간이 없습니다. 공간을 만든 뒤 E키로 꺼내세요");
             return;
         }
-        else
-        {
-            SetStatus(resultMessage);
-        }
+
+        isCooking = false;
+        UpdateFoodImage(pendingResult, Color.white);
+        SetStatus(GetGradeResultMessage(preparedGrade));
 
         pendingResult = null;
         pendingRecipe = null;
@@ -320,7 +315,9 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void CancelAndClose()
     {
-        if (isCooking && sourceItem != null && !TryReturnItem(sourceItem, sourceDishGrade))
+        if (isCooking && sourceItem != null && !TryReturnItem(
+                resultPrepared ? pendingResult : sourceItem,
+                resultPrepared ? preparedGrade : sourceDishGrade, sourcePriceAdjustment))
         {
             SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
             return;
@@ -336,22 +333,21 @@ public class SliceUI : MonoBehaviour, IInteractable
         HideUI();
     }
 
-    private bool TryReturnItem(Item item, DishGrade dishGrade)
+    private bool TryReturnItem(Item item, DishGrade dishGrade, int priceAdjustment)
     {
         if (item == null)
         {
             return true;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade))
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade, priceAdjustment))
         {
             return true;
         }
 
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item, dishGrade);
-            return true;
+            return inventoryManager.TryAddItem(item, dishGrade, priceAdjustment);
         }
 
         return false;
@@ -422,6 +418,9 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void ResetProgress()
     {
+        sourcePriceAdjustment = 0;
+        resultPrepared = false;
+        preparedGrade = DishGrade.None;
         cookingProgress = 0f;
         UpdateProgressUI();
     }

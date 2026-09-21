@@ -39,6 +39,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     [Range(0f, 1f)]
     [SerializeField] private float flipEnd = 0.5f;
 
+    [Header("Minigame Price")]
+    [SerializeField, Min(0)] private int successBonus = 5;
+    [SerializeField, Min(0)] private int failurePenalty = 5;
+
     [Header("Interaction")]
     [Min(0.1f)]
     [SerializeField] private float interactDistance = 2f;
@@ -53,7 +57,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     private bool isCooking;
     private bool isCookingComplete;
     private bool hasFlipped;
-    private bool madeTimingMistake;
+    private int successfulActions;
+    private int failedActions;
+    private int ingredientPriceAdjustment;
+    private int cookedPriceAdjustment;
     private bool isCookingSuccessful;
     private float cookingProgress;
     private Item ingredientInStation;
@@ -162,7 +169,8 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         pendingRecipe = recipe;
         cookingProgress = 0f;
         hasFlipped = false;
-        madeTimingMistake = false;
+        successfulActions = 0;
+        failedActions = 0;
         isCookingSuccessful = false;
         isCookingComplete = false;
         isCooking = true;
@@ -204,7 +212,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             }
 
             recipe = requiredRecipe;
-            return playerFoodHolder.TryTakeItem(out ingredient, out ingredientGrade);
+            return playerFoodHolder.TryTakeItem(out ingredient, out ingredientGrade, out ingredientPriceAdjustment);
         }
 
         if (inventoryManager == null)
@@ -241,7 +249,8 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             ingredientGrade = slot.dishGrade;
             resultItem = inventoryResult;
             recipe = requiredRecipe;
-            inventoryManager.RemoveItem(slot.item, slot.dishGrade);
+            ingredientPriceAdjustment = slot.priceAdjustment;
+            inventoryManager.RemoveItem(slot.item, slot.dishGrade, slot.priceAdjustment);
             return true;
         }
 
@@ -257,11 +266,16 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     {
         cookingProgress += Time.deltaTime / Mathf.Max(0.1f, totalDuration);
         cookingProgress = Mathf.Clamp01(cookingProgress);
+        if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped && cookingProgress > flipEnd)
+        {
+            hasFlipped = true;
+            RecordAction(false);
+        }
         UpdateProgressUI();
 
         if (cookingProgress >= 1f)
         {
-            FinishCooking(false, "너무 오래 조리했습니다");
+            FinishCooking(false);
             return;
         }
 
@@ -270,11 +284,14 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
 
     private void HandleCookingAction()
     {
+        if (!isCooking || isCookingComplete)
+            return;
+
         if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped)
         {
             bool flippedInTime = IsInRange(cookingProgress, flipStart, flipEnd);
             hasFlipped = true;
-            madeTimingMistake = !flippedInTime;
+            RecordAction(flippedInTime);
 
             SetStatus(flippedInTime
                 ? "잘 뒤집었습니다! 초록 구간에서 E키를 누르세요"
@@ -284,43 +301,47 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         }
 
         bool stoppedInTime = IsInRange(cookingProgress, successStart, successEnd);
-        FinishCooking(stoppedInTime && !madeTimingMistake, stoppedInTime
-            ? "조리를 멈췄습니다"
-            : "꺼내는 타이밍을 놓쳤습니다");
+        FinishCooking(stoppedInTime);
     }
 
-    private void FinishCooking(bool successful, string reason)
+    private void FinishCooking(bool successful)
     {
+        if (!isCooking || isCookingComplete)
+            return;
+
+        if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped)
+        {
+            hasFlipped = true;
+            RecordAction(false);
+        }
+        RecordAction(successful);
         isCooking = false;
         isCookingComplete = true;
-        isCookingSuccessful = successful;
+        isCookingSuccessful = failedActions == 0;
+        cookedResultGrade = CreateResultGrade();
+        cookedPriceAdjustment = ingredientPriceAdjustment + successfulActions * successBonus - failedActions * failurePenalty;
+        UpdateFoodImage(pendingResult, Color.white);
+        UpdateProgressUI();
+        SetStatus($"성공 {successfulActions} / 실패 {failedActions} · 가격 {DishGradeUtility.FormatPrice(pendingResult, cookedResultGrade, cookedPriceAdjustment)}원\nE키로 완성 요리 꺼내기");
+    }
 
-        if (successful)
-        {
-            cookedResultGrade = CreateResultGrade();
-            UpdateFoodImage(pendingResult, Color.white);
-            string gradeText = cookedResultGrade == DishGrade.None
-                ? "조리 성공"
-                : $"{DishGradeUtility.GetName(cookedResultGrade)} {DishGradeUtility.GetStars(cookedResultGrade)}";
-            SetStatus($"{stationName} {gradeText}! E키로 꺼내세요");
-            return;
-        }
-
-        UpdateFoodImage(ingredientInStation, new Color(0.55f, 0.55f, 0.55f, 1f));
-        SetStatus($"{reason}. E키로 재료를 꺼내세요");
+    private void RecordAction(bool successful)
+    {
+        if (successful) successfulActions++;
+        else failedActions++;
     }
 
     private void PullProcessedItem()
     {
-        if (ingredientInStation == null)
+        if (ingredientInStation == null || !isCookingComplete)
         {
             return;
         }
 
-        Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStation;
-        DishGrade outputGrade = isCookingSuccessful ? cookedResultGrade : ingredientDishGrade;
+        Item outputItem = pendingResult;
+        DishGrade outputGrade = cookedResultGrade;
 
-        if (!TryReturnItem(outputItem, outputGrade))
+        if (!TryReturnItem(outputItem, outputGrade, cookedPriceAdjustment))
         {
             SetStatus("결과 아이템을 받을 공간이 없습니다");
             return;
@@ -334,14 +355,14 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     {
         if (ingredientInStation != null)
         {
-            Item itemToReturn = isCookingComplete && isCookingSuccessful
+            Item itemToReturn = isCookingComplete
                 ? pendingResult
                 : ingredientInStation;
-            DishGrade gradeToReturn = isCookingComplete && isCookingSuccessful
+            DishGrade gradeToReturn = isCookingComplete
                 ? cookedResultGrade
                 : ingredientDishGrade;
 
-            if (!TryReturnItem(itemToReturn, gradeToReturn))
+            if (!TryReturnItem(itemToReturn, gradeToReturn, isCookingComplete ? cookedPriceAdjustment : ingredientPriceAdjustment))
             {
                 SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
                 return;
@@ -352,22 +373,21 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         HideUI();
     }
 
-    private bool TryReturnItem(Item item, DishGrade dishGrade)
+    private bool TryReturnItem(Item item, DishGrade dishGrade, int priceAdjustment)
     {
         if (item == null)
         {
             return true;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade))
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade, priceAdjustment))
         {
             return true;
         }
 
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item, dishGrade);
-            return true;
+            return inventoryManager.TryAddItem(item, dishGrade, priceAdjustment);
         }
 
         return false;
@@ -433,7 +453,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         isCooking = false;
         isCookingComplete = false;
         hasFlipped = false;
-        madeTimingMistake = false;
+        successfulActions = 0;
+        failedActions = 0;
+        ingredientPriceAdjustment = 0;
+        cookedPriceAdjustment = 0;
         isCookingSuccessful = false;
         cookingProgress = 0f;
         ingredientInStation = null;

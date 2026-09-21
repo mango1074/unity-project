@@ -11,12 +11,14 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     private Item currentItem;
     private DishGrade currentDishGrade;
+    private int currentPriceAdjustment;
     private CustomerNPC reservedCustomer;
 
     public bool IsReserved => reservedCustomer != null;
     public Vector3 SeatPosition => seatPoint != null ? seatPoint.position : transform.position;
     public Item CurrentItem => currentItem;
     public DishGrade CurrentDishGrade => currentDishGrade;
+    public int CurrentPriceAdjustment => currentPriceAdjustment;
 
     private void Awake()
     {
@@ -62,11 +64,11 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
             return;
         }
 
-        Item itemToStore = currentItem;
-        DishGrade gradeToStore = currentDishGrade;
+        if (!inventoryManager.TryAddItem(currentItem, currentDishGrade, currentPriceAdjustment))
+            return;
         currentItem = null;
         currentDishGrade = DishGrade.None;
-        inventoryManager.AddItem(itemToStore, gradeToStore);
+        currentPriceAdjustment = 0;
         UpdateItemVisual();
     }
 
@@ -82,11 +84,18 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     public Item TakeItem(out DishGrade dishGrade)
     {
+        return TakeItem(out dishGrade, out _);
+    }
+
+    public Item TakeItem(out DishGrade dishGrade, out int priceAdjustment)
+    {
         Item item = currentItem;
         dishGrade = currentDishGrade;
+        priceAdjustment = currentPriceAdjustment;
 
         currentItem = null;
         currentDishGrade = DishGrade.None;
+        currentPriceAdjustment = 0;
         UpdateItemVisual();
 
         return item;
@@ -115,12 +124,12 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     private void TryPlaceItemFromPlayer()
     {
-        if (!playerFoodHolder.TryTakeItem(out Item item, out DishGrade dishGrade))
+        if (!playerFoodHolder.TryTakeItem(out Item item, out DishGrade dishGrade, out int priceAdjustment))
         {
             return;
         }
 
-        PlaceItem(item, dishGrade);
+        PlaceItem(item, dishGrade, priceAdjustment);
     }
 
     private void TryPickUpItemToPlayer()
@@ -130,20 +139,22 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
             return;
         }
 
-        if (!playerFoodHolder.TryHoldItem(currentItem, currentDishGrade))
+        if (!playerFoodHolder.TryHoldItem(currentItem, currentDishGrade, currentPriceAdjustment))
         {
             return;
         }
 
         currentItem = null;
         currentDishGrade = DishGrade.None;
+        currentPriceAdjustment = 0;
         UpdateItemVisual();
     }
 
-    private void PlaceItem(Item item, DishGrade dishGrade = DishGrade.None)
+    private void PlaceItem(Item item, DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
     {
         currentItem = item;
         currentDishGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
+        currentPriceAdjustment = priceAdjustment;
         UpdateItemVisual();
     }
 

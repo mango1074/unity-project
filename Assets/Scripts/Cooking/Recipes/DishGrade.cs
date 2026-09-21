@@ -88,7 +88,7 @@ public static class DishGradeUtility
         }
     }
 
-    public static int CalculatePrice(Item item, DishGrade grade)
+    public static int CalculatePrice(Item item, DishGrade grade, int priceAdjustment = 0)
     {
         if (item == null)
         {
@@ -96,6 +96,14 @@ public static class DishGradeUtility
         }
 
         DishGrade normalizedGrade = NormalizeForItem(item, grade);
-        return Mathf.Max(0, Mathf.RoundToInt(item.price * GetPriceMultiplier(normalizedGrade)));
+        int basePrice = Mathf.Max(0, Mathf.RoundToInt(item.price * GetPriceMultiplier(normalizedGrade)));
+        return (int)System.Math.Max(0L, System.Math.Min(int.MaxValue, (long)basePrice + priceAdjustment));
+    }
+
+    public static string FormatPrice(Item item, DishGrade grade, int priceAdjustment = 0)
+    {
+        int basePrice = CalculatePrice(item, grade);
+        string adjustment = priceAdjustment == 0 ? string.Empty : $"({priceAdjustment:+0;-0})";
+        return $"{basePrice}{adjustment}";
     }
 }

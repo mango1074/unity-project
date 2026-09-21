@@ -338,13 +338,14 @@ public class CustomerNPC : MonoBehaviour
         yield return new WaitForSeconds(eatTime);
 
         DishGrade eatenGrade = DishGrade.None;
+        int eatenPriceAdjustment = 0;
         Item eatenItem = targetTableSlot != null
-            ? targetTableSlot.TakeItem(out eatenGrade)
+            ? targetTableSlot.TakeItem(out eatenGrade, out eatenPriceAdjustment)
             : null;
 
         if (moneyManager != null && eatenItem != null)
         {
-            moneyManager.AddMoney(DishGradeUtility.CalculatePrice(eatenItem, eatenGrade));
+            moneyManager.AddMoney(DishGradeUtility.CalculatePrice(eatenItem, eatenGrade, eatenPriceAdjustment));
         }
 
         // 식사 완료 시 서빙된 요리의 품질을 가게 평점에 반영

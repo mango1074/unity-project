@@ -23,6 +23,10 @@ public class Stove : MonoBehaviour, IInteractable
     [SerializeField] private float baseSuccessMaximum = 110f;
     [SerializeField] private float levelRangeBonus = 5f;
 
+    [Header("Minigame Price")]
+    [SerializeField, Min(0)] private int successBonus = 5;
+    [SerializeField, Min(0)] private int failurePenalty = 5;
+
     private WaitForSeconds waitLong;
     private WaitForSeconds waitShort;
     private int waitNum = 1;
@@ -35,6 +39,8 @@ public class Stove : MonoBehaviour, IInteractable
     private Item pendingResult;
     private CookingRecipe pendingRecipe;
     private DishGrade cookedResultGrade;
+    private int ingredientPriceAdjustment;
+    private int cookedPriceAdjustment;
 
     public float CurrentTemperature => currentTemperature;
     public float MaximumTemperature => maximumTemperature;
@@ -197,7 +203,7 @@ public class Stove : MonoBehaviour, IInteractable
             return false;
         }
 
-        if (!playerFoodHolder.TryTakeItem(out ingredientInStove, out ingredientDishGrade))
+        if (!playerFoodHolder.TryTakeItem(out ingredientInStove, out ingredientDishGrade, out ingredientPriceAdjustment))
         {
             stoveHUD?.ShowMessage("재료를 가져오지 못했습니다");
             return false;
@@ -245,7 +251,8 @@ public class Stove : MonoBehaviour, IInteractable
             ingredientDishGrade = slot.dishGrade;
             pendingResult = stoveResult;
             pendingRecipe = requiredRecipe;
-            inventoryManager.RemoveItem(slot.item, slot.dishGrade);
+            ingredientPriceAdjustment = slot.priceAdjustment;
+            inventoryManager.RemoveItem(slot.item, slot.dishGrade, slot.priceAdjustment);
             return true;
         }
 
@@ -261,36 +268,33 @@ public class Stove : MonoBehaviour, IInteractable
 
     private void StopHeating()
     {
+        if (!isHeating || heatEnded)
+            return;
+        StopAllCoroutines();
         isHeating = false;
         heatEnded = true;
         isCookingSuccessful = IsSuccessfulTemperature();
 
-        if (isCookingSuccessful)
-        {
-            cookedResultGrade = CreateResultGrade();
-        }
+        cookedResultGrade = CreateResultGrade();
+        cookedPriceAdjustment = ingredientPriceAdjustment + (isCookingSuccessful ? successBonus : -failurePenalty);
 
         stoveHUD?.HeatStop();
 
-        if (isCookingSuccessful && cookedResultGrade != DishGrade.None)
-        {
-            stoveHUD?.ShowMessage(
-                $"최종상태: {DishGradeUtility.GetName(cookedResultGrade)} " +
-                DishGradeUtility.GetStars(cookedResultGrade));
-        }
+        stoveHUD?.FoodImageChange(pendingResult);
+        stoveHUD?.ShowMessage($"온도 판정 {(isCookingSuccessful ? "성공" : "실패")} · 가격 {DishGradeUtility.FormatPrice(pendingResult, cookedResultGrade, cookedPriceAdjustment)}원");
     }
 
     private void PullProcessedItem()
     {
-        if (ingredientInStove == null)
+        if (ingredientInStove == null || !heatEnded)
         {
             return;
         }
 
-        Item outputItem = isCookingSuccessful ? pendingResult : ingredientInStove;
-        DishGrade outputGrade = isCookingSuccessful ? cookedResultGrade : ingredientDishGrade;
+        Item outputItem = pendingResult;
+        DishGrade outputGrade = cookedResultGrade;
 
-        if (!TryReturnItem(outputItem, outputGrade))
+        if (!TryReturnItem(outputItem, outputGrade, cookedPriceAdjustment))
         {
             stoveHUD?.ShowMessage("결과 아이템을 받을 수 없습니다");
             return;
@@ -305,12 +309,12 @@ public class Stove : MonoBehaviour, IInteractable
     {
         if (ingredientInStove != null)
         {
-            Item itemToReturn = heatEnded && isCookingSuccessful ? pendingResult : ingredientInStove;
-            DishGrade gradeToReturn = heatEnded && isCookingSuccessful
+            Item itemToReturn = heatEnded ? pendingResult : ingredientInStove;
+            DishGrade gradeToReturn = heatEnded
                 ? cookedResultGrade
                 : ingredientDishGrade;
 
-            if (!TryReturnItem(itemToReturn, gradeToReturn))
+            if (!TryReturnItem(itemToReturn, gradeToReturn, heatEnded ? cookedPriceAdjustment : ingredientPriceAdjustment))
             {
                 stoveHUD?.ShowMessage("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
                 return;
@@ -321,22 +325,21 @@ public class Stove : MonoBehaviour, IInteractable
         CloseUI();
     }
 
-    private bool TryReturnItem(Item item, DishGrade dishGrade)
+    private bool TryReturnItem(Item item, DishGrade dishGrade, int priceAdjustment)
     {
         if (item == null)
         {
             return true;
         }
 
-        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade))
+        if (playerFoodHolder != null && playerFoodHolder.TryHoldItem(item, dishGrade, priceAdjustment))
         {
             return true;
         }
 
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item, dishGrade);
-            return true;
+            return inventoryManager.TryAddItem(item, dishGrade, priceAdjustment);
         }
 
         return false;
@@ -354,6 +357,9 @@ public class Stove : MonoBehaviour, IInteractable
 
     private void ResetStationState()
     {
+        StopAllCoroutines();
+        ingredientPriceAdjustment = 0;
+        cookedPriceAdjustment = 0;
         isHeating = false;
         heatEnded = false;
         isCookingSuccessful = false;

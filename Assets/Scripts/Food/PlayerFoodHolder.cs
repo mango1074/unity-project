@@ -13,12 +13,14 @@ public class PlayerFoodHolder : MonoBehaviour
 
     private Item heldItem;
     private DishGrade heldDishGrade;
+    private int heldPriceAdjustment;
     private FoodData heldFood;
 
     public bool HasItem => heldItem != null || heldFood != null;
     public bool HasFood => HasItem;
     public Item HeldItem => heldItem;
     public DishGrade HeldDishGrade => heldDishGrade;
+    public int HeldPriceAdjustment => heldPriceAdjustment;
 
     private void Awake()
     {
@@ -42,14 +44,14 @@ public class PlayerFoodHolder : MonoBehaviour
         return TryHoldItem(item, DishGrade.None);
     }
 
-    public bool TryHoldItem(Item item, DishGrade dishGrade)
+    public bool TryHoldItem(Item item, DishGrade dishGrade, int priceAdjustment = 0)
     {
         if (item == null || HasItem)
         {
             return false;
         }
 
-        HoldItem(item, dishGrade);
+        HoldItem(item, dishGrade, priceAdjustment);
         return true;
     }
 
@@ -60,8 +62,14 @@ public class PlayerFoodHolder : MonoBehaviour
 
     public bool TryTakeItem(out Item item, out DishGrade dishGrade)
     {
+        return TryTakeItem(out item, out dishGrade, out _);
+    }
+
+    public bool TryTakeItem(out Item item, out DishGrade dishGrade, out int priceAdjustment)
+    {
         item = heldItem;
         dishGrade = heldDishGrade;
+        priceAdjustment = heldPriceAdjustment;
 
         if (item == null)
         {
@@ -70,6 +78,7 @@ public class PlayerFoodHolder : MonoBehaviour
 
         heldItem = null;
         heldDishGrade = DishGrade.None;
+        heldPriceAdjustment = 0;
         UpdateHeldFoodVisual();
         return true;
     }
@@ -90,8 +99,8 @@ public class PlayerFoodHolder : MonoBehaviour
             return false;
         }
 
-        inventoryManager.RemoveItem(item, slot.dishGrade);
-        HoldItem(item, slot.dishGrade);
+        inventoryManager.RemoveItem(item, slot.dishGrade, slot.priceAdjustment);
+        HoldItem(item, slot.dishGrade, slot.priceAdjustment);
         return true;
     }
 
@@ -102,11 +111,11 @@ public class PlayerFoodHolder : MonoBehaviour
             return false;
         }
 
-        Item itemToStore = heldItem;
-        DishGrade gradeToStore = heldDishGrade;
+        if (!inventoryManager.TryAddItem(heldItem, heldDishGrade, heldPriceAdjustment))
+            return false;
         heldItem = null;
         heldDishGrade = DishGrade.None;
-        inventoryManager.AddItem(itemToStore, gradeToStore);
+        heldPriceAdjustment = 0;
         UpdateHeldFoodVisual();
         return true;
     }
@@ -122,10 +131,11 @@ public class PlayerFoodHolder : MonoBehaviour
         return true;
     }
 
-    private void HoldItem(Item item, DishGrade dishGrade = DishGrade.None)
+    private void HoldItem(Item item, DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
     {
         heldItem = item;
         heldDishGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
+        heldPriceAdjustment = priceAdjustment;
         UpdateHeldFoodVisual();
     }
 
@@ -147,6 +157,7 @@ public class PlayerFoodHolder : MonoBehaviour
     {
         heldFood = foodData;
         heldDishGrade = DishGrade.None;
+        heldPriceAdjustment = 0;
         UpdateHeldFoodVisual();
     }
 
