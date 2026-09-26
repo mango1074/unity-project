@@ -106,7 +106,7 @@ public class SliceUI : MonoBehaviour, IInteractable
             return;
         }
 
-        cookingProgress += progressPerPress;
+        cookingProgress += progressPerPress * (1f + GetUpgradeLevel() * 0.2f);
         PlaySliceEffect();
         UpdateProgressUI();
 
@@ -159,7 +159,7 @@ public class SliceUI : MonoBehaviour, IInteractable
             return;
         }
 
-        cookingProgress -= progressDecaySpeed * Time.deltaTime;
+        cookingProgress -= progressDecaySpeed * (1f - GetUpgradeLevel() * 0.1f) * Time.deltaTime;
         cookingProgress = Mathf.Max(0f, cookingProgress);
         UpdateProgressUI();
         SetStatus($"손질중... {Mathf.RoundToInt(cookingProgress * 100f)}%");
@@ -295,6 +295,10 @@ public class SliceUI : MonoBehaviour, IInteractable
         {
             preparedGrade = CreateResultGrade();
             resultPrepared = true;
+            if (pendingRecipe != null && pendingResult.itemType == ItemType.Dish &&
+                preparedGrade != DishGrade.Failed && preparedGrade != DishGrade.None &&
+                Manager.Instance != null && Manager.Instance.player != null)
+                Manager.Instance.player.GetComponent<PlayerProgression>()?.OnCookingSucceeded();
         }
         if (!TryReturnItem(pendingResult, preparedGrade, sourcePriceAdjustment))
         {
@@ -363,6 +367,12 @@ public class SliceUI : MonoBehaviour, IInteractable
         return RecipeBookManager.Instance != null && pendingRecipe != null
             ? RecipeBookManager.Instance.CreateDishGrade(pendingRecipe)
             : DishGrade.Medium;
+    }
+
+    private int GetUpgradeLevel()
+    {
+        return CookingToolUpgradeManager.Instance != null
+            ? CookingToolUpgradeManager.Instance.GetLevel(this) : 0;
     }
 
     private static string GetGradeResultMessage(DishGrade grade)

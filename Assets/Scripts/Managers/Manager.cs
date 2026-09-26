@@ -30,7 +30,6 @@ public class Manager : MonoBehaviour
 
     [Header("# Stove Info")]
     public float temperature = 0f;
-    public int stoveLevel = 1;
 
     [Header("# Game Object")]
     public GameObject player;

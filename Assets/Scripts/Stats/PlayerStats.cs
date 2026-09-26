@@ -8,6 +8,8 @@ public class PlayerStats : MonoBehaviour
 {
     [SerializeField] private PlayerStatData baseData;
     private StatValues baseValues;
+    private StatValues allocatedBonus;
+    public StatValues BaseValues => baseValues;
     public StatValues Current { get; private set; }
     public event Action Changed;
 
@@ -45,6 +47,12 @@ public class PlayerStats : MonoBehaviour
         if (source != null && modifiers.Remove(source)) Recalculate();
     }
 
+    public void SetAllocatedBonus(StatValues bonus)
+    {
+        allocatedBonus = bonus;
+        Recalculate();
+    }
+
     public float GetRemainingSeconds(string source)
     {
         return modifiers.TryGetValue(source, out var modifier)
@@ -62,7 +70,7 @@ public class PlayerStats : MonoBehaviour
 
     private void Recalculate()
     {
-        StatValues total = baseValues;
+        StatValues total = baseValues + allocatedBonus;
         foreach (var modifier in modifiers.Values) total += modifier.bonus;
         Current = total.Clamped();
         Changed?.Invoke();

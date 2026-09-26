@@ -363,6 +363,8 @@ public class Enemy : MonoBehaviour
             return;
 
         isDying = true;
+        if (Manager.Instance != null && Manager.Instance.player != null)
+            Manager.Instance.player.GetComponent<PlayerProgression>()?.OnEnemyDefeated();
         StopCurrentAttack();
         rb.bodyType = RigidbodyType2D.Kinematic;
         SetDeathIdlePose();

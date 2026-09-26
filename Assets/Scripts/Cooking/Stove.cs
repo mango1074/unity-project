@@ -44,8 +44,8 @@ public class Stove : MonoBehaviour, IInteractable
 
     public float CurrentTemperature => currentTemperature;
     public float MaximumTemperature => maximumTemperature;
-    public float SuccessMinimum => baseSuccessMinimum - (GetStoveLevel() - 1) * levelRangeBonus;
-    public float SuccessMaximum => baseSuccessMaximum + (GetStoveLevel() - 1) * levelRangeBonus;
+    public float SuccessMinimum => baseSuccessMinimum - GetUpgradeLevel() * levelRangeBonus;
+    public float SuccessMaximum => baseSuccessMaximum + GetUpgradeLevel() * levelRangeBonus;
 
     private void Awake()
     {
@@ -276,6 +276,10 @@ public class Stove : MonoBehaviour, IInteractable
         isCookingSuccessful = IsSuccessfulTemperature();
 
         cookedResultGrade = CreateResultGrade();
+        if (isCookingSuccessful && pendingRecipe != null && pendingResult != null &&
+            pendingResult.itemType == ItemType.Dish && cookedResultGrade != DishGrade.Failed &&
+            cookedResultGrade != DishGrade.None && Manager.Instance != null && Manager.Instance.player != null)
+            Manager.Instance.player.GetComponent<PlayerProgression>()?.OnCookingSucceeded();
         cookedPriceAdjustment = ingredientPriceAdjustment + (isCookingSuccessful ? successBonus : -failurePenalty);
 
         stoveHUD?.HeatStop();
@@ -385,9 +389,10 @@ public class Stove : MonoBehaviour, IInteractable
             : DishGrade.Medium;
     }
 
-    private int GetStoveLevel()
+    private int GetUpgradeLevel()
     {
-        return Manager.Instance != null ? Mathf.Max(1, Manager.Instance.stoveLevel) : 1;
+        return CookingToolUpgradeManager.Instance != null
+            ? CookingToolUpgradeManager.Instance.GetLevel(this) : 0;
     }
 
     private IEnumerator HeatUpRoutine()

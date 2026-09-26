@@ -197,7 +197,7 @@ public class RecipeBookManager : MonoBehaviour
     {
         float masteryRate = GetMastery(recipe) / 100f;
 
-        return new DishGradeChances
+        DishGradeChances chances = new DishGradeChances
         {
             failed = Mathf.Lerp(30f, 2f, masteryRate),
             low = Mathf.Lerp(45f, 8f, masteryRate),
@@ -205,6 +205,24 @@ public class RecipeBookManager : MonoBehaviour
             high = Mathf.Lerp(5f, 40f, masteryRate),
             best = Mathf.Lerp(0f, 25f, masteryRate)
         };
+
+        PlayerProgression progression = Manager.Instance != null && Manager.Instance.player != null
+            ? Manager.Instance.player.GetComponent<PlayerProgression>() : null;
+        if (progression == null) return chances;
+
+        float remaining = Mathf.Min(progression.CookingPoints * 2f,
+            chances.failed + chances.low + chances.medium);
+        float shifted = remaining;
+        float reduction = Mathf.Min(chances.failed, remaining);
+        chances.failed -= reduction;
+        remaining -= reduction;
+        reduction = Mathf.Min(chances.low, remaining);
+        chances.low -= reduction;
+        remaining -= reduction;
+        chances.medium -= remaining;
+        chances.high += shifted * 0.6f;
+        chances.best += shifted * 0.4f;
+        return chances;
     }
 
     public DishGrade CreateDishGrade(CookingRecipe recipe)
