@@ -131,7 +131,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 293efe19aa0b76c4d9005ea7b87bca79, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy2
-  enemyData: {fileID: 11400000, guid: 86b19bc301039694db56bd173f2a2162, type: 2}
+  enemyData: {fileID: 11400000, guid: cee2209e9b8140b43a0f5c3ded9b3ac7, type: 2}
   target: {fileID: 0}
   player:
     serializedVersion: 2
@@ -139,8 +139,6 @@ MonoBehaviour:
   spumVisual: {fileID: 8470138343465473556}
   spawnActionDelay: 0.5
   deathFadeDuration: 1
-  attackWidth: 3
-  attackLength: 4
   attackReadyTime: 0.8
   attackEndTime: 2
 --- !u!1001 &5825714084267047000

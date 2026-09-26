@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 2080126075987247716}
   - component: {fileID: 1363693634251819244}
+  - component: {fileID: 2329651667512036971}
+  - component: {fileID: 6735904199109709981}
   - component: {fileID: 8108106570731390945}
   - component: {fileID: 6443876654399390084}
   - component: {fileID: 3755416217791660608}
@@ -60,6 +62,47 @@ MonoBehaviour:
   stuckRepathDelay: 0.4
   stuckMovementThreshold: 0.01
   maximumPathFailures: 3
+--- !u!114 &2329651667512036971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3612160479423445665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22d81992ecd7430f832d5df317a429f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerOrderBubble
+  offset: {x: 0, y: 1.4}
+  iconSize: 1
+  backgroundSprite: {fileID: 0}
+  backgroundColor: {r: 1, g: 1, b: 1, a: 0.9}
+  backgroundScale: 1.5
+  sortingOrderOffset: 10
+  popDuration: 0.18
+  rejectFlashDuration: 0.45
+  rejectColor: {r: 1, g: 0.35, b: 0.35, a: 1}
+--- !u!114 &6735904199109709981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3612160479423445665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 342bf60910af4521b723bda0c4de9329, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerPatienceBar
+  offset: {x: 0, y: 0.8}
+  barSize: {x: 0.9, y: 0.12}
+  borderThickness: 0.025
+  backgroundColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.85}
+  fullColor: {r: 0.35, g: 0.82, b: 0.38, a: 1}
+  middleColor: {r: 0.95, g: 0.83, b: 0.3, a: 1}
+  emptyColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
+  sortingOrderOffset: 10
 --- !u!212 &8108106570731390945
 SpriteRenderer:
   serializedVersion: 2

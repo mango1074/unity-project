@@ -30,7 +30,35 @@ public class CustomerNPC : MonoBehaviour
     [Min(1)]
     [SerializeField] private int maximumPathFailures = 3;
 
+    [Header("주문")]
+    [Tooltip("손님이 주문할 요리를 어디에서 고를지 정합니다.")]
+    [SerializeField] private CustomerOrderSource orderSource = CustomerOrderSource.UnlockedRecipes;
+    [Tooltip("레시피에서 주문을 고르지 못했을 때 사용할 요리 목록입니다. 비워 두어도 됩니다.")]
+    [SerializeField] private Item[] fallbackMenu;
+    [Tooltip("비워 두면 실행할 때 말풍선을 자동으로 만듭니다.")]
+    [SerializeField] private CustomerOrderBubble orderBubble;
+    [Tooltip("손님이 무엇을 주문했는지 Console에 남깁니다.")]
+    [SerializeField] private bool logOrders;
+
+    [Header("인내심")]
+    [Tooltip("자리에 앉아 주문한 뒤 기다려 주는 시간(초)입니다. 이 시간이 지나면 그냥 떠납니다.")]
+    [Min(1f)]
+    [SerializeField] private float patienceDuration = 45f;
+    [Tooltip("비워 두면 실행할 때 인내심 막대를 자동으로 만듭니다.")]
+    [SerializeField] private CustomerPatienceBar patienceBar;
+
+    [Header("서빙 보상")]
+    [Tooltip("주문하자마자 받았을 때의 지불 배율입니다. 1보다 크면 팁입니다.")]
+    [Min(0f)]
+    [SerializeField] private float fastServeMultiplier = 1.25f;
+    [Tooltip("인내심이 거의 다 됐을 때의 지불 배율입니다.")]
+    [Min(0f)]
+    [SerializeField] private float lateServeMultiplier = 0.7f;
+
     private CustomerState state;
+    private CustomerOrder order;
+    private float patienceRemaining;
+    private float servedWaitRatio;
     private TableSlot targetTableSlot;
     private Animator animator;
     private Rigidbody2D body;
@@ -49,7 +77,17 @@ public class CustomerNPC : MonoBehaviour
     private bool hasLastMovementPosition;
     private int consecutivePathFailures;
     private static readonly List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
+    private static bool warnedAboutMissingOrderIcon;
     private readonly HashSet<TableSlot> unreachableTableSlots = new HashSet<TableSlot>();
+
+    public CustomerOrder CurrentOrder => order;
+    public bool HasOrder => order != null;
+    public Item RequestedItem => order != null ? order.RequestedItem : null;
+
+    /// 남은 인내심입니다. 1이면 가득, 0이면 곧 떠납니다.
+    public float PatienceRatio => order == null || patienceDuration <= 0f
+        ? 1f
+        : Mathf.Clamp01(patienceRemaining / patienceDuration);
 
     private void Awake()
     {
@@ -58,6 +96,27 @@ public class CustomerNPC : MonoBehaviour
         movementCollider = GetComponent<Collider2D>();
         lastMovementPosition = body.position;
         hasLastMovementPosition = true;
+
+        if (orderBubble == null)
+        {
+            orderBubble = GetComponent<CustomerOrderBubble>();
+        }
+
+        if (orderBubble == null)
+        {
+            orderBubble = gameObject.AddComponent<CustomerOrderBubble>();
+        }
+
+        if (patienceBar == null)
+        {
+            patienceBar = GetComponent<CustomerPatienceBar>();
+        }
+
+        if (patienceBar == null)
+        {
+            patienceBar = gameObject.AddComponent<CustomerPatienceBar>();
+        }
+
         IgnorePhysicalCollisionWithCharacters();
     }
 
@@ -91,6 +150,17 @@ public class CustomerNPC : MonoBehaviour
         queueSpacing = Mathf.Max(0.5f, waitingSpacing);
     }
 
+    /// 스포너가 씬에서 지정한 주문 설정을 손님에게 넘깁니다.
+    public void SetOrderMenu(CustomerOrderSource source, Item[] menu)
+    {
+        orderSource = source;
+
+        if (menu != null && menu.Length > 0)
+        {
+            fallbackMenu = menu;
+        }
+    }
+
     private void Update()
     {
         switch (state)
@@ -105,6 +175,7 @@ public class CustomerNPC : MonoBehaviour
                 MoveToTable();
                 break;
             case CustomerState.WaitingForFood:
+                UpdatePatience();
                 TryEatFood();
                 break;
             case CustomerState.Leaving:
@@ -286,6 +357,16 @@ public class CustomerNPC : MonoBehaviour
         LeaveQueue();
         StopMoving();
 
+        if (orderBubble != null)
+        {
+            orderBubble.Hide();
+        }
+
+        if (patienceBar != null)
+        {
+            patienceBar.Hide();
+        }
+
         if (targetTableSlot != null)
         {
             targetTableSlot.Release(this);
@@ -309,8 +390,90 @@ public class CustomerNPC : MonoBehaviour
         {
             StopMoving();
             FaceTable();
+            PlaceOrder();
             state = CustomerState.WaitingForFood;
         }
+    }
+
+    /// 자리에 앉은 순간 무엇을 먹을지 정하고 머리 위에 띄웁니다.
+    private void PlaceOrder()
+    {
+        if (order != null)
+        {
+            return;
+        }
+
+        order = CustomerOrderMenu.CreateRandomOrder(orderSource, fallbackMenu);
+        patienceRemaining = patienceDuration;
+
+        if (patienceBar != null)
+        {
+            patienceBar.SetRatio(1f);
+        }
+
+        if (orderBubble != null)
+        {
+            orderBubble.Show(order.Icon);
+        }
+
+        // 아이콘이 없으면 말풍선이 통째로 안 보이므로 조용히 넘어가지 않습니다.
+        if (order.Icon == null && !warnedAboutMissingOrderIcon)
+        {
+            warnedAboutMissingOrderIcon = true;
+            Debug.LogWarning(
+                $"[CustomerNPC] '{order.DisplayName}' 주문에 아이콘이 없어 말풍선을 표시하지 못했습니다.", this);
+        }
+
+        if (logOrders)
+        {
+            Debug.Log($"[CustomerNPC] 주문: {order.DisplayName}", this);
+        }
+    }
+
+    /// 주문과 다른 음식을 올렸을 때 말풍선으로 알려 줍니다. TableSlot이 호출합니다.
+    public void PlayOrderRejectFeedback()
+    {
+        if (orderBubble != null)
+        {
+            orderBubble.PlayRejectFeedback();
+        }
+    }
+
+    /// 기다리는 동안 인내심을 깎고, 다 되면 음식 없이 떠납니다.
+    private void UpdatePatience()
+    {
+        if (order == null)
+        {
+            return;
+        }
+
+        patienceRemaining -= Time.deltaTime;
+
+        if (patienceBar != null)
+        {
+            patienceBar.SetRatio(PatienceRatio);
+        }
+
+        if (patienceRemaining <= 0f)
+        {
+            LeaveWithoutFood();
+        }
+    }
+
+    /// 기다리다 지친 손님이 돈을 내지 않고 떠납니다. 가게 평점도 깎입니다.
+    private void LeaveWithoutFood()
+    {
+        if (StoreRatingManager.Instance != null)
+        {
+            StoreRatingManager.Instance.AddCustomerLeftWithoutFood();
+        }
+
+        if (logOrders)
+        {
+            Debug.Log($"[CustomerNPC] '{order.DisplayName}'를 기다리다 그냥 떠났습니다.", this);
+        }
+
+        StartLeaving();
     }
 
     private void TryEatFood()
@@ -325,6 +488,31 @@ public class CustomerNPC : MonoBehaviour
         if (item == null)
         {
             return;
+        }
+
+        // 주문한 요리가 아니면 계속 기다립니다.
+        // 잘못 올라온 음식은 플레이어가 다시 가져갈 수 있습니다.
+        if (order != null && !order.Matches(item))
+        {
+            return;
+        }
+
+        if (order == null && item.itemType != ItemType.Dish)
+        {
+            return;
+        }
+
+        // 지불 배율은 '먹고 난 뒤'가 아니라 '음식을 받은 시점'의 대기 정도로 정합니다.
+        servedWaitRatio = 1f - PatienceRatio;
+
+        if (orderBubble != null)
+        {
+            orderBubble.Hide();
+        }
+
+        if (patienceBar != null)
+        {
+            patienceBar.Hide();
         }
 
         eatingRoutine = StartCoroutine(EatRoutine());
@@ -345,17 +533,16 @@ public class CustomerNPC : MonoBehaviour
 
         if (moneyManager != null && eatenItem != null)
         {
-            moneyManager.AddMoney(DishGradeUtility.CalculatePrice(eatenItem, eatenGrade, eatenPriceAdjustment));
+int basePrice = DishGradeUtility.CalculatePrice(eatenItem, eatenGrade, eatenPriceAdjustment);
+float payMultiplier = Mathf.Lerp(fastServeMultiplier, lateServeMultiplier, servedWaitRatio);
+moneyManager.AddMoney(Mathf.Max(0, Mathf.RoundToInt(basePrice * payMultiplier)));
         }
 
-        // 식사 완료 시 서빙된 요리의 품질을 가게 평점에 반영
+        // 식사 완료 시 실제로 조리된 요리의 등급을 가게 평점에 반영
+        // (같은 Item 에셋이라도 이번에 만든 요리의 등급은 다를 수 있습니다)
         if (StoreRatingManager.Instance != null && eatenItem != null)
         {
-            // 같은 Item 에셋이라도 이번에 만든 요리의 등급은 다를 수 있습니다.
-            DishQuality servedQuality = eatenGrade != DishGrade.None
-                ? (DishQuality)Mathf.Clamp((int)eatenGrade, 1, 5)
-                : eatenItem.quality;
-            StoreRatingManager.Instance.AddDishRating(servedQuality);
+            StoreRatingManager.Instance.AddDishRating(eatenGrade);
         }
 
         StartLeaving();
@@ -654,6 +841,16 @@ public class CustomerNPC : MonoBehaviour
     {
         LeaveQueue();
         StopMoving();
+
+        if (orderBubble != null)
+        {
+            orderBubble.Hide();
+        }
+
+        if (patienceBar != null)
+        {
+            patienceBar.Hide();
+        }
 
         if (StoreExpansionManager.Instance != null)
         {

@@ -19,6 +19,12 @@ public class CustomerSpawner : MonoBehaviour
     [Min(0.5f)]
     [SerializeField] private float queueSpacing = 1.25f;
 
+    [Header("주문")]
+    [Tooltip("손님이 주문할 요리를 어디에서 고를지 정합니다.")]
+    [SerializeField] private CustomerOrderSource orderSource = CustomerOrderSource.UnlockedRecipes;
+    [Tooltip("레시피에서 주문을 고르지 못했을 때 사용할 요리 목록입니다. 비워 두어도 됩니다.")]
+    [SerializeField] private Item[] fallbackMenu;
+
     [Header("Queue Capacity")]
     [Tooltip("테이블이 모두 사용 중일 때 줄에서 기다릴 수 있는 최대 손님 수입니다.")]
     [Min(0)]
@@ -125,6 +131,7 @@ public class CustomerSpawner : MonoBehaviour
             customerParent
         );
 
+        customer.SetOrderMenu(orderSource, fallbackMenu);
         customer.Initialize(moneyManager, queuePoint, exitPoint, queueDirection, queueSpacing);
     }
 

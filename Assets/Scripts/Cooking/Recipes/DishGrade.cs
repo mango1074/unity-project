@@ -107,3 +107,18 @@ public static class DishGradeUtility
         return $"{basePrice}{adjustment}";
     }
 }
+
+public static class DishGradeExtensions
+{
+    // 등급을 별점 문자열로 변환 (예: High -> ★★★★☆)
+    public static string ToStarString(this DishGrade grade)
+    {
+        return DishGradeUtility.GetStars(grade);
+    }
+
+    // 등급 이름과 별점을 함께 반환 (예: High -> 상급 ★★★★☆)
+    public static string ToDisplayString(this DishGrade grade)
+    {
+        return $"{DishGradeUtility.GetName(grade)} {DishGradeUtility.GetStars(grade)}";
+    }
+}
