@@ -133,9 +133,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy2
   enemyData: {fileID: 11400000, guid: cee2209e9b8140b43a0f5c3ded9b3ac7, type: 2}
   target: {fileID: 0}
-  player:
+  playerInteractLayer:
     serializedVersion: 2
-    m_Bits: 256
+    m_Bits: 4096
   spumVisual: {fileID: 8470138343465473556}
   spawnActionDelay: 0.5
   deathFadeDuration: 1

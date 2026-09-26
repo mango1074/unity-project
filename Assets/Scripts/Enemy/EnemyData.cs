@@ -14,6 +14,12 @@ public class EnemyData : ScriptableObject
     public int maxHealth;
     public float damage;
 
+    [Header("# Contact Damage")]
+    [Tooltip("Player 레이어의 몸체와 겹쳤을 때 피해. 0이면 접촉 피해 없음.")]
+    [Min(0f)] public float contactDamage = 5f;
+    [Tooltip("같은 적에게 다시 접촉 피해를 받기까지의 최소 시간 (초)")]
+    [Min(0.05f)] public float contactDamageInterval = 0.75f;
+
     [Header("# Range")]
     public float detectRange;
     public float AttackRange;

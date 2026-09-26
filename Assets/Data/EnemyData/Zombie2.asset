@@ -19,9 +19,11 @@ MonoBehaviour:
   speed: 3
   maxHealth: 50
   damage: 10
+  contactDamage: 5
+  contactDamageInterval: 0.75
   detectRange: 7
   AttackRange: 1
-  centerOffset: {x: 0, y: -0.5}
+  centerOffset: {x: 0, y: -0.3}
   attackReady: 1
   attackDur: 0.05
   attackEnd: 1

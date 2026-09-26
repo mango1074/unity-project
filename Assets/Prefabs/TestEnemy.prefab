@@ -195,7 +195,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyData: {fileID: 11400000, guid: 86b19bc301039694db56bd173f2a2162, type: 2}
   target: {fileID: 0}
-  player:
+  playerInteractLayer:
     serializedVersion: 2
-    m_Bits: 256
+    m_Bits: 4096
   deathFadeDuration: 1
