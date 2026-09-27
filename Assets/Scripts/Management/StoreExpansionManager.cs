@@ -38,6 +38,10 @@ public class StoreExpansionManager : MonoBehaviour
     public int CurrentTableCapacity => activeLayout != null ? activeLayout.TableCapacity : 0;
     public int PurchasedCookingToolCount => purchasedCookingToolCount;
     public int CookingToolCount => cookingTools != null ? cookingTools.Length : 0;
+    public PurchasableCookingTool GetCookingTool(int index) =>
+        index >= 0 && index < CookingToolCount ? cookingTools[index] : null;
+    public bool IsCookingToolPurchased(int index) =>
+        index >= 0 && index < purchasedCookingToolCount && GetCookingTool(index) != null;
     public StoreStageLayout ActiveLayout => activeLayout;
     public bool IsMaxStage => stagePrefabs == null || currentStage >= stagePrefabs.Length;
 

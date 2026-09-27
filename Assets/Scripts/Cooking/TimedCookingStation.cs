@@ -264,7 +264,9 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
 
     private void AdvanceCookingProgress()
     {
-        cookingProgress += Time.deltaTime / Mathf.Max(0.1f, totalDuration);
+        int upgradeLevel = CookingToolUpgradeManager.Instance != null
+            ? CookingToolUpgradeManager.Instance.GetLevel(this) : 0;
+        cookingProgress += Time.deltaTime / Mathf.Max(0.1f, totalDuration * (1f + upgradeLevel * 0.2f));
         cookingProgress = Mathf.Clamp01(cookingProgress);
         if (cookingStyle == TimedCookingStyle.FlipThenStop && !hasFlipped && cookingProgress > flipEnd)
         {
@@ -319,6 +321,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         isCookingComplete = true;
         isCookingSuccessful = failedActions == 0;
         cookedResultGrade = CreateResultGrade();
+        if (isCookingSuccessful && pendingRecipe != null && pendingResult != null &&
+            pendingResult.itemType == ItemType.Dish && cookedResultGrade != DishGrade.Failed &&
+            cookedResultGrade != DishGrade.None && Manager.Instance != null && Manager.Instance.player != null)
+            Manager.Instance.player.GetComponent<PlayerProgression>()?.OnCookingSucceeded();
         cookedPriceAdjustment = ingredientPriceAdjustment + successfulActions * successBonus - failedActions * failurePenalty;
         UpdateFoodImage(pendingResult, Color.white);
         UpdateProgressUI();

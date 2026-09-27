@@ -19,5 +19,5 @@ MonoBehaviour:
     defence: 50
     criticalChance: 50
     criticalMultiplier: 2
-    moveSpeed: 10
-    attackInterval: 0
+    moveSpeed: 5
+    attackInterval: 0.1

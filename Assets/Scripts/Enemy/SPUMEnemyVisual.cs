@@ -25,6 +25,7 @@ public class SPUMEnemyVisual : MonoBehaviour
         if (spum == null) spum = GetComponentInChildren<SPUM_Prefabs>(true);
         if (spum == null || spum._anim == null)
             throw new System.InvalidOperationException("SPUMEnemyVisual에 SPUM_Prefabs와 Animator를 연결하세요.");
+        ResetUnitRootPosition();
         originalScale = spum.transform.localScale;
         targetScaleX = originalScale.x;
         if (spum.IDLE_List.Count == 0 || spum.MOVE_List.Count == 0 || spum.ATTACK_List.Count == 0 || spum.DAMAGED_List.Count == 0)
@@ -49,6 +50,7 @@ public class SPUMEnemyVisual : MonoBehaviour
         currentState = null;
         SetState(PlayerState.IDLE, idleIndex);
         spum._anim.Update(0f);
+        ResetUnitRootPosition();
     }
 
     public void SetLocomotion(Vector2 direction)
@@ -89,6 +91,7 @@ public class SPUMEnemyVisual : MonoBehaviour
         currentState = null;
         SetState(PlayerState.IDLE, idleIndex);
         spum._anim.Update(0f);
+        ResetUnitRootPosition();
         spum._anim.speed = 0f;
         spum._anim.enabled = false; // 애니메이션이 페이드 색상을 덮어쓰지 않도록 한다.
         frozen = true;
@@ -111,10 +114,18 @@ public class SPUMEnemyVisual : MonoBehaviour
     private void LateUpdate()
     {
         if (!initialized || frozen) return;
+        // Legacy 0_Damaged가 Animator 루트 X를 -0.15625로 기록한다.
+        // 물리/공격 기준점은 유지하고 하위 Root의 몸체 애니메이션만 허용한다.
+        ResetUnitRootPosition();
         // 물리 루트는 건드리지 않고 외형만 짧게 접었다 펼치며 반전한다.
         Vector3 scale = spum.transform.localScale;
         scale.x = turnDuration <= 0f ? targetScaleX : Mathf.MoveTowards(
             scale.x, targetScaleX, 2f * Mathf.Abs(originalScale.x) * Time.deltaTime / turnDuration);
         spum.transform.localScale = scale;
+    }
+
+    private void ResetUnitRootPosition()
+    {
+        spum._anim.transform.localPosition = Vector3.zero;
     }
 }

@@ -11,7 +11,9 @@ public class Enemy : MonoBehaviour
     [Header("Enemy Settings")]
     [SerializeField] private EnemyData enemyData;
     [SerializeField] private Rigidbody2D target;
-    [SerializeField] private LayerMask player;
+    [UnityEngine.Serialization.FormerlySerializedAs("player")]
+    [Tooltip("피격 판정용 InteractionArea의 PlayerInteract 레이어")]
+    [SerializeField] private LayerMask playerInteractLayer;
     [SerializeField] private SPUMEnemyVisual spumVisual;
     private bool initialized;
 
@@ -19,6 +21,9 @@ public class Enemy : MonoBehaviour
     [SerializeField, Min(0f)] private float spawnActionDelay = 0.5f;
     private float spawnReadyAt;
     private bool waitingAfterSpawn;
+    private float nextContactDamageAt;
+    private int playerBodyLayer;
+    private Collider2D[] playerBodyColliders;
 
     [Header("Death Effect")]
     [SerializeField, Min(0f)] private float deathFadeDuration = 1f;
@@ -61,7 +66,7 @@ public class Enemy : MonoBehaviour
     protected Vector2 CenterPosition => rb.position + enemyData.centerOffset;
     protected Rigidbody2D Target => target;
     protected Animator Animator => anim;
-    protected LayerMask PlayerLayer => player;
+    protected LayerMask PlayerInteractLayer => playerInteractLayer;
     protected float AttackDamage => damage;
     protected float AttackRange => attackDetectRange;
     protected float Health => health;
@@ -77,7 +82,7 @@ public class Enemy : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
         if (spumVisual == null) spumVisual = GetComponentInChildren<SPUMEnemyVisual>(true);
-        else
+        if (spumVisual != null)
         {
             spumVisual.Initialize();
             anim = spumVisual.AnimationController;
@@ -99,6 +104,7 @@ public class Enemy : MonoBehaviour
         rb.gravityScale = 0f;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.freezeRotation = true;
+        playerBodyLayer = LayerMask.NameToLayer("Player");
     }
 
     /// <summary>풀에서 꺼낸 적의 공통 상태를 초기화한다.</summary>
@@ -128,6 +134,7 @@ public class Enemy : MonoBehaviour
 
         // 풀에서 다시 등장할 때마다 대기 시간을 새로 시작한다.
         spawnReadyAt = Time.time + Mathf.Max(0f, spawnActionDelay);
+        nextContactDamageAt = spawnReadyAt;
         waitingAfterSpawn = spawnActionDelay > 0f;
         rb.bodyType = waitingAfterSpawn ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
         isAttacking = false;
@@ -137,6 +144,7 @@ public class Enemy : MonoBehaviour
         initialized = true;
         if (target == null && Manager.Instance != null && Manager.Instance.player != null)
             target = Manager.Instance.player.GetComponent<Rigidbody2D>();
+        playerBodyColliders = target != null ? target.GetComponentsInChildren<Collider2D>(true) : null;
         UpdateAnimation();
 
         OnInitialized();
@@ -167,6 +175,8 @@ public class Enemy : MonoBehaviour
 
         if (target == null) return;
 
+        TryDealContactDamage();
+
         if (isAttacking)
         {
             rb.linearVelocity = Vector2.zero;
@@ -192,6 +202,35 @@ public class Enemy : MonoBehaviour
 
     /// 상태 이상이나 보스 패턴 전환 등으로 공격 시작을 막을 때 오버라이드하기
     protected virtual bool CanAttack() => true;
+
+    private void TryDealContactDamage()
+    {
+        if (!initialized || isDying || !isActiveAndEnabled || Time.time < spawnReadyAt
+            || enemyData.contactDamage <= 0f || Time.time < nextContactDamageAt
+            || playerBodyColliders == null || Manager.Instance == null
+            || (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return;
+
+        // Player-Enemy 물리 충돌은 꺼져 있으므로 OnCollision/OnTrigger 대신
+        // 콜라이더 모양의 실제 겹침을 검사한다. InteractionArea/공격 트리거는 제외한다.
+        foreach (Collider2D body in colliders)
+        {
+            if (body == null || !body.enabled || body.isTrigger || !body.gameObject.activeInHierarchy
+                || body.attachedRigidbody != rb) continue;
+            foreach (Collider2D playerBody in playerBodyColliders)
+            {
+                if (playerBody == null || !playerBody.enabled || playerBody.isTrigger
+                    || !playerBody.gameObject.activeInHierarchy || playerBody.gameObject.layer != playerBodyLayer
+                    || playerBody.attachedRigidbody != target) continue;
+                ColliderDistance2D separation = body.Distance(playerBody);
+                if (!separation.isValid || separation.distance > 0f) continue;
+
+                // 여러 콜라이더에 닿아도 한 번만 적용. 떨어졌다 재접촉해도 간격을 지킨다.
+                nextContactDamageAt = Time.time + Mathf.Max(0.05f, enemyData.contactDamageInterval);
+                DealDamageToPlayer(enemyData.contactDamage);
+                return;
+            }
+        }
+    }
 
     private void MoveTowardsTarget()
     {
@@ -279,7 +318,7 @@ public class Enemy : MonoBehaviour
     /// <summary>지정한 박스 안의 플레이어에게 이 적의 기본 공격력을 적용한다.</summary>
     protected bool DamagePlayerInBox(Vector2 center, Vector2 size)
     {
-        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, player);
+        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, playerInteractLayer);
         if (hit == null)
             return false;
 
@@ -363,6 +402,8 @@ public class Enemy : MonoBehaviour
             return;
 
         isDying = true;
+        if (Manager.Instance != null && Manager.Instance.player != null)
+            Manager.Instance.player.GetComponent<PlayerProgression>()?.OnEnemyDefeated();
         StopCurrentAttack();
         rb.bodyType = RigidbodyType2D.Kinematic;
         SetDeathIdlePose();

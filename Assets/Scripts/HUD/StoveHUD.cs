@@ -130,17 +130,6 @@ public class StoveHUD : MonoBehaviour
         }
     }
 
-    public void StoveLevelUp()
-    {
-        if (Manager.Instance == null)
-        {
-            return;
-        }
-
-        Manager.Instance.stoveLevel += 1;
-        UpdateSuccessArea();
-    }
-
     public void FoodImageChange(Item item)
     {
         if (foodImage != null)
