@@ -24,12 +24,7 @@ public class PlayerStatsWindow : MonoBehaviour
     private EquipmentManager equipment;
     private PlayerFoodConsumer consumer;
     private PlayerProgression progression;
-    private GameObject allocationPage;
-    private Button allocationTab;
-    private Text allocationTabText;
-    private Text allocationSummary;
-    private readonly Text[] allocationRows = new Text[5];
-    private readonly Button[] allocationButtons = new Button[5];
+    private StatProgressionView progressionView;
     private Manager lockOwner;
     private float nextRefresh;
     private float healthBarWidth;
@@ -46,7 +41,9 @@ public class PlayerStatsWindow : MonoBehaviour
             consumer = stats.GetComponent<PlayerFoodConsumer>();
             progression = stats.GetComponent<PlayerProgression>();
         }
-        BuildAllocationPage();
+        if (window != null && progression != null)
+            progressionView = new StatProgressionView(window,
+                healthText != null ? healthText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), progression);
         if (panel != null) panel.SetActive(false);
         closeButton?.onClick.AddListener(Close);
     }
@@ -109,7 +106,7 @@ public class PlayerStatsWindow : MonoBehaviour
         stats.GetComponentInChildren<PlayerAttack>()?.CancelAttack();
         stats.GetComponentInChildren<KnifeShoot>()?.CancelAim();
         panel.SetActive(true);
-        if (allocationPage != null) allocationPage.SetActive(false);
+        progressionView?.Hide();
         FitWindow();
         Refresh();
         if (foodScroll != null) foodScroll.verticalNormalizedPosition = 1;
@@ -156,105 +153,9 @@ public class PlayerStatsWindow : MonoBehaviour
             }
         }
         RefreshFoodEffects();
-        RefreshAllocationPage();
+        progressionView?.Refresh();
     }
 
-    private void BuildAllocationPage()
-    {
-        if (window == null || progression == null) return;
-
-        allocationTab = CreateButton(window, "AllocationTab", "스탯 투자", 738, -94, 134, 34, ToggleAllocationPage);
-        allocationTabText = allocationTab.GetComponentInChildren<Text>();
-
-        allocationPage = new GameObject("StatAllocationPage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        allocationPage.transform.SetParent(window, false);
-        Place((RectTransform)allocationPage.transform, 20, -170, 860, 448);
-        allocationPage.GetComponent<Image>().color = new Color(0.96f, 0.89f, 0.75f, 1f);
-
-        allocationSummary = CreateText(allocationPage.transform, "AvailablePoints", 26, -20, 808, 42, 24, TextAnchor.MiddleLeft);
-        CreateText(allocationPage.transform, "MilestoneNote", 26, -57, 808, 29, 16, TextAnchor.MiddleLeft).text =
-            "각 능력치에 5점 투자하면 나중에 해당 스킬을 선택할 수 있어요.";
-
-        string[] labels = { "근접 공격력  (+1)", "방어력  (+2%p)", "최대 체력  (+5)",
-            "투척 공격력  (+1)", "요리  (높은 등급 확률 +2%p)" };
-        for (int i = 0; i < labels.Length; i++)
-        {
-            int rowY = -99 - i * 63;
-            GameObject row = new GameObject("AllocationRow" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            row.transform.SetParent(allocationPage.transform, false);
-            Place((RectTransform)row.transform, 24, rowY, 812, 56);
-            row.GetComponent<Image>().color = i % 2 == 0
-                ? new Color(0.87f, 0.77f, 0.60f, 1f) : new Color(0.91f, 0.82f, 0.67f, 1f);
-            allocationRows[i] = CreateText(row.transform, "StatLabel", 14, -5, 640, 46, 19, TextAnchor.MiddleLeft);
-            allocationRows[i].text = labels[i];
-            InvestableStat stat = (InvestableStat)i;
-            allocationButtons[i] = CreateButton(row.transform, "InvestButton", "+ 투자", 674, -10, 122, 36,
-                () => { progression.TryInvest(stat); Refresh(); });
-        }
-        allocationPage.SetActive(false);
-    }
-
-    private void ToggleAllocationPage()
-    {
-        if (allocationPage == null) return;
-        allocationPage.SetActive(!allocationPage.activeSelf);
-        RefreshAllocationPage();
-    }
-
-    private void RefreshAllocationPage()
-    {
-        if (progression == null || allocationTabText == null) return;
-        allocationTabText.text = allocationPage != null && allocationPage.activeSelf ? "능력치 보기" : "스탯 투자";
-        allocationSummary.text = $"사용 가능한 포인트  {progression.AvailablePoints}   ·   처치 실패 보정  {progression.ConsecutiveFailures}/8";
-        string[] labels = { "근접 공격력  (+1)", "방어력  (+2%p)", "최대 체력  (+5)",
-            "투척 공격력  (+1)", "요리  (높은 등급 확률 +2%p)" };
-        for (int i = 0; i < allocationRows.Length; i++)
-        {
-            InvestableStat stat = (InvestableStat)i;
-            int invested = progression.GetInvested(stat);
-            int towardSkill = invested % PlayerProgression.SkillMilestone;
-            string milestone = invested > 0 && towardSkill == 0 ? "5점 달성 (스킬 추후)" : $"스킬 {towardSkill}/5";
-            allocationRows[i].text = $"{labels[i]}   ·   투자 {invested}   ·   {milestone}";
-            allocationButtons[i].interactable = progression.CanInvest(stat);
-        }
-    }
-
-    private static void Place(RectTransform rect, float x, float y, float width, float height)
-    {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
-        rect.anchoredPosition = new Vector2(x, y);
-        rect.sizeDelta = new Vector2(width, height);
-    }
-
-    private Text CreateText(Transform parent, string name, float x, float y, float width, float height,
-        int fontSize, TextAnchor alignment)
-    {
-        GameObject child = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-        child.transform.SetParent(parent, false);
-        Place((RectTransform)child.transform, x, y, width, height);
-        Text label = child.GetComponent<Text>();
-        label.font = healthText != null ? healthText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.fontSize = fontSize;
-        label.alignment = alignment;
-        label.color = new Color(0.12f, 0.075f, 0.04f, 1f);
-        label.raycastTarget = false;
-        return label;
-    }
-
-    private Button CreateButton(Transform parent, string name, string caption, float x, float y,
-        float width, float height, UnityEngine.Events.UnityAction onClick)
-    {
-        GameObject child = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        child.transform.SetParent(parent, false);
-        Place((RectTransform)child.transform, x, y, width, height);
-        child.GetComponent<Image>().color = new Color(0.22f, 0.48f, 0.38f, 1f);
-        Button button = child.GetComponent<Button>();
-        button.onClick.AddListener(onClick);
-        Text label = CreateText(child.transform, "Label", 0, 0, width, height, 17, TextAnchor.MiddleCenter);
-        label.text = caption;
-        label.color = Color.white;
-        return button;
-    }
 
     private void RefreshFoodEffects()
     {

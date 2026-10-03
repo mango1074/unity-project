@@ -7,6 +7,7 @@ using UnityEngine;
 public class PlayerHealth : MonoBehaviour
 {
     private PlayerStats stats;
+    private PlayerProgression progression;
     public float Current { get; private set; }
     public float Maximum => stats != null ? stats.Current.maxHealth : 100;
     public bool IsDead => Current <= 0;
@@ -16,6 +17,7 @@ public class PlayerHealth : MonoBehaviour
     private void Awake()
     {
         stats = GetComponent<PlayerStats>();
+        progression = GetComponent<PlayerProgression>();
         Current = Maximum;
     }
 
@@ -37,8 +39,11 @@ public class PlayerHealth : MonoBehaviour
     public float TakeDamage(float rawDamage)
     {
         if (IsDead || rawDamage <= 0) return 0;
-        float damage = Mathf.Min(Current, rawDamage * (1 - stats.Current.defence / 100f));
+        float damage = rawDamage * (1 - stats.Current.defence / 100f);
+        if (progression?.Skills != null) damage = progression.Skills.ModifyDamage(damage);
+        damage = Mathf.Min(Current, damage);
         Current -= damage;
+        if (damage > 0) progression?.Skills?.AfterDamage();
         if (IsDead)
         {
             var rb = GetComponent<Rigidbody2D>();
@@ -60,9 +65,10 @@ public class PlayerHealth : MonoBehaviour
         return damage;
     }
 
-    public float Heal(float amount)
+    public float Heal(float amount, bool applySkillEffects = true)
     {
         if (IsDead || amount <= 0) return 0;
+        if (applySkillEffects && progression?.Skills != null) amount = progression.Skills.ModifyHealing(amount);
         float restored = Mathf.Min(amount, Maximum - Current);
         Current += restored;
         Changed?.Invoke();

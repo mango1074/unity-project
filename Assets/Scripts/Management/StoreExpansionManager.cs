@@ -97,7 +97,8 @@ public class StoreExpansionManager : MonoBehaviour
         }
 
         int nextStage = currentStage + 1;
-        int cost = GetExpansionCost(nextStage);
+        int baseCost = GetExpansionCost(nextStage);
+        int cost = Quote(baseCost, StorePurchaseKind.Expansion);
 
         if (moneyManager == null || !moneyManager.TrySpendMoney(cost))
         {
@@ -105,6 +106,7 @@ public class StoreExpansionManager : MonoBehaviour
             return false;
         }
 
+        PlayerProgression.Current?.Skills?.PurchaseCompleted(baseCost, StorePurchaseKind.Expansion);
         LoadStage(nextStage);
         message = $"가게가 {currentStage}단계로 확장되었습니다.";
         StateChanged?.Invoke();
@@ -127,12 +129,15 @@ public class StoreExpansionManager : MonoBehaviour
             return false;
         }
 
+        int basePrice = price;
+        price = Quote(basePrice, StorePurchaseKind.Table);
         if (moneyManager == null || !moneyManager.TrySpendMoney(price))
         {
             message = $"테이블 구매에 {price:N0}원이 필요합니다.";
             return false;
         }
 
+        PlayerProgression.Current?.Skills?.PurchaseCompleted(basePrice, StorePurchaseKind.Table);
         purchasedTableCount++;
         activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
         message = $"테이블을 구매했습니다. 현재 {purchasedTableCount}개입니다.";
@@ -142,7 +147,7 @@ public class StoreExpansionManager : MonoBehaviour
 
     public int GetNextExpansionCost()
     {
-        return IsMaxStage ? 0 : GetExpansionCost(currentStage + 1);
+        return IsMaxStage ? 0 : Quote(GetExpansionCost(currentStage + 1), StorePurchaseKind.Expansion);
     }
 
     public bool TryPurchaseNextCookingTool(out string message)
@@ -159,12 +164,14 @@ public class StoreExpansionManager : MonoBehaviour
             return false;
         }
 
-        if (moneyManager == null || !moneyManager.TrySpendMoney(tool.Price))
+        int cost = Quote(tool.Price, StorePurchaseKind.CookingTool);
+        if (moneyManager == null || !moneyManager.TrySpendMoney(cost))
         {
-            message = $"{tool.DisplayName} 구매에 {tool.Price:N0}원이 필요합니다.";
+            message = $"{tool.DisplayName} 구매에 {cost:N0}원이 필요합니다.";
             return false;
         }
 
+        PlayerProgression.Current?.Skills?.PurchaseCompleted(tool.Price, StorePurchaseKind.CookingTool);
         purchasedCookingToolCount++;
         ApplyPurchasedCookingTools();
         message = $"{tool.DisplayName} 구매 완료!";
@@ -190,7 +197,7 @@ public class StoreExpansionManager : MonoBehaviour
         }
 
         displayName = tool.DisplayName;
-        price = tool.Price;
+        price = Quote(tool.Price, StorePurchaseKind.CookingTool);
         requiredStage = tool.RequiredStage;
         stageUnlocked = currentStage >= requiredStage;
         return true;
@@ -199,8 +206,13 @@ public class StoreExpansionManager : MonoBehaviour
     public bool TryGetNextTablePrice(out int price)
     {
         price = 0;
-        return activeLayout != null && activeLayout.TryGetNextTablePrice(purchasedTableCount, out price);
+        if (activeLayout == null || !activeLayout.TryGetNextTablePrice(purchasedTableCount, out price)) return false;
+        price = Quote(price, StorePurchaseKind.Table);
+        return true;
     }
+
+    private static int Quote(int price, StorePurchaseKind kind) =>
+        PlayerProgression.Current?.Skills?.GetCost(price, kind) ?? price;
 
     public TableSlot[] GetAvailableTableSlots()
     {

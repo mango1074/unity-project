@@ -210,7 +210,7 @@ public class RecipeBookManager : MonoBehaviour
             ? Manager.Instance.player.GetComponent<PlayerProgression>() : null;
         if (progression == null) return chances;
 
-        float remaining = Mathf.Min(progression.CookingPoints * 2f,
+        float remaining = Mathf.Min(progression.CookingQualityBonus,
             chances.failed + chances.low + chances.medium);
         float shifted = remaining;
         float reduction = Mathf.Min(chances.failed, remaining);
@@ -233,6 +233,9 @@ public class RecipeBookManager : MonoBehaviour
         }
 
         DishGrade grade = RollDishGrade(GetGradeChances(recipe));
+        var progression = PlayerProgression.Current;
+        if (progression?.Skills != null)
+            grade = progression.Skills.PrepareDish(recipe, grade, GetMastery(recipe), GetCookCount(recipe));
         RecordSuccessfulCooking(recipe);
         return grade;
     }
@@ -250,7 +253,8 @@ public class RecipeBookManager : MonoBehaviour
             masteryByRecipeId.Add(recipe.RecipeId, data);
         }
 
-        data.mastery = Mathf.Clamp(data.mastery + masteryGainPerDish, 0f, 100f);
+        float multiplier = PlayerProgression.Current?.Skills?.GetMasteryMultiplier(recipe) ?? 1f;
+        data.mastery = Mathf.Clamp(data.mastery + masteryGainPerDish * multiplier, 0f, 100f);
         data.cookCount++;
 
         if (saveAutomatically)

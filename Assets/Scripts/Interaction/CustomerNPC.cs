@@ -533,9 +533,12 @@ public class CustomerNPC : MonoBehaviour
 
         if (moneyManager != null && eatenItem != null)
         {
-int basePrice = DishGradeUtility.CalculatePrice(eatenItem, eatenGrade, eatenPriceAdjustment);
-float payMultiplier = Mathf.Lerp(fastServeMultiplier, lateServeMultiplier, servedWaitRatio);
-moneyManager.AddMoney(Mathf.Max(0, Mathf.RoundToInt(basePrice * payMultiplier)));
+            int basePrice = DishGradeUtility.CalculatePrice(eatenItem, eatenGrade, eatenPriceAdjustment);
+            float payMultiplier = Mathf.Lerp(fastServeMultiplier, lateServeMultiplier, servedWaitRatio);
+            int revenue = Mathf.Max(0, Mathf.RoundToInt(basePrice * payMultiplier));
+            if (PlayerProgression.Current?.Skills != null)
+                revenue = PlayerProgression.Current.Skills.RecordSale(revenue, eatenGrade, servedWaitRatio);
+            moneyManager.AddMoney(revenue);
         }
 
         // 식사 완료 시 실제로 조리된 요리의 등급을 가게 평점에 반영

@@ -41,7 +41,9 @@ public class CookingToolUpgradeManager : MonoBehaviour
             GetLevel(index) >= MaxLevel) return false;
 
         PurchasableCookingTool tool = expansionManager.GetCookingTool(index);
-        cost = Mathf.Max(1, tool.Price) * (GetLevel(index) + 1);
+        int nextLevel = GetLevel(index) + 1;
+        int baseCost = Mathf.Max(1, tool.Price) * nextLevel;
+        cost = PlayerProgression.Current?.Skills?.GetCost(baseCost, StorePurchaseKind.Upgrade, nextLevel) ?? baseCost;
         return true;
     }
 
@@ -73,6 +75,8 @@ public class CookingToolUpgradeManager : MonoBehaviour
             return false;
         }
 
+        PlayerProgression.Current?.Skills?.PurchaseCompleted(
+            Mathf.Max(1, tool.Price) * (levels[index] + 1), StorePurchaseKind.Upgrade, levels[index] + 1);
         levels[index]++;
         message = $"{tool.DisplayName} {levels[index]}단계 강화 완료!";
         Changed?.Invoke();
