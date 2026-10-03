@@ -31,14 +31,8 @@ public class Enemy3 : Enemy
         float readyTime = Mathf.Max(0f, attackReadyTime);
         float launchDelay = Mathf.Max(0f, bladeLaunchDelay);
         LastMoveDirection = direction;
-        ShowAttackArea(origin + direction * length * 0.5f,
-            BoxSize(direction, length, width), readyTime + launchDelay);
-        yield return new WaitForSeconds(readyTime);
-
-        PlayAttackAnimation(direction);
-        // 모션을 먼저 보여 준다. 이 대기 중에는 검기와 피해 판정이 없다.
-        if (launchDelay > 0f)
-            yield return new WaitForSeconds(launchDelay);
+        yield return PrepareAttack(origin + direction * length * 0.5f,
+            BoxSize(direction, length, width), direction, readyTime, launchDelay);
         float depth = Mathf.Min(length, Mathf.Max(0.01f, bladeDepth));
         CreateBlade(direction, width, depth);
         float elapsed = 0f;

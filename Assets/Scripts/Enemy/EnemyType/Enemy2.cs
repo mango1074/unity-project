@@ -32,10 +32,8 @@ public class Enemy2 : Enemy
         UpdateAnimation();
 
         // 보정된 중심을 예고 시작 시 고정한다. 각 방향으로 1.5만큼 공격한다.
-        ShowAttackArea(attackCenter, attackSize, attackReadyTime);
-
-        yield return new WaitForSeconds(attackReadyTime);
-        PlayAttackAnimation(attackDirection);
+        yield return PrepareAttack(attackCenter, attackSize, attackDirection,
+            attackReadyTime, AttackImpactDelay);
         DamagePlayerInBox(attackCenter, attackSize);
         yield return new WaitForSeconds(attackEndTime);
     }

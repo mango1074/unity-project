@@ -28,6 +28,19 @@ public class EnemyData : ScriptableObject
     
     [Header("# Time")]
     public float attackReady;
-    public float attackDur;
+    [Tooltip("Enemy1/Enemy2: 공격 모션 시작부터 실제 타격까지의 준비 시간(초). Enemy3은 Blade Launch Delay 사용.")]
+    [Min(0f)] public float attackDur = 0.2f;
     public float attackEnd;
+
+    [Header("# Death Drops")]
+    [Tooltip("항목마다 독립적으로 확률을 판정해 아이템 1개를 드롭합니다. 비어 있으면 드롭하지 않습니다.")]
+    public EnemyItemDrop[] deathDrops = new EnemyItemDrop[0];
+}
+
+[System.Serializable]
+public class EnemyItemDrop
+{
+    public Item item;
+    [Tooltip("드롭 확률 (%). 0 = 드롭 안 함, 100 = 항상 드롭")]
+    [Range(0f, 100f)] public float chancePercent = 30f;
 }

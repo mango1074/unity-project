@@ -206,6 +206,14 @@ public class InventoryManager : MonoBehaviour
     {
         GameObject player = Manager.Instance != null ? Manager.Instance.player : null;
         Vector3 basePosition = player != null ? player.transform.position : transform.position;
+        SpawnDroppedItemAt(item, basePosition, dishGrade, priceAdjustment);
+    }
+
+    /// <summary>소지품을 차감하지 않고 지정한 위치 주변에 획득 가능한 아이템을 생성한다.</summary>
+    public ItemPickup SpawnDroppedItemAt(Item item, Vector3 basePosition,
+        DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
+    {
+        if (item == null) return null;
         Vector2 scatter = Random.insideUnitCircle * dropScatterRadius;
         Vector3 dropPosition = basePosition + new Vector3(scatter.x, scatter.y, 0f);
 
@@ -222,6 +230,7 @@ public class InventoryManager : MonoBehaviour
 
         ItemPickup pickup = dropObject.AddComponent<ItemPickup>();
         pickup.Initialize(this, item, dishGrade, priceAdjustment);
+        return pickup;
     }
 
     private void Start()

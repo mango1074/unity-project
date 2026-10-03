@@ -44,8 +44,6 @@ public class Enemy : MonoBehaviour
     private float attackReady;
     private float attackDur;
     private float attackEnd;
-    private WaitForSeconds attackReadyWait;
-    private WaitForSeconds attackDurWait;
     private WaitForSeconds attackEndWait;
     private Coroutine attackCoroutine;
     private EnemyAttackArea enemyAttackArea;
@@ -69,6 +67,7 @@ public class Enemy : MonoBehaviour
     protected LayerMask PlayerInteractLayer => playerInteractLayer;
     protected float AttackDamage => damage;
     protected float AttackRange => attackDetectRange;
+    protected float AttackImpactDelay => Mathf.Max(0f, attackDur);
     protected float Health => health;
     protected float MaxHealth => maxHealth;
     protected Vector2 LastMoveDirection
@@ -128,8 +127,6 @@ public class Enemy : MonoBehaviour
         attackReady = enemyData.attackReady;
         attackDur = enemyData.attackDur;
         attackEnd = enemyData.attackEnd;
-        attackReadyWait = new WaitForSeconds(enemyData.attackReady);
-        attackDurWait = new WaitForSeconds(enemyData.attackDur);
         attackEndWait = new WaitForSeconds(enemyData.attackEnd);
 
         // 풀에서 다시 등장할 때마다 대기 시간을 새로 시작한다.
@@ -293,13 +290,25 @@ public class Enemy : MonoBehaviour
         UpdateAnimation();
         // 경고 시작 시 중심을 고정하여 경고와 실제 피해 영역이 일치하게 한다.
         Vector2 attackCenter = origin + (Vector2)attackOffset;
-        ShowAttackArea(attackCenter, attackSize, attackReady);
-
-        yield return attackReadyWait;
-        PlayAttackAnimation(lastMoveDirection);
-        yield return attackDur;
+        yield return PrepareAttack(attackCenter, attackSize, lastMoveDirection,
+            attackReady, AttackImpactDelay);
         DamagePlayerInBox(attackCenter, attackSize);
         yield return attackEndWait;
+    }
+
+    /// 경고 → 모션의 준비 동작 → 타격을 모든 공격에서 같은 순서로 처리한다.
+    /// 실제 피해/발사는 이 코루틴이 끝난 뒤에 실행한다. 사망 시 부모 코루틴과 함께 취소된다.
+    protected IEnumerator PrepareAttack(Vector2 center, Vector2 size, Vector2 direction,
+        float readyTime, float impactDelay)
+    {
+        readyTime = Mathf.Max(0f, readyTime);
+        impactDelay = Mathf.Max(0f, impactDelay);
+        ShowAttackArea(center, size, Mathf.Max(0.01f, readyTime + impactDelay));
+        if (readyTime > 0f) yield return new WaitForSeconds(readyTime);
+        PlayAttackAnimation(direction);
+        // float를 yield하면 초 단위 대기가 되지 않는다. 반드시 대기 객체를 사용한다.
+        if (impactDelay > 0f) yield return new WaitForSeconds(impactDelay);
+        else yield return null; // Animator가 모션을 평가할 기회는 보장한다.
     }
 
     /// 경고 대기가 끝난 시점에 호출한다. 자식의 공격 패턴에서도 사용할 수 있다.
@@ -418,8 +427,30 @@ public class Enemy : MonoBehaviour
             knife.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic;
         }
 
+        DropItemsOnDeath();
         OnDeath();
         deathCoroutine = StartCoroutine(DeathFadeRoutine());
+    }
+
+    private void DropItemsOnDeath()
+    {
+        if (enemyData == null || enemyData.deathDrops == null || enemyData.deathDrops.Length == 0)
+            return;
+
+        // 기존 인벤토리 드롭과 동일한 아이콘/상호작용을 사용하되 소지품은 차감하지 않는다.
+        InventoryManager inventory = FindAnyObjectByType<InventoryManager>();
+        if (inventory == null)
+        {
+            Debug.LogWarning("아이템 드롭에 필요한 InventoryManager가 씬에 없습니다.", this);
+            return;
+        }
+
+        foreach (EnemyItemDrop drop in enemyData.deathDrops)
+        {
+            if (drop == null || drop.item == null || drop.chancePercent <= 0f) continue;
+            if (drop.chancePercent >= 100f || Random.value < drop.chancePercent / 100f)
+                inventory.SpawnDroppedItemAt(drop.item, transform.position);
+        }
     }
 
     private void SetDeathIdlePose()
