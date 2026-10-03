@@ -430,6 +430,30 @@ public class CustomerNPC : MonoBehaviour
         }
     }
 
+    /// 마감 등으로 더 이상 손님을 받을 수 없을 때,
+    /// 줄에서 기다리던 손님을 모두 돌려보냅니다.
+    /// 아직 자리에 앉지도 주문하지도 않은 손님이므로 가게 평점은 깎지 않습니다.
+    public static void SendQueuedCustomersHome()
+    {
+        // StartLeaving()이 waitingCustomers를 수정하므로 복사본을 순회합니다.
+        CustomerNPC[] queuedCustomers = waitingCustomers.ToArray();
+        int turnedAwayCount = 0;
+
+        foreach (CustomerNPC customer in queuedCustomers)
+        {
+            if (customer != null)
+            {
+                customer.StartLeaving();
+                turnedAwayCount++;
+            }
+        }
+
+        if (turnedAwayCount > 0 && DailyReportManager.Instance != null)
+        {
+            DailyReportManager.Instance.RecordCustomersTurnedAway(turnedAwayCount);
+        }
+    }
+
     /// 주문과 다른 음식을 올렸을 때 말풍선으로 알려 줍니다. TableSlot이 호출합니다.
     public void PlayOrderRejectFeedback()
     {
@@ -466,6 +490,11 @@ public class CustomerNPC : MonoBehaviour
         if (StoreRatingManager.Instance != null)
         {
             StoreRatingManager.Instance.AddCustomerLeftWithoutFood();
+        }
+
+        if (DailyReportManager.Instance != null)
+        {
+            DailyReportManager.Instance.RecordCustomerLeftWithoutFood();
         }
 
         if (logOrders)
@@ -531,14 +560,20 @@ public class CustomerNPC : MonoBehaviour
             ? targetTableSlot.TakeItem(out eatenGrade, out eatenPriceAdjustment)
             : null;
 
-        if (moneyManager != null && eatenItem != null)
+        int payment = 0;
+
+        if (eatenItem != null)
         {
             int basePrice = DishGradeUtility.CalculatePrice(eatenItem, eatenGrade, eatenPriceAdjustment);
             float payMultiplier = Mathf.Lerp(fastServeMultiplier, lateServeMultiplier, servedWaitRatio);
             int revenue = Mathf.Max(0, Mathf.RoundToInt(basePrice * payMultiplier));
             if (PlayerProgression.Current?.Skills != null)
                 revenue = PlayerProgression.Current.Skills.RecordSale(revenue, eatenGrade, servedWaitRatio);
-            moneyManager.AddMoney(revenue);
+
+            if (moneyManager != null)
+            {
+                moneyManager.AddMoney(revenue);
+            }
         }
 
         // 식사 완료 시 실제로 조리된 요리의 등급을 가게 평점에 반영
@@ -546,6 +581,11 @@ public class CustomerNPC : MonoBehaviour
         if (StoreRatingManager.Instance != null && eatenItem != null)
         {
             StoreRatingManager.Instance.AddDishRating(eatenGrade);
+        }
+
+        if (DailyReportManager.Instance != null && eatenItem != null)
+        {
+            DailyReportManager.Instance.RecordServedDish(payment, eatenGrade);
         }
 
         StartLeaving();

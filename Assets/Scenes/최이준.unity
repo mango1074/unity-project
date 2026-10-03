@@ -950,6 +950,7 @@ RectTransform:
   - {fileID: 662275761}
   - {fileID: 469890560}
   - {fileID: 2113749124}
+  - {fileID: 1728690395}
   m_Father: {fileID: 1098863506}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3945,6 +3946,10 @@ MonoBehaviour:
   fallbackMenu: []
   orderBubble: {fileID: 0}
   logOrders: 0
+  patienceDuration: 45
+  patienceBar: {fileID: 0}
+  fastServeMultiplier: 1.25
+  lateServeMultiplier: 0.7
 --- !u!70 &346387144
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -6090,6 +6095,10 @@ MonoBehaviour:
   fallbackMenu: []
   orderBubble: {fileID: 0}
   logOrders: 0
+  patienceDuration: 45
+  patienceBar: {fileID: 0}
+  fastServeMultiplier: 1.25
+  lateServeMultiplier: 0.7
 --- !u!70 &589929201
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -59093,6 +59102,10 @@ MonoBehaviour:
   fallbackMenu: []
   orderBubble: {fileID: 0}
   logOrders: 0
+  patienceDuration: 45
+  patienceBar: {fileID: 0}
+  fastServeMultiplier: 1.25
+  lateServeMultiplier: 0.7
 --- !u!70 &1103428840
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -59553,6 +59566,10 @@ MonoBehaviour:
   fallbackMenu: []
   orderBubble: {fileID: 0}
   logOrders: 0
+  patienceDuration: 45
+  patienceBar: {fileID: 0}
+  fastServeMultiplier: 1.25
+  lateServeMultiplier: 0.7
 --- !u!70 &1130498678
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -61426,6 +61443,10 @@ MonoBehaviour:
   fallbackMenu: []
   orderBubble: {fileID: 0}
   logOrders: 0
+  patienceDuration: 45
+  patienceBar: {fileID: 0}
+  fastServeMultiplier: 1.25
+  lateServeMultiplier: 0.7
 --- !u!70 &1246474428
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -62205,6 +62226,7 @@ MonoBehaviour:
   inventoryManager: {fileID: 1933769658}
   itemToGive: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
   dishGrade: 0
+  priceAdjustment: 0
   destroyAfterPickup: 0
 --- !u!61 &1303807875
 BoxCollider2D:
@@ -77603,6 +77625,8 @@ MonoBehaviour:
   successEnd: 0.92
   flipStart: 0.32
   flipEnd: 0.52
+  successBonus: 5
+  failurePenalty: 5
   interactDistance: 2
   waitingColor: {r: 0.35, g: 0.7, b: 1, a: 1}
   actionColor: {r: 1, g: 0.8, b: 0.2, a: 1}
@@ -77751,6 +77775,7 @@ MonoBehaviour:
   exitPoint: {fileID: 442924834}
   queueDirection: {x: 1, y: 0}
   queueSpacing: 1.25
+  followStoreHours: 1
   orderSource: 0
   fallbackMenu: []
   maximumWaitingCustomers: 3
@@ -78444,6 +78469,10 @@ MonoBehaviour:
   fallbackMenu: []
   orderBubble: {fileID: 0}
   logOrders: 0
+  patienceDuration: 45
+  patienceBar: {fileID: 0}
+  fastServeMultiplier: 1.25
+  lateServeMultiplier: 0.7
 --- !u!70 &1519002081
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -81229,6 +81258,59 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!1 &1728690394
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1728690395}
+  - component: {fileID: 1728690396}
+  m_Layer: 5
+  m_Name: DailyReport
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1728690395
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1728690394}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 81204745}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1728690396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1728690394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74dbf4f3a1359c9479d952072820df83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DailyReportManager
+  reportUI: {fileID: 0}
+  createReportUIIfMissing: 1
+  waitForRemainingCustomers: 1
+  maximumWaitSeconds: 60
+  pauseTimeWhileShown: 1
 --- !u!1 &1731811364
 GameObject:
   m_ObjectHideFlags: 0
@@ -91355,6 +91437,8 @@ MonoBehaviour:
   baseSuccessMinimum: 90
   baseSuccessMaximum: 110
   levelRangeBonus: 5
+  successBonus: 5
+  failurePenalty: 5
 --- !u!61 &1774156762
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -92628,7 +92712,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22e4f422126fe894e89de4961a67d039, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimeManager
-  realSecondsPerGameMinute: 1
+  realSecondsPerGameMinute: 0.1
   minutesPerHour: 60
   hoursPerDay: 24
   daysPerMonth: 10
@@ -92663,6 +92747,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoreRatingManager
   recentDishSampleSize: 20
   initialRating: 5
+  customerLeftGrade: 1
 --- !u!1 &1911184714
 GameObject:
   m_ObjectHideFlags: 0
@@ -93324,6 +93409,8 @@ MonoBehaviour:
   successEnd: 0.9
   flipStart: 0.3
   flipEnd: 0.5
+  successBonus: 5
+  failurePenalty: 5
   interactDistance: 2
   waitingColor: {r: 0.35, g: 0.7, b: 1, a: 1}
   actionColor: {r: 1, g: 0.8, b: 0.2, a: 1}
@@ -94207,6 +94294,8 @@ MonoBehaviour:
   successEnd: 0.82
   flipStart: 0.3
   flipEnd: 0.5
+  successBonus: 5
+  failurePenalty: 5
   interactDistance: 2
   waitingColor: {r: 0.35, g: 0.7, b: 1, a: 1}
   actionColor: {r: 1, g: 0.8, b: 0.2, a: 1}
@@ -94889,6 +94978,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoreRatingManager
   recentDishSampleSize: 20
   initialRating: 5
+  customerLeftGrade: 1
 --- !u!4 &2139654379
 Transform:
   m_ObjectHideFlags: 0
