@@ -225,6 +225,23 @@ public class StoreExpansionManager : MonoBehaviour
         StateChanged?.Invoke();
     }
 
+    public bool CanRestoreState(int stage, int tables, int tools)
+    {
+        return stagePrefabs != null && stage >= 1 && stage <= stagePrefabs.Length &&
+            stagePrefabs[stage - 1] != null && tables >= 0 && tables <= stagePrefabs[stage - 1].TableCapacity &&
+            tools >= 0 && tools <= CookingToolCount;
+    }
+
+    public void RestoreState(int stage, int tables, int tools)
+    {
+        purchasedTableCount = tables;
+        purchasedCookingToolCount = tools;
+        if (currentStage != stage) LoadStage(stage);
+        activeLayout.ApplyPurchasedTableCount(tables);
+        ApplyPurchasedCookingTools();
+        StateChanged?.Invoke();
+    }
+
     [ContextMenu("Test/Load Store Stage 1")]
     private void LoadStageOneForTest()
     {

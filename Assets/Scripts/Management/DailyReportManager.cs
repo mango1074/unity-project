@@ -75,6 +75,24 @@ public class DailyReportManager : MonoBehaviour
 
     public bool IsDayInProgress => dayInProgress;
 
+    public bool IsClosingOrShowing => closeOutRoutine != null || (reportUI != null && reportUI.IsShowing);
+
+    public DailyReportSaveData CaptureState() => new DailyReportSaveData
+    {
+        dayInProgress = dayInProgress, revenue = revenue, servedCount = servedCount,
+        leftCount = leftWithoutFoodCount, turnedAwayCount = turnedAwayCount,
+        gradeSum = gradeSum, ratingAtDayStart = ratingAtDayStart
+    };
+
+    public void RestoreState(DailyReportSaveData data)
+    {
+        if (closeOutRoutine != null) StopCoroutine(closeOutRoutine);
+        closeOutRoutine = null;
+        dayInProgress = data.dayInProgress; revenue = data.revenue; servedCount = data.servedCount;
+        leftWithoutFoodCount = data.leftCount; turnedAwayCount = data.turnedAwayCount;
+        gradeSum = data.gradeSum; ratingAtDayStart = data.ratingAtDayStart;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)

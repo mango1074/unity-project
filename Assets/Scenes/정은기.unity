@@ -220580,7 +220580,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyData: {fileID: 11400000, guid: 86b19bc301039694db56bd173f2a2162, type: 2}
   target: {fileID: 1273679004}
-  player:
+  playerInteractLayer:
     serializedVersion: 2
     m_Bits: 256
   spumVisual: {fileID: 0}
@@ -220620,6 +220620,54 @@ Transform:
   - {fileID: 1310904751}
   m_Father: {fileID: 495551167}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &964882158
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 964882159}
+  - component: {fileID: 964882160}
+  m_Layer: 0
+  m_Name: GameSaveSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &964882159
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964882158}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1665858626}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &964882160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964882158}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec4bb182a7850524ebc9b31e2e085d1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameSaveManager
+  itemCatalog: {fileID: 11400000, guid: 3d6ab72ac10c8b2449e3123b3ef7e269, type: 2}
+  gameplayScene: "Assets/Scenes/\uC815\uC740\uAE30.unity"
+  saveFileName: game-save.json
+  separateEditorSaves: 1
 --- !u!1 &969674726
 GameObject:
   m_ObjectHideFlags: 0
@@ -229231,7 +229279,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 12}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 20, y: 12}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1177348581
 MonoBehaviour:
@@ -247919,6 +247967,7 @@ MonoBehaviour:
   exitPoint: {fileID: 442924834}
   queueDirection: {x: 1, y: 0}
   queueSpacing: 1.25
+  followStoreHours: 1
   orderSource: 0
   fallbackMenu: []
   maximumWaitingCustomers: 3
@@ -250866,6 +250915,7 @@ Transform:
   - {fileID: 882467602}
   - {fileID: 588780234}
   - {fileID: 441617522}
+  - {fileID: 964882159}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1676027557
@@ -361888,9 +361938,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1177348580}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 10, y: -6}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2011843109

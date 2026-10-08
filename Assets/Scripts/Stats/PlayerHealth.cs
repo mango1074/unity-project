@@ -81,6 +81,12 @@ public class PlayerHealth : MonoBehaviour
         Changed?.Invoke();
     }
 
+    public void RestoreHealth(float value)
+    {
+        Current = Mathf.Clamp(value, 0, Maximum);
+        Changed?.Invoke();
+    }
+
     [ContextMenu("Test/Take 20 Raw Damage")]
     private void TestDamage() { if (Application.isPlaying) TakeDamage(20); }
     [ContextMenu("Test/Heal 20")]

@@ -59,7 +59,7 @@ public class RecipeBookManager : MonoBehaviour
         }
 
         Instance = this;
-        Load();
+        if (GameSaveManager.Instance == null) Load();
         AddDefaultRecipes();
     }
 
@@ -267,6 +267,7 @@ public class RecipeBookManager : MonoBehaviour
 
     public void Save()
     {
+        if (GameSaveManager.Instance != null) return;
         try
         {
             RecipeBookSaveData data = new RecipeBookSaveData
@@ -289,6 +290,7 @@ public class RecipeBookManager : MonoBehaviour
 
     public void Load()
     {
+        if (GameSaveManager.Instance != null) return;
         LoadFromDisk();
 #if UNITY_EDITOR
         // 테스트 중 다시 불러와도 저장 데이터와 이번 Play의 숙련도는 분리합니다.
@@ -353,6 +355,53 @@ public class RecipeBookManager : MonoBehaviour
         {
             Debug.LogWarning($"레시피 불러오기에 실패했습니다: {exception.Message}", this);
         }
+    }
+
+    public string CaptureSaveJson()
+    {
+        var data = new RecipeBookSaveData
+        {
+            unlockedRecipeIds = new List<string>(unlockedRecipeIds),
+            recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values)
+        };
+#if UNITY_EDITOR
+        if (testMasterySessionActive) data.recipeMasteries = savedMasteriesBeforeTest;
+#endif
+        return JsonUtility.ToJson(data);
+    }
+
+    public static bool IsValidSaveJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return false;
+        try
+        {
+            var data = JsonUtility.FromJson<RecipeBookSaveData>(json);
+            if (data?.unlockedRecipeIds == null || data.recipeMasteries == null) return false;
+            foreach (var entry in data.recipeMasteries)
+                if (entry == null || string.IsNullOrWhiteSpace(entry.recipeId) || float.IsNaN(entry.mastery) ||
+                    float.IsInfinity(entry.mastery) || entry.mastery < 0 || entry.mastery > 100 || entry.cookCount < 0) return false;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    public void RestoreSaveJson(string json)
+    {
+        unlockedRecipeIds.Clear();
+        masteryByRecipeId.Clear();
+#if UNITY_EDITOR
+        testUnlockedRecipeIds.Clear();
+        testMasterySessionActive = false;
+        savedMasteriesBeforeTest = null;
+#endif
+        if (!string.IsNullOrEmpty(json))
+        {
+            var data = JsonUtility.FromJson<RecipeBookSaveData>(json);
+            foreach (string id in data.unlockedRecipeIds) unlockedRecipeIds.Add(id);
+            foreach (var entry in data.recipeMasteries) masteryByRecipeId[entry.recipeId] = entry;
+        }
+        AddDefaultRecipes();
+        RecipeBookChanged?.Invoke();
     }
 
     public static bool IsRecipeAvailable(CookingRecipe recipe)

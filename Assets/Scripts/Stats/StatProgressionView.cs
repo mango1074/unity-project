@@ -126,7 +126,7 @@ public sealed class StatProgressionView
                 button.gameObject.SetActive(hasSkills);
                 if (!hasSkills) continue;
                 var skill = definitions[tier * 2 + option];
-                skillLabels[tier, option].text = (choice == option ? "[획득] " : "") + skill.Name + "\n" + skill.Description;
+                skillLabels[tier, option].text = (choice == option ? "[획득] " : "") + skill.Description;
                 button.interactable = progression.CanChooseSkill(selected, tier);
                 button.GetComponent<Image>().color = choice == option ? new Color(0.17f, 0.43f, 0.29f) :
                     choice >= 0 ? new Color(0.37f, 0.35f, 0.31f) : new Color(0.23f, 0.40f, 0.46f);

@@ -71,6 +71,7 @@ public class CustomerSpawner : MonoBehaviour
 
     private void Update()
     {
+        if (GameSaveManager.BlocksGameplayInput) return;
         // 디버그용 수동 토글입니다. 영업 시간 연동을 켜 두면 다음 개장/마감 때 다시 동기화됩니다.
         if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
         {
@@ -156,6 +157,7 @@ public class CustomerSpawner : MonoBehaviour
     {
         while (true)
         {
+            while (GameSaveManager.BlocksGameplayInput) yield return null;
             if (HasRoomForAnotherCustomer())
             {
                 SpawnCustomer();

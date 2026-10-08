@@ -131,12 +131,19 @@ public class TimeManager : MonoBehaviour
     // 세이브/로드용
     public void LoadTime(int minute, int hour, int day, int month, Season season, int year)
     {
-        CurrentMinute = minute;
-        CurrentHour = hour;
-        CurrentDay = day;
-        CurrentMonth = month;
-        CurrentSeason = season;
-        CurrentYear = year;
+        CurrentMinute = Mathf.Clamp(minute, 0, minutesPerHour - 1);
+        CurrentHour = Mathf.Clamp(hour, 0, hoursPerDay - 1);
+        CurrentDay = Mathf.Clamp(day, 1, daysPerMonth);
+        CurrentMonth = Mathf.Clamp(month, 1, monthsPerSeason);
+        CurrentSeason = (Season)Mathf.Clamp((int)season, 0, seasonsPerYear - 1);
+        CurrentYear = Mathf.Max(1, year);
+        timer = 0;
+        OnHourChanged?.Invoke();
+        OnMinuteChanged?.Invoke();
+        OnDayChanged?.Invoke();
+        OnMonthChanged?.Invoke();
+        OnSeasonChanged?.Invoke();
+        OnYearChanged?.Invoke();
     }
 
     public string GetSeasonKorean()

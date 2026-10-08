@@ -254,6 +254,12 @@ private static string GetItemName(Item item)
     return string.IsNullOrWhiteSpace(item.itemName) ? item.name : item.itemName;
 }
 
+    public void RestoreItem(Item item, DishGrade grade, int adjustment)
+    {
+        reservedCustomer = null;
+        PlaceItem(item, grade, adjustment);
+    }
+
 private void PlaceItem(Item item, DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
     {
         currentItem = item;

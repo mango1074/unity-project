@@ -51,6 +51,32 @@ public class PlayerProgression : MonoBehaviour
     }
 
     private void Start() => ApplyBonuses();
+    public ProgressionSaveData CaptureProgression()
+    {
+        var data = new ProgressionSaveData { availablePoints = AvailablePoints, consecutiveFailures = consecutiveFailures };
+        Array.Copy(invested, data.invested, StatCount);
+        for (int s = 0; s < StatCount; s++)
+            for (int tier = 0; tier < 5; tier++) data.choices[s * 5 + tier] = choices[s, tier];
+        return data;
+    }
+
+    public void RestoreProgression(ProgressionSaveData data)
+    {
+        AvailablePoints = data.availablePoints;
+        consecutiveFailures = data.consecutiveFailures;
+        Array.Copy(data.invested, invested, StatCount);
+        Array.Clear(learnedSkills, 0, learnedSkills.Length);
+        for (int s = 0; s < StatCount; s++)
+            for (int tier = 0; tier < 5; tier++)
+            {
+                int option = data.choices[s * 5 + tier];
+                choices[s, tier] = option;
+                if (option >= 0)
+                    learnedSkills[(int)PlayerSkillCatalog.GetDefinitions((InvestableStat)s)[tier * 2 + option].Id] = true;
+            }
+        ApplyBonuses();
+        Changed?.Invoke();
+    }
     private void Update() => Skills.Tick(Time.deltaTime);
 
     public int GetInvested(InvestableStat stat) => IsValid(stat) ? invested[(int)stat] : 0;
