@@ -2357,7 +2357,6 @@ MonoBehaviour:
   criticalChance: 50
   criticalMultiplier: 2
   temperature: 0
-  stoveLevel: 1
   player: {fileID: 1273679002}
   pool: {fileID: 337628175}
   knifeStuck: {fileID: 0}
@@ -3947,6 +3946,7 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   logOrders: 0
   patienceDuration: 45
+  extraPatiencePerStep: 15
   patienceBar: {fileID: 0}
   fastServeMultiplier: 1.25
   lateServeMultiplier: 0.7
@@ -6096,6 +6096,7 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   logOrders: 0
   patienceDuration: 45
+  extraPatiencePerStep: 15
   patienceBar: {fileID: 0}
   fastServeMultiplier: 1.25
   lateServeMultiplier: 0.7
@@ -52519,7 +52520,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyData: {fileID: 0}
   target: {fileID: 1273679004}
-  player:
+  playerInteractLayer:
     serializedVersion: 2
     m_Bits: 256
   spumVisual: {fileID: 0}
@@ -59103,6 +59104,7 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   logOrders: 0
   patienceDuration: 45
+  extraPatiencePerStep: 15
   patienceBar: {fileID: 0}
   fastServeMultiplier: 1.25
   lateServeMultiplier: 0.7
@@ -59567,6 +59569,7 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   logOrders: 0
   patienceDuration: 45
+  extraPatiencePerStep: 15
   patienceBar: {fileID: 0}
   fastServeMultiplier: 1.25
   lateServeMultiplier: 0.7
@@ -61444,6 +61447,7 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   logOrders: 0
   patienceDuration: 45
+  extraPatiencePerStep: 15
   patienceBar: {fileID: 0}
   fastServeMultiplier: 1.25
   lateServeMultiplier: 0.7
@@ -77778,6 +77782,7 @@ MonoBehaviour:
   followStoreHours: 1
   orderSource: 0
   fallbackMenu: []
+  showOrderList: 1
   maximumWaitingCustomers: 3
 --- !u!4 &1457228214
 Transform:
@@ -78470,6 +78475,7 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   logOrders: 0
   patienceDuration: 45
+  extraPatiencePerStep: 15
   patienceBar: {fileID: 0}
   fastServeMultiplier: 1.25
   lateServeMultiplier: 0.7
