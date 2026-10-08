@@ -28,6 +28,8 @@ public class CustomerSpawner : MonoBehaviour
     [SerializeField] private CustomerOrderSource orderSource = CustomerOrderSource.UnlockedRecipes;
     [Tooltip("레시피에서 주문을 고르지 못했을 때 사용할 요리 목록입니다. 비워 두어도 됩니다.")]
     [SerializeField] private Item[] fallbackMenu;
+    [Tooltip("체크하면 화면 왼쪽 위에 기다리는 손님들의 주문 목록을 띄웁니다. 씬에 없으면 자동으로 만듭니다.")]
+    [SerializeField] private bool showOrderList = true;
 
     [Header("Queue Capacity")]
     [Tooltip("테이블이 모두 사용 중일 때 줄에서 기다릴 수 있는 최대 손님 수입니다.")]
@@ -50,6 +52,11 @@ public class CustomerSpawner : MonoBehaviour
 
     private void Start()
     {
+        if (showOrderList)
+        {
+            CustomerOrderListHUD.EnsureExists();
+        }
+
         TrySubscribeToStoreHours();
     }
 

@@ -67,12 +67,18 @@ public class CustomerPatienceBar : MonoBehaviour
     /// 넉넉함(초록) -> 절반(노랑) -> 임박(빨강) 으로 이어서 바뀝니다.
     private Color GetFillColor(float ratio)
     {
+        return EvaluateColor(ratio, fullColor, middleColor, emptyColor);
+    }
+
+    /// 주문 목록 HUD도 같은 색 변화를 쓰도록 공개해 둡니다.
+    public static Color EvaluateColor(float ratio, Color full, Color middle, Color empty)
+    {
         if (ratio > 0.5f)
         {
-            return Color.Lerp(middleColor, fullColor, (ratio - 0.5f) * 2f);
+            return Color.Lerp(middle, full, (ratio - 0.5f) * 2f);
         }
 
-        return Color.Lerp(emptyColor, middleColor, ratio * 2f);
+        return Color.Lerp(empty, middle, ratio * 2f);
     }
 
     private void EnsureBuilt()

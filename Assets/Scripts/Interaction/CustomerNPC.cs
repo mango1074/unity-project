@@ -44,6 +44,10 @@ public class CustomerNPC : MonoBehaviour
     [Tooltip("자리에 앉아 주문한 뒤 기다려 주는 시간(초)입니다. 이 시간이 지나면 그냥 떠납니다.")]
     [Min(1f)]
     [SerializeField] private float patienceDuration = 45f;
+    [Tooltip("레시피 공정이 1단계 늘어날 때마다 더 기다려 주는 시간(초)입니다. "
+        + "공정이 1개인 요리는 기본 시간 그대로이고, 2개면 이만큼, 4개면 세 배만큼 늘어납니다.")]
+    [Min(0f)]
+    [SerializeField] private float extraPatiencePerStep = 15f;
     [Tooltip("비워 두면 실행할 때 인내심 막대를 자동으로 만듭니다.")]
     [SerializeField] private CustomerPatienceBar patienceBar;
 
@@ -58,6 +62,7 @@ public class CustomerNPC : MonoBehaviour
     private CustomerState state;
     private CustomerOrder order;
     private float patienceRemaining;
+    private float orderPatienceDuration;
     private float servedWaitRatio;
     private TableSlot targetTableSlot;
     private Animator animator;
@@ -77,17 +82,25 @@ public class CustomerNPC : MonoBehaviour
     private bool hasLastMovementPosition;
     private int consecutivePathFailures;
     private static readonly List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
+    private static readonly List<CustomerNPC> orderingCustomers = new List<CustomerNPC>();
     private static bool warnedAboutMissingOrderIcon;
     private readonly HashSet<TableSlot> unreachableTableSlots = new HashSet<TableSlot>();
+
+    /// 자리에 앉아 음식을 기다리는 손님들입니다. 먼저 주문한 손님이 앞에 있습니다.
+    /// 화면 왼쪽 위 주문 목록(CustomerOrderListHUD)이 읽어 갑니다.
+    public static IReadOnlyList<CustomerNPC> OrderingCustomers => orderingCustomers;
+
+    /// 주문과 다른 음식을 마지막으로 받은 시각입니다. 아직 없으면 음수입니다.
+    public float LastRejectTime { get; private set; } = -1f;
 
     public CustomerOrder CurrentOrder => order;
     public bool HasOrder => order != null;
     public Item RequestedItem => order != null ? order.RequestedItem : null;
 
     /// 남은 인내심입니다. 1이면 가득, 0이면 곧 떠납니다.
-    public float PatienceRatio => order == null || patienceDuration <= 0f
+    public float PatienceRatio => order == null || orderPatienceDuration <= 0f
         ? 1f
-        : Mathf.Clamp01(patienceRemaining / patienceDuration);
+        : Mathf.Clamp01(patienceRemaining / orderPatienceDuration);
 
     private void Awake()
     {
@@ -355,6 +368,7 @@ public class CustomerNPC : MonoBehaviour
     private void StartLeaving()
     {
         LeaveQueue();
+        orderingCustomers.Remove(this);
         StopMoving();
 
         if (orderBubble != null)
@@ -404,7 +418,9 @@ public class CustomerNPC : MonoBehaviour
         }
 
         order = CustomerOrderMenu.CreateRandomOrder(orderSource, fallbackMenu);
-        patienceRemaining = patienceDuration;
+        orderPatienceDuration = CalculatePatienceDuration(order);
+        patienceRemaining = orderPatienceDuration;
+        orderingCustomers.Add(this);
 
         if (patienceBar != null)
         {
@@ -428,6 +444,17 @@ public class CustomerNPC : MonoBehaviour
         {
             Debug.Log($"[CustomerNPC] 주문: {order.DisplayName}", this);
         }
+    }
+
+    /// 손이 많이 가는 요리일수록 손님이 더 오래 기다려 줍니다.
+    /// 레시피 공정(썰기, 굽기 등) 수로 난이도를 판단합니다.
+    private float CalculatePatienceDuration(CustomerOrder targetOrder)
+    {
+        int stepCount = targetOrder != null && targetOrder.Recipe != null
+            ? targetOrder.Recipe.Steps.Length
+            : 1;
+
+        return patienceDuration + extraPatiencePerStep * Mathf.Max(0, stepCount - 1);
     }
 
     /// 마감 등으로 더 이상 손님을 받을 수 없을 때,
@@ -457,6 +484,8 @@ public class CustomerNPC : MonoBehaviour
     /// 주문과 다른 음식을 올렸을 때 말풍선으로 알려 줍니다. TableSlot이 호출합니다.
     public void PlayOrderRejectFeedback()
     {
+        LastRejectTime = Time.time;
+
         if (orderBubble != null)
         {
             orderBubble.PlayRejectFeedback();
@@ -533,6 +562,7 @@ public class CustomerNPC : MonoBehaviour
 
         // 지불 배율은 '먹고 난 뒤'가 아니라 '음식을 받은 시점'의 대기 정도로 정합니다.
         servedWaitRatio = 1f - PatienceRatio;
+        orderingCustomers.Remove(this);
 
         if (orderBubble != null)
         {
@@ -569,6 +599,7 @@ public class CustomerNPC : MonoBehaviour
             int revenue = Mathf.Max(0, Mathf.RoundToInt(basePrice * payMultiplier));
             if (PlayerProgression.Current?.Skills != null)
                 revenue = PlayerProgression.Current.Skills.RecordSale(revenue, eatenGrade, servedWaitRatio);
+            payment = revenue;
 
             if (moneyManager != null)
             {
@@ -883,6 +914,7 @@ public class CustomerNPC : MonoBehaviour
     private void OnDisable()
     {
         LeaveQueue();
+        orderingCustomers.Remove(this);
         StopMoving();
 
         if (orderBubble != null)

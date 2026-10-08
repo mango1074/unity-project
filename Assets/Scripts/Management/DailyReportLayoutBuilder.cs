@@ -138,19 +138,46 @@ public static class DailyReportLayoutBuilder
         Debug.Log("[DailyReport] EventSystem이 없어 새로 만들었습니다.", eventSystemObject);
     }
 
+    /// 씬에서 쓰고 있는 글씨체 중 한글을 표시할 수 있는 것을 고릅니다.
+    /// 기본 글씨체(LiberationSans)에는 한글이 없어서 그대로 쓰면 글자가 네모로 깨집니다.
     public static TMP_FontAsset FindFont()
     {
         TMP_Text[] texts = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include);
+        TMP_FontAsset firstFont = null;
 
         foreach (TMP_Text text in texts)
         {
-            if (text.font != null)
+            if (text.font == null)
+            {
+                continue;
+            }
+
+            if (SupportsKorean(text.font))
             {
                 return text.font;
             }
+
+            if (firstFont == null)
+            {
+                firstFont = text.font;
+            }
         }
 
-        return TMP_Settings.defaultFontAsset;
+        if (SupportsKorean(TMP_Settings.defaultFontAsset))
+        {
+            return TMP_Settings.defaultFontAsset;
+        }
+
+        Debug.LogWarning(
+            "[UI] 씬에서 한글 글씨체를 찾지 못했습니다. "
+            + "한글 TMP 글씨체(예: Assets/Fonts/NanumGothic SDF)를 쓰는 글자를 씬에 하나 이상 두세요.");
+        return firstFont != null ? firstFont : TMP_Settings.defaultFontAsset;
+    }
+
+    private static bool SupportsKorean(TMP_FontAsset font)
+    {
+        // 동적 글씨체는 아직 아틀라스에 없는 글자도 원본 글꼴에서 바로 추가할 수 있습니다.
+        return font != null && font.HasCharacter('가', true, true);
     }
 
     private static Canvas CreateCanvas()
