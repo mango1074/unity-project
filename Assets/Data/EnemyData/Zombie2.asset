@@ -25,5 +25,8 @@ MonoBehaviour:
   AttackRange: 1
   centerOffset: {x: 0, y: -0.3}
   attackReady: 1
-  attackDur: 0.05
+  attackDur: 0.2
   attackEnd: 1
+  deathDrops:
+  - item: {fileID: 11400000, guid: 3330fcc41c0944a499ea73db9861c402, type: 2}
+    chancePercent: 70

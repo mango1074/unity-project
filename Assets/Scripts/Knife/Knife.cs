@@ -53,7 +53,10 @@ public class Knife : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D collision)
     {
         if (isCollected) return;
-        if (collision.CompareTag("Player")||collision.CompareTag("Knife")||collision.CompareTag("PlayerAttack"))
+        if (collision.CompareTag("Player")
+        ||collision.CompareTag("Knife")
+        ||collision.CompareTag("PlayerAttack")
+        ||collision.CompareTag("EnemySpawnTrigger"))
             return;
         else if (collision.CompareTag("PlayerInteraction"))
         { 

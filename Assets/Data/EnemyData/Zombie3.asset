@@ -27,3 +27,6 @@ MonoBehaviour:
   attackReady: 0.5
   attackDur: 0.05
   attackEnd: 1
+  deathDrops:
+  - item: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
+    chancePercent: 80
