@@ -69,6 +69,8 @@ public class Enemy : MonoBehaviour
     protected float AttackRange => attackDetectRange;
     protected float AttackImpactDelay => Mathf.Max(0f, attackDur);
     protected float Health => health;
+    // 사망 페이드가 끝나기 전에도 전투 관리자가 처치 여부를 확인할 수 있다.
+    public bool IsDead => isDying;
     protected float MaxHealth => maxHealth;
     protected Vector2 LastMoveDirection
     {

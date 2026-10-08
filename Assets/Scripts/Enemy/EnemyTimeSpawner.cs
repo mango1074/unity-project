@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Events;
+
+/// 진입 → 시간표 소환 → 일반 적 전멸 → 보스 소환. 재진입해도 한 번만 시작한다.
+[DisallowMultipleComponent, RequireComponent(typeof(BoxCollider2D))]
+public class EnemyTimeSpawner : MonoBehaviour
+{
+    [Serializable]
+    public class SpawnEntry
+    {
+        [Tooltip("전투 시작 후 흙 예고를 시작하는 시각(초). 적 등장은 지점의 예고 시간만큼 늦습니다.")]
+        [Min(0f)] public float time;
+        public Enemy enemyPrefab;
+        public EncounterSpawnPoint spawnPoint;
+        [Min(1)] public int count = 1;
+    }
+    public enum EncounterState { Ready, Running, WaitingForClear, SpawningBoss, BossActive, Completed, Cancelled, Failed }
+    [Header("Normal Enemy Timeline")]
+    [SerializeField] private List<SpawnEntry> schedule = new List<SpawnEntry>();
+    [Header("Boss After All Normal Enemies Are Defeated")]
+    [SerializeField] private EncounterSpawnPoint bossSpawnPoint;
+    [SerializeField] private Enemy bossPrefab;
+    [SerializeField] private UnityEvent onCompleted = new UnityEvent();
+    [Header("Runtime (read only during play)")]
+    [SerializeField] private EncounterState state;
+    [SerializeField] private float elapsed;
+    private readonly List<SpawnEntry> timeline = new List<SpawnEntry>();
+    private readonly List<Enemy> normalEnemies = new List<Enemy>();
+    private readonly List<Enemy> ownedEnemies = new List<Enemy>();
+    private readonly HashSet<EncounterSpawnPoint> usedPoints = new HashSet<EncounterSpawnPoint>();
+    private int nextEntry;
+    private int pending;
+    private Enemy boss;
+    public EncounterState State => state;
+    public float Elapsed => elapsed;
+    public int PendingSpawns => pending;
+    public int LivingNormalEnemies
+    {
+        get
+        {
+            int count = 0;
+            foreach (Enemy enemy in normalEnemies) if (enemy != null && !enemy.IsDead) count++;
+            return count;
+        }
+    }
+
+    private void Reset() => GetComponent<BoxCollider2D>().isTrigger = true;
+    private void Awake()
+    {
+        GetComponent<BoxCollider2D>().isTrigger = true;
+        state = EncounterState.Ready;
+    }
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // InteractArea나 던진 칼이 아니라 Player 레이어의 몸체로만 시작한다.
+        if (other.gameObject.layer != LayerMask.NameToLayer("Player") || other.isTrigger) return;
+        if (other.GetComponentInParent<PlayerHealth>() != null) BeginEncounter();
+    }
+
+    public void BeginEncounter()
+    {
+        if (!isActiveAndEnabled || state != EncounterState.Ready) return;
+        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(bossPrefab))
+        { Fail("보스 프리팹과 활성 소환 지점을 설정하세요."); return; }
+        timeline.Clear();
+        foreach (SpawnEntry entry in schedule)
+        {
+            if (entry == null || entry.spawnPoint == null || !entry.spawnPoint.CanSpawn(entry.enemyPrefab)
+                || entry.count < 1 || entry.time < 0f || float.IsNaN(entry.time) || float.IsInfinity(entry.time))
+            { Fail("시간표의 시간, 적 프리팹, 활성 소환 지점, 수량을 확인하세요."); return; }
+            // Inspector 순서는 그대로 두고 런타임 복사본만 시간순으로 정렬한다.
+            timeline.Add(new SpawnEntry { time = entry.time, enemyPrefab = entry.enemyPrefab,
+                spawnPoint = entry.spawnPoint, count = entry.count });
+        }
+        timeline.Sort((a, b) => a.time.CompareTo(b.time));
+        usedPoints.Add(bossSpawnPoint);
+        foreach (SpawnEntry entry in timeline) usedPoints.Add(entry.spawnPoint);
+        elapsed = 0f;
+        nextEntry = 0;
+        state = EncounterState.Running;
+        TickTimeline();
+    }
+
+    private void Update()
+    {
+        // 사망 페이드가 끝난 전투 전용 인스턴스만 정리한다. 드롭 아이템은 독립되어 있다.
+        for (int i = ownedEnemies.Count - 1; i >= 0; i--)
+        {
+            Enemy enemy = ownedEnemies[i];
+            if (enemy == null) { ownedEnemies.RemoveAt(i); continue; }
+            if (enemy.IsDead && !enemy.gameObject.activeSelf)
+            { Destroy(enemy.gameObject); ownedEnemies.RemoveAt(i); }
+        }
+        if (state == EncounterState.Running)
+        {
+            elapsed += Time.deltaTime;
+            TickTimeline();
+        }
+        if (state == EncounterState.WaitingForClear && pending == 0 && LivingNormalEnemies == 0)
+        {
+            state = EncounterState.SpawningBoss; // 콜백/다음 프레임 전에 상태를 바꿔 중복 소환 방지.
+            RequestSpawn(bossSpawnPoint, bossPrefab, true);
+        }
+        if (state == EncounterState.BossActive && (boss == null || boss.IsDead))
+        {
+            state = EncounterState.Completed;
+            onCompleted.Invoke();
+        }
+    }
+
+    private void TickTimeline()
+    {
+        // 프레임이 길어져 여러 시각을 지나쳐도 모든 항목을 빠짐없이 실행한다.
+        while (state == EncounterState.Running && nextEntry < timeline.Count && timeline[nextEntry].time <= elapsed)
+        {
+            SpawnEntry entry = timeline[nextEntry++];
+            for (int i = 0; i < entry.count && state == EncounterState.Running; i++)
+                RequestSpawn(entry.spawnPoint, entry.enemyPrefab, false);
+        }
+        if (state == EncounterState.Running && nextEntry == timeline.Count)
+            state = EncounterState.WaitingForClear;
+    }
+
+    private void RequestSpawn(EncounterSpawnPoint point, Enemy prefab, bool isBoss)
+    {
+        pending++;
+        bool accepted = point != null && point.Spawn(prefab, enemy =>
+        {
+            pending--;
+            if (state == EncounterState.Cancelled || state == EncounterState.Failed)
+            { if (enemy != null) Destroy(enemy.gameObject); return; }
+            if (enemy == null) { Fail("소환이 취소되거나 실패했습니다. 보스 단계로 건너뛰지 않습니다."); return; }
+            ownedEnemies.Add(enemy);
+            if (isBoss) { boss = enemy; state = EncounterState.BossActive; }
+            else normalEnemies.Add(enemy);
+        });
+        if (!accepted) { pending--; Fail("소환 지점이 비활성화되었거나 프리팹/흙 이펙트가 없습니다."); }
+    }
+
+    private void Fail(string reason)
+    {
+        state = EncounterState.Failed;
+        Debug.LogError("EnemyTimeSpawner: " + reason, this);
+        foreach (EncounterSpawnPoint point in usedPoints) if (point != null) point.CancelPendingSpawns();
+    }
+    public void CancelEncounter()
+    {
+        if (state == EncounterState.Ready || state == EncounterState.Completed) return;
+        state = EncounterState.Cancelled;
+        foreach (EncounterSpawnPoint point in usedPoints) if (point != null) point.CancelPendingSpawns();
+    }
+    private void OnDisable() => CancelEncounter();
+    private void OnDestroy()
+    {
+        foreach (Enemy enemy in ownedEnemies) if (enemy != null) Destroy(enemy.gameObject);
+    }
+}
