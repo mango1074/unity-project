@@ -76,6 +76,20 @@ public class StoreRatingManager : MonoBehaviour
         OnRatingChanged?.Invoke();
     }
 
+    public DishGrade[] CaptureHistory() => recentDishGrades.ToArray();
+
+    public void RestoreHistory(DishGrade[] grades)
+    {
+        recentDishGrades.Clear();
+        foreach (DishGrade grade in grades)
+        {
+            recentDishGrades.Enqueue(grade);
+            while (recentDishGrades.Count > recentDishSampleSize) recentDishGrades.Dequeue();
+        }
+        if (recentDishGrades.Count == 0) ResetRating();
+        else RecalculateRating();
+    }
+
     private void RecalculateRating()
     {
         if (recentDishGrades.Count == 0)

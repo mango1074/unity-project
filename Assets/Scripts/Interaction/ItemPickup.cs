@@ -11,6 +11,11 @@ public class ItemPickup : MonoBehaviour, IInteractable
 
     private bool hasBeenPickedUp;
 
+    public Item ItemToGive => itemToGive;
+    public DishGrade Grade => dishGrade;
+    public int PriceAdjustment => priceAdjustment;
+    public bool HasBeenPickedUp => hasBeenPickedUp;
+
     public void Initialize(InventoryManager targetInventoryManager, Item item)
     {
         Initialize(targetInventoryManager, item, DishGrade.None);

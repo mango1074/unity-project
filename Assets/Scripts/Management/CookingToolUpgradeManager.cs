@@ -23,6 +23,12 @@ public class CookingToolUpgradeManager : MonoBehaviour
 
     public int GetLevel(int index) => index >= 0 && index < levels.Length ? levels[index] : 0;
 
+    public void RestoreLevels(int[] savedLevels)
+    {
+        for (int i = 0; i < levels.Length; i++) levels[i] = Mathf.Clamp(savedLevels[i], 0, MaxLevel);
+        Changed?.Invoke();
+    }
+
     public int GetLevel(Component station)
     {
         if (station == null || expansionManager == null) return 0;

@@ -34,6 +34,42 @@ public sealed class PlayerSkillEffects
     }
 
     private bool Has(PlayerSkill skill) => owner.HasSkill(skill);
+    public SkillEffectsSaveData CaptureState()
+    {
+        float now = Time.time;
+        return new SkillEffectsSaveData
+        {
+            shield = Shield, hasBeenHit = !float.IsNegativeInfinity(lastHit),
+            sinceLastHit = float.IsNegativeInfinity(lastHit) ? 0 : Mathf.Max(0, now - lastHit),
+            stationaryElapsed = Mathf.Max(0, now - stationarySince), secondLifeUsed = secondLifeUsed,
+            remaining = new[] { Mathf.Max(0, invincibleUntil - now), Mathf.Max(0, graceReady - now),
+                Mathf.Max(0, fortressReady - now), Mathf.Max(0, bastionReady - now),
+                Mathf.Max(0, emergencyReady - now), Mathf.Max(0, battleRecoveryUntil - now), Mathf.Max(0, echoUntil - now) },
+            previousRecipe = previousRecipe, recipeRotation = new List<string>(recipeRotation),
+            repeatCount = repeatCount, cookingCount = cookingCount, tablePurchases = tablePurchases,
+            saleCount = saleCount, previousLowGrade = previousLowGrade, expansionCredit = expansionCredit,
+            upgradeCredit = upgradeCredit, expansionInvestment = expansionInvestment
+        };
+    }
+
+    public void RestoreState(SkillEffectsSaveData data)
+    {
+        float now = Time.time;
+        Shield = Mathf.Clamp(data.shield, 0, health.Maximum * 0.35f);
+        lastHit = data.hasBeenHit ? now - data.sinceLastHit : float.NegativeInfinity;
+        stationarySince = now - data.stationaryElapsed;
+        lastPosition = owner.transform.position;
+        invincibleUntil = now + data.remaining[0]; graceReady = now + data.remaining[1];
+        fortressReady = now + data.remaining[2]; bastionReady = now + data.remaining[3];
+        emergencyReady = now + data.remaining[4]; battleRecoveryUntil = now + data.remaining[5]; echoUntil = now + data.remaining[6];
+        secondLifeUsed = data.secondLifeUsed; previousLowGrade = data.previousLowGrade;
+        previousRecipe = data.previousRecipe;
+        recipeRotation.Clear();
+        foreach (string id in data.recipeRotation) recipeRotation.Add(id);
+        repeatCount = data.repeatCount; cookingCount = data.cookingCount;
+        tablePurchases = data.tablePurchases; saleCount = data.saleCount;
+        expansionCredit = data.expansionCredit; upgradeCredit = data.upgradeCredit; expansionInvestment = data.expansionInvestment;
+    }
     private bool LowHealth => health != null && health.Current <= health.Maximum * 0.3f;
 
     public void Tick(float deltaTime)

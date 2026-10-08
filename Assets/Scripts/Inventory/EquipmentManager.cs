@@ -74,6 +74,17 @@ public class EquipmentManager : MonoBehaviour
         RefreshSlotUI((EquipmentSlotType)slotIndex);
     }
 
+    public void RestoreEquipment(Item[] items)
+    {
+        if (playerStats == null && Manager.Instance != null) playerStats = Manager.Instance.Stats;
+        for (int i = 0; i < equippedItems.Length; i++)
+        {
+            equippedItems[i] = items[i];
+            if (playerStats != null) UpdateStatModifier(i);
+            RefreshSlotUI((EquipmentSlotType)i);
+        }
+    }
+
     public void Unequip(EquipmentSlotType slot)
     {
         int slotIndex = (int)slot;

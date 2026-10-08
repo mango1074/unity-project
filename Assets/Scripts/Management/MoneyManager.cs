@@ -38,6 +38,12 @@ public class MoneyManager : MonoBehaviour
         MoneyChanged?.Invoke(currentMoney);
     }
 
+    public void RestoreMoney(int amount)
+    {
+        currentMoney = Mathf.Max(0, amount);
+        MoneyChanged?.Invoke(currentMoney);
+    }
+
     public bool CanAfford(int amount)
     {
         return amount >= 0 && currentMoney >= amount;
