@@ -1,0 +1,168 @@
+{
+  "applied": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "applied": [
+          {
+            "station": "Pot Station",
+            "sprite": "cooking-pot-burner",
+            "ingredientPosition": "(0.00, 72.00)"
+          },
+          {
+            "station": "Frying Pan Station",
+            "sprite": "frying-pan-burner",
+            "ingredientPosition": "(-20.00, 25.00)"
+          },
+          {
+            "station": "Oven Station",
+            "sprite": "oven-open-v2",
+            "ingredientPosition": "(0.00, -25.00)"
+          }
+        ],
+        "saved": true
+      },
+      "compiler": "codedom"
+    }
+  },
+  "regression": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "lockedRecipeGuard": true,
+        "completed": 14,
+        "results": [
+          {
+            "recipe": "밤빛 버섯구이",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "182(+5)",
+            "eaten": true,
+            "savedId": "b0db8d1e468c4ea40b8e8cebb36bd458"
+          },
+          {
+            "recipe": "밤빛 버섯수프",
+            "steps": 2,
+            "grade": "Failed",
+            "adjustment": 5,
+            "price": "108(+5)",
+            "eaten": true,
+            "savedId": "73942e996aa30b64e94926b572f0221a"
+          },
+          {
+            "recipe": "마수 스튜",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "280(+5)",
+            "eaten": true,
+            "savedId": "29d51346e9d6d6041a0fb1dd3f512976"
+          },
+          {
+            "recipe": "바삭 마수구이",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "420(+5)",
+            "eaten": true,
+            "savedId": "d177a608caa8c5b4e857f3d77fefb64f"
+          },
+          {
+            "recipe": "힘줄 볶음",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 10,
+            "price": "315(+10)",
+            "eaten": true,
+            "savedId": "7a741c4f7dd3c6f4491676582fe889bf"
+          },
+          {
+            "recipe": "붉은 고기꼬치",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "336(+5)",
+            "eaten": true,
+            "savedId": "5c2a084a6b177d447abe32e32a5d353a"
+          },
+          {
+            "recipe": "심홍 스테이크",
+            "steps": 2,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "680(+5)",
+            "eaten": true,
+            "savedId": "97684ad1d30fd664b822386905dfdfe7"
+          },
+          {
+            "recipe": "심홍 통구이",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "532(+5)",
+            "eaten": true,
+            "savedId": "f79456e517403e44aa95a7cb76ce2bfb"
+          },
+          {
+            "recipe": "슬라임 푸딩",
+            "steps": 1,
+            "grade": "Failed",
+            "adjustment": 5,
+            "price": "98(+5)",
+            "eaten": true,
+            "savedId": "ea424a28627335549beecbe05d70b5a6"
+          },
+          {
+            "recipe": "젤리 구슬꼬치",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "320(+5)",
+            "eaten": true,
+            "savedId": "6ffb4ff286d09dd4a930e12a4b6084d2"
+          },
+          {
+            "recipe": "집게살 찜",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "336(+5)",
+            "eaten": true,
+            "savedId": "f2c9cc8586ff2c340b0552d6de4e0fed"
+          },
+          {
+            "recipe": "집게살 수프",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "364(+5)",
+            "eaten": true,
+            "savedId": "144f5269edc01a24582b39138b655268"
+          },
+          {
+            "recipe": "번개 오믈렛",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 10,
+            "price": "500(+10)",
+            "eaten": true,
+            "savedId": "96fbeb77ef2de86499d644a181a55258"
+          },
+          {
+            "recipe": "황금 달걀찜",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "392(+5)",
+            "eaten": true,
+            "savedId": "62c78d2ffdb172a49b59a56c0174e335"
+          }
+        ]
+      },
+      "compiler": "codedom"
+    }
+  }
+}

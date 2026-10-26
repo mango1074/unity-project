@@ -30,3 +30,7 @@ MonoBehaviour:
   deathDrops:
   - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
     chancePercent: 50
+  - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
+    chancePercent: 50
+  - item: {fileID: 11400000, guid: e9a8bc60c06351d4bb6b008957bad2e7, type: 2}
+    chancePercent: 35

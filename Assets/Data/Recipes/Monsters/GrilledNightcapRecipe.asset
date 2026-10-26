@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: GrilledNightcapRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_nightcap_grilled
+  displayName: "\uBC24\uBE5B \uBC84\uC12F\uAD6C\uC774"
+  description: "\uBAAC\uC2A4\uD130\uC5D0\uAC8C\uC11C \uC5BB\uC740 \uC7AC\uB8CC\uB85C
+    \uB9CC\uB4DC\uB294 \uBC24\uBE5B \uBC84\uC12F\uAD6C\uC774. \uB808\uC2DC\uD53C\uB97C
+    \uD68D\uB4DD\uD55C \uB4A4 \uC544\uB798 \uC870\uB9AC \uC21C\uC11C\uB300\uB85C
+    \uB9CC\uB4DC\uC138\uC694."
+  icon: {fileID: 21300000, guid: b16c7864abd56534fbdfe50ac2231c00, type: 3}
+  resultItem: {fileID: 11400000, guid: b0db8d1e468c4ea40b8e8cebb36bd458, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
+    processType: 1
+    outputItem: {fileID: 11400000, guid: b0db8d1e468c4ea40b8e8cebb36bd458, type: 2}
+  unlockedByDefault: 0

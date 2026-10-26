@@ -1,0 +1,310 @@
+{
+  "job": {
+    "canvas": [
+      128,
+      128
+    ],
+    "frame_count": 1,
+    "views": [
+      {
+        "id": "top",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    ],
+    "source_bookends_exact": false,
+    "require_clear_border": true
+  },
+  "scene": {
+    "palette": {
+      "ink": "#352419",
+      "dark": "#753715",
+      "copper": "#B85C20",
+      "orange": "#DE8739",
+      "gold": "#F4B358",
+      "liquid": "#452519",
+      "handlehole": "#23180F"
+    },
+    "layers": [
+      {
+        "id": "pot",
+        "name": "Body - copper pot overhead"
+      }
+    ],
+    "views": {
+      "top": {
+        "nodes": {
+          "pot": {
+            "layer": "pot",
+            "at": [
+              0,
+              0
+            ],
+            "draw": [
+              {
+                "op": "rect",
+                "box": [
+                  8,
+                  54,
+                  31,
+                  74
+                ],
+                "color": "ink"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  10,
+                  56,
+                  30,
+                  72
+                ],
+                "color": "orange"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  12,
+                  58,
+                  31,
+                  70
+                ],
+                "color": "copper"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  15,
+                  61,
+                  31,
+                  67
+                ],
+                "color": "handlehole"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  97,
+                  54,
+                  119,
+                  74
+                ],
+                "color": "ink"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  98,
+                  56,
+                  117,
+                  72
+                ],
+                "color": "orange"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  97,
+                  58,
+                  115,
+                  70
+                ],
+                "color": "copper"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  97,
+                  61,
+                  112,
+                  67
+                ],
+                "color": "handlehole"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 42,
+                "color": "ink"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 40,
+                "color": "dark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 38,
+                "color": "orange"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 36,
+                "color": "copper"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 34,
+                "color": "ink"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 32,
+                "color": "dark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  64
+                ],
+                "radius": 31,
+                "color": "liquid"
+              },
+              {
+                "op": "pixels",
+                "pixels": [
+                  [
+                    38,
+                    36,
+                    "gold"
+                  ],
+                  [
+                    39,
+                    35,
+                    "gold"
+                  ],
+                  [
+                    40,
+                    34,
+                    "gold"
+                  ],
+                  [
+                    42,
+                    33,
+                    "gold"
+                  ],
+                  [
+                    44,
+                    31,
+                    "gold"
+                  ],
+                  [
+                    46,
+                    30,
+                    "gold"
+                  ],
+                  [
+                    48,
+                    29,
+                    "gold"
+                  ],
+                  [
+                    50,
+                    28,
+                    "gold"
+                  ],
+                  [
+                    52,
+                    28,
+                    "gold"
+                  ],
+                  [
+                    54,
+                    27,
+                    "gold"
+                  ],
+                  [
+                    56,
+                    27,
+                    "gold"
+                  ],
+                  [
+                    58,
+                    26,
+                    "gold"
+                  ],
+                  [
+                    60,
+                    26,
+                    "gold"
+                  ],
+                  [
+                    62,
+                    26,
+                    "gold"
+                  ],
+                  [
+                    64,
+                    26,
+                    "gold"
+                  ],
+                  [
+                    10,
+                    57,
+                    "gold"
+                  ],
+                  [
+                    11,
+                    57,
+                    "gold"
+                  ],
+                  [
+                    12,
+                    57,
+                    "gold"
+                  ],
+                  [
+                    13,
+                    57,
+                    "gold"
+                  ],
+                  [
+                    114,
+                    57,
+                    "gold"
+                  ],
+                  [
+                    115,
+                    57,
+                    "gold"
+                  ],
+                  [
+                    116,
+                    57,
+                    "gold"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

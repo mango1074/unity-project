@@ -6,6 +6,7 @@ public sealed class StatProgressionView
 {
     private readonly PlayerProgression progression;
     private readonly Font font;
+    private readonly PixelWindowTheme theme;
     private readonly GameObject page;
     private readonly Text summary, skillTitle, detail;
     private readonly GameObject[] rows = new GameObject[PlayerProgression.StatCount];
@@ -22,6 +23,7 @@ public sealed class StatProgressionView
     public StatProgressionView(RectTransform window, Font font, PlayerProgression progression)
     {
         this.font = font;
+        theme = window.GetComponent<PixelWindowTheme>();
         this.progression = progression;
         ButtonAt(window, "OverviewTab", "능력치", 486, -94, 120, 34, Hide);
         ButtonAt(window, "CombatTab", "전투", 617, -94, 120, 34, () => Show(false));
@@ -46,7 +48,7 @@ public sealed class StatProgressionView
         skillScroll = viewport.AddComponent<ScrollRect>();
         var content = new GameObject("SkillsContent", typeof(RectTransform));
         content.transform.SetParent(viewport.transform, false);
-        Place((RectTransform)content.transform, 0, 0, 502, 490);
+        Place((RectTransform)content.transform, 0, theme != null ? -10 : 0, 502, 490);
         skillScroll.viewport = (RectTransform)viewport.transform;
         skillScroll.content = (RectTransform)content.transform;
         skillScroll.horizontal = false;
@@ -61,7 +63,7 @@ public sealed class StatProgressionView
                 skillButtons[t, o] = ButtonAt(content.transform, "Skill" + t + "_" + o, "", 10 + o * 244,
                     -tier * 98 - 25, 234, 66, () => { progression.TryChooseSkill(selected, t, o); Refresh(); });
                 skillLabels[t, o] = Label(skillButtons[t, o].transform, "Description", 8, -5, 218, 56, 13);
-                skillLabels[t, o].color = Color.white;
+                skillLabels[t, o].color = theme != null ? PixelWindowTheme.Ink : Color.white;
             }
         }
         page.SetActive(false);
@@ -97,6 +99,8 @@ public sealed class StatProgressionView
             Place((RectTransform)rows[i].transform, 16, -79 - position++ * 76, 306, 73);
             rows[i].GetComponent<Image>().color = stat == selected
                 ? new Color(0.78f, 0.76f, 0.53f) : new Color(0.87f, 0.77f, 0.60f);
+            if (theme != null) rows[i].GetComponent<Image>().color = stat == selected
+                ? new Color(1f, 0.88f, 0.60f) : Color.white;
             int points = progression.GetInvested(stat);
             float bonus = PlayerProgression.GetBonus(stat, points);
             float next = PlayerProgression.GetBonus(stat, points + 1) - bonus;
@@ -130,6 +134,8 @@ public sealed class StatProgressionView
                 button.interactable = progression.CanChooseSkill(selected, tier);
                 button.GetComponent<Image>().color = choice == option ? new Color(0.17f, 0.43f, 0.29f) :
                     choice >= 0 ? new Color(0.37f, 0.35f, 0.31f) : new Color(0.23f, 0.40f, 0.46f);
+                if (theme != null) button.GetComponent<Image>().color = choice == option
+                    ? new Color(0.64f, 0.89f, 0.63f) : choice >= 0 ? new Color(0.72f, 0.69f, 0.63f) : Color.white;
             }
         }
     }
@@ -147,6 +153,8 @@ public sealed class StatProgressionView
         obj.transform.SetParent(parent, false);
         Place((RectTransform)obj.transform, x, y, width, height);
         obj.GetComponent<Image>().color = color;
+        var theme = parent.GetComponentInParent<PixelWindowTheme>(true);
+        if (theme != null) theme.Skin(obj.GetComponent<Image>());
         return obj;
     }
 
@@ -180,6 +188,7 @@ public sealed class StatProgressionView
             label.alignment = TextAnchor.MiddleCenter;
             label.color = Color.white;
         }
+        if (theme != null && name != "Inspect") theme.SkinButton(button);
         return button;
     }
 }

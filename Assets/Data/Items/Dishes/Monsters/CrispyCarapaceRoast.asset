@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: CrispyCarapaceRoast
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 2
+  itemId: 3007
+  itemName: "\uBC14\uC0AD \uB9C8\uC218\uAD6C\uC774"
+  description: "\uAECD\uC9C8\uC740 \uBC14\uC0AD\uD558\uACE0 \uC18D\uC0B4\uC740 \uBD80\uB4DC\uB7EC\uC6B4
+    \uAD6C\uC774. \uCCB4\uB825 25 \uD68C\uBCF5, 75\uCD08 \uB3D9\uC548 \uCD5C\uB300
+    \uCCB4\uB825 +30."
+  icon: {fileID: 21300000, guid: e912ebf46c2901e46a755990967dc002, type: 3}
+  effectType: 1
+  price: 420
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  processResults: []

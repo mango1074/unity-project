@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: SlimePuddingRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_slime_pudding
+  displayName: "\uC2AC\uB77C\uC784 \uD478\uB529"
+  description: "\uC824\uB9AC\uD575\uC744 \uB0C4\uBE44\uC5D0\uC11C \uB179\uC5EC \uAD73\uD78C
+    \uD0F1\uAE00\uD55C \uD478\uB529. \uCCB4\uB825 30 \uD68C\uBCF5, 60\uCD08 \uB3D9\uC548
+    \uCD5C\uB300 \uCCB4\uB825 +10. \uB808\uC2DC\uD53C \uD574\uAE08 \uD6C4 \uC548\uB0B4\uB41C
+    \uC870\uB9AC \uC21C\uC11C\uB97C \uB530\uB77C \uB9CC\uB4DC\uC138\uC694."
+  icon: {fileID: 21300000, guid: 0373ee2d52822ad408e259c87e5db417, type: 3}
+  resultItem: {fileID: 11400000, guid: ea424a28627335549beecbe05d70b5a6, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: e9a8bc60c06351d4bb6b008957bad2e7, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: e9a8bc60c06351d4bb6b008957bad2e7, type: 2}
+    processType: 4
+    outputItem: {fileID: 11400000, guid: ea424a28627335549beecbe05d70b5a6, type: 2}
+  unlockedByDefault: 0

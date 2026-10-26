@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: ThunderEgg
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 0
+  itemId: 3023
+  itemName: "\uBC88\uAC1C\uC54C"
+  description: "\uBC88\uAC1C\uBB34\uB2AC\uAC00 \uC0C8\uACA8\uC9C4 \uD669\uAE08\uBE5B
+    \uC54C. \uD504\uB77C\uC774\uD32C\uC73C\uB85C \uC624\uBBC8\uB81B\uC744 \uB9CC\uB4E4\uAC70\uB098
+    \uB0C4\uBE44\uB85C \uB2EC\uAC40\uCC1C\uC744 \uB9CC\uB4E4 \uC218 \uC788\uB2E4."
+  icon: {fileID: 21300000, guid: 09ecdaa394cbf234ba7b3297d1c67f26, type: 3}
+  effectType: 1
+  price: 150
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  processResults:
+  - processType: 3
+    resultItem: {fileID: 11400000, guid: 96fbeb77ef2de86499d644a181a55258, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: 9644670e8ddb0c7429931c33481feba3, type: 2}
+  - processType: 4
+    resultItem: {fileID: 11400000, guid: 62c78d2ffdb172a49b59a56c0174e335, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: e0574b8dcf4d07841a073593a9644977, type: 2}

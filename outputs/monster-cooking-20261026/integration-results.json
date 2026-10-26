@@ -1,0 +1,167 @@
+{
+  "date": "2026-10-26",
+  "items": 16,
+  "recipesAdded": 8,
+  "recipesTotal": 43,
+  "existingDropsPreserved": true,
+  "scene": "Assets/Scenes/정은기.unity",
+  "runtime": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "lockedRecipeGuard": true,
+        "completed": 8,
+        "results": [
+          {
+            "recipe": "밤빛 버섯구이",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "260(+5)",
+            "eaten": true,
+            "savedId": "b0db8d1e468c4ea40b8e8cebb36bd458"
+          },
+          {
+            "recipe": "밤빛 버섯수프",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "217(+5)",
+            "eaten": true,
+            "savedId": "73942e996aa30b64e94926b572f0221a"
+          },
+          {
+            "recipe": "마수 스튜",
+            "steps": 2,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "400(+5)",
+            "eaten": true,
+            "savedId": "29d51346e9d6d6041a0fb1dd3f512976"
+          },
+          {
+            "recipe": "바삭 마수구이",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "420(+5)",
+            "eaten": true,
+            "savedId": "d177a608caa8c5b4e857f3d77fefb64f"
+          },
+          {
+            "recipe": "힘줄 볶음",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 10,
+            "price": "315(+10)",
+            "eaten": true,
+            "savedId": "7a741c4f7dd3c6f4491676582fe889bf"
+          },
+          {
+            "recipe": "붉은 고기꼬치",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "336(+5)",
+            "eaten": true,
+            "savedId": "5c2a084a6b177d447abe32e32a5d353a"
+          },
+          {
+            "recipe": "심홍 스테이크",
+            "steps": 2,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "680(+5)",
+            "eaten": true,
+            "savedId": "97684ad1d30fd664b822386905dfdfe7"
+          },
+          {
+            "recipe": "심홍 통구이",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "760(+5)",
+            "eaten": true,
+            "savedId": "f79456e517403e44aa95a7cb76ce2bfb"
+          }
+        ]
+      },
+      "compiler": "codedom"
+    }
+  },
+  "drops": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "inventorySlots": 23,
+        "drops": [
+          {
+            "enemy": "Zombie1",
+            "item": "밤빛 버섯",
+            "attempts": 3,
+            "icon": "nightcap-raw",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          },
+          {
+            "enemy": "Zombie2",
+            "item": "단단한 마수살",
+            "attempts": 1,
+            "icon": "carapace-meat-raw",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          },
+          {
+            "enemy": "Zombie3",
+            "item": "붉은 힘줄살",
+            "attempts": 1,
+            "icon": "red-sinew-raw",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          },
+          {
+            "enemy": "Boss1",
+            "item": "심홍 등심",
+            "attempts": 1,
+            "icon": "crimson-loin-raw",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          }
+        ]
+      },
+      "compiler": "codedom"
+    }
+  },
+  "failedMinigame": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "dish": "힘줄 볶음",
+        "adjustment": -10,
+        "price": "158(-10)"
+      },
+      "compiler": "codedom"
+    }
+  },
+  "saveRoundtrip": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "jsonRoundtrip": true,
+        "validated": true,
+        "monsterFoodBuffs": 8,
+        "newHeldDish": "심홍 스테이크",
+        "grade": "High",
+        "adjustment": 10,
+        "saveFileWritten": false
+      },
+      "compiler": "codedom"
+    }
+  },
+  "inventoryScriptUnchanged": true,
+  "otherSceneFilesUnchanged": true
+}

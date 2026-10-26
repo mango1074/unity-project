@@ -1,0 +1,453 @@
+{
+  "job": {
+    "canvas": [
+      128,
+      128
+    ],
+    "frame_count": 1,
+    "views": [
+      {
+        "id": "top",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    ],
+    "source_bookends_exact": false,
+    "require_clear_border": true
+  },
+  "scene": {
+    "palette": {
+      "ink": "#25201E",
+      "steelDark": "#292B2E",
+      "steel": "#414449",
+      "edge": "#686D72",
+      "highlight": "#9A9D9E",
+      "basin": "#35383B",
+      "woodDark": "#57351E",
+      "wood": "#9B6132",
+      "woodLight": "#CA9854",
+      "copperDark": "#73401F",
+      "copper": "#B46B36",
+      "copperLight": "#DCA46A",
+      "plate": "#555A5E",
+      "plateInner": "#42484D",
+      "gas": "#D93620",
+      "hot": "#F2A542",
+      "hotDark": "#B95D27",
+      "clear": "#00000000"
+    },
+    "layers": [
+      {
+        "id": "stove",
+        "name": "Body - stove true overhead"
+      }
+    ],
+    "views": {
+      "top": {
+        "nodes": {
+          "stove": {
+            "layer": "stove",
+            "at": [
+              0,
+              0
+            ],
+            "draw": [
+              {
+                "op": "polygon",
+                "points": [
+                  [
+                    22,
+                    13
+                  ],
+                  [
+                    106,
+                    13
+                  ],
+                  [
+                    115,
+                    22
+                  ],
+                  [
+                    115,
+                    106
+                  ],
+                  [
+                    106,
+                    115
+                  ],
+                  [
+                    22,
+                    115
+                  ],
+                  [
+                    13,
+                    106
+                  ],
+                  [
+                    13,
+                    22
+                  ]
+                ],
+                "color": "ink"
+              },
+              {
+                "op": "polygon",
+                "points": [
+                  [
+                    23,
+                    15
+                  ],
+                  [
+                    105,
+                    15
+                  ],
+                  [
+                    113,
+                    23
+                  ],
+                  [
+                    113,
+                    105
+                  ],
+                  [
+                    105,
+                    113
+                  ],
+                  [
+                    23,
+                    113
+                  ],
+                  [
+                    15,
+                    105
+                  ],
+                  [
+                    15,
+                    23
+                  ]
+                ],
+                "color": "copperDark"
+              },
+              {
+                "op": "polygon",
+                "points": [
+                  [
+                    24,
+                    18
+                  ],
+                  [
+                    104,
+                    18
+                  ],
+                  [
+                    110,
+                    24
+                  ],
+                  [
+                    110,
+                    104
+                  ],
+                  [
+                    104,
+                    110
+                  ],
+                  [
+                    24,
+                    110
+                  ],
+                  [
+                    18,
+                    104
+                  ],
+                  [
+                    18,
+                    24
+                  ]
+                ],
+                "color": "copper"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  22,
+                  22,
+                  106,
+                  106
+                ],
+                "color": "plate"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  25,
+                  25,
+                  103,
+                  91
+                ],
+                "color": "plateInner"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  58
+                ],
+                "radius": 31,
+                "color": "ink"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  58
+                ],
+                "radius": 28,
+                "color": "steel"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  58
+                ],
+                "radius": 25,
+                "color": "gas"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  58
+                ],
+                "radius": 21,
+                "color": "steelDark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  58
+                ],
+                "radius": 18,
+                "color": "hotDark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  58
+                ],
+                "radius": 15,
+                "color": "steelDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  60,
+                  25,
+                  68,
+                  91
+                ],
+                "color": "ink"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  62,
+                  25,
+                  64,
+                  91
+                ],
+                "color": "edge"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  29,
+                  54,
+                  99,
+                  62
+                ],
+                "color": "ink"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  29,
+                  54,
+                  99,
+                  56
+                ],
+                "color": "edge"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  43,
+                  40,
+                  85,
+                  43
+                ],
+                "color": "steelDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  39,
+                  47,
+                  89,
+                  50
+                ],
+                "color": "steelDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  39,
+                  66,
+                  89,
+                  69
+                ],
+                "color": "steelDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  43,
+                  73,
+                  85,
+                  76
+                ],
+                "color": "steelDark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  102
+                ],
+                "radius": 8,
+                "color": "ink"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  102
+                ],
+                "radius": 6,
+                "color": "copperLight"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  102
+                ],
+                "radius": 4,
+                "color": "copperDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  63,
+                  96,
+                  65,
+                  101
+                ],
+                "color": "highlight"
+              },
+              {
+                "op": "pixels",
+                "pixels": [
+                  [
+                    24,
+                    24,
+                    "highlight"
+                  ],
+                  [
+                    25,
+                    24,
+                    "ink"
+                  ],
+                  [
+                    24,
+                    25,
+                    "ink"
+                  ],
+                  [
+                    104,
+                    24,
+                    "highlight"
+                  ],
+                  [
+                    105,
+                    24,
+                    "ink"
+                  ],
+                  [
+                    104,
+                    25,
+                    "ink"
+                  ],
+                  [
+                    24,
+                    104,
+                    "highlight"
+                  ],
+                  [
+                    25,
+                    104,
+                    "ink"
+                  ],
+                  [
+                    24,
+                    105,
+                    "ink"
+                  ],
+                  [
+                    104,
+                    104,
+                    "highlight"
+                  ],
+                  [
+                    105,
+                    104,
+                    "ink"
+                  ],
+                  [
+                    104,
+                    105,
+                    "ink"
+                  ],
+                  [
+                    48,
+                    38,
+                    "hot"
+                  ],
+                  [
+                    80,
+                    38,
+                    "hot"
+                  ],
+                  [
+                    46,
+                    77,
+                    "hot"
+                  ],
+                  [
+                    82,
+                    77,
+                    "hot"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

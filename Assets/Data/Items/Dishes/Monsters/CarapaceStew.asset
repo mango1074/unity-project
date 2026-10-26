@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: CarapaceStew
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 2
+  itemId: 3006
+  itemName: "\uB9C8\uC218 \uC2A4\uD29C"
+  description: "\uB9C8\uC218\uC0B4\uC744 \uD479 \uB053\uC778 \uC9C4\uD55C \uC2A4\uD29C.
+    \uCCB4\uB825 35 \uD68C\uBCF5, 75\uCD08 \uB3D9\uC548 \uBC29\uC5B4\uB825 +4%p."
+  icon: {fileID: 21300000, guid: 7ffedde7468f31d4c9effc23b514114e, type: 3}
+  effectType: 1
+  price: 400
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  processResults: []

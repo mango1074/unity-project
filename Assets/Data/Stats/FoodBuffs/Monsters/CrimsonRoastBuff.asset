@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c6df7a428fce374ab27d4ae3e7ea2f3, type: 3}
+  m_Name: CrimsonRoastBuff
+  m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
+  food: {fileID: 11400000, guid: f79456e517403e44aa95a7cb76ce2bfb, type: 2}
+  healAmount: 60
+  duration: 90
+  bonus:
+    maxHealth: 50
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 5
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0

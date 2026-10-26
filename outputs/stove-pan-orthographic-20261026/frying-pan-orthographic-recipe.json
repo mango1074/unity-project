@@ -1,0 +1,306 @@
+{
+  "job": {
+    "canvas": [
+      128,
+      128
+    ],
+    "frame_count": 1,
+    "views": [
+      {
+        "id": "top",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    ],
+    "source_bookends_exact": false,
+    "require_clear_border": true
+  },
+  "scene": {
+    "palette": {
+      "ink": "#25201E",
+      "steelDark": "#292B2E",
+      "steel": "#414449",
+      "edge": "#686D72",
+      "highlight": "#9A9D9E",
+      "basin": "#35383B",
+      "woodDark": "#57351E",
+      "wood": "#9B6132",
+      "woodLight": "#CA9854",
+      "copperDark": "#73401F",
+      "copper": "#B46B36",
+      "copperLight": "#DCA46A",
+      "plate": "#555A5E",
+      "plateInner": "#42484D",
+      "gas": "#397FA1",
+      "hot": "#F2A542",
+      "hotDark": "#B95D27",
+      "clear": "#00000000"
+    },
+    "layers": [
+      {
+        "id": "pan",
+        "name": "Body - pan true overhead"
+      }
+    ],
+    "views": {
+      "top": {
+        "nodes": {
+          "pan": {
+            "layer": "pan",
+            "at": [
+              0,
+              0
+            ],
+            "draw": [
+              {
+                "op": "polygon",
+                "points": [
+                  [
+                    60,
+                    9
+                  ],
+                  [
+                    68,
+                    9
+                  ],
+                  [
+                    72,
+                    13
+                  ],
+                  [
+                    72,
+                    47
+                  ],
+                  [
+                    56,
+                    47
+                  ],
+                  [
+                    56,
+                    13
+                  ]
+                ],
+                "color": "ink"
+              },
+              {
+                "op": "polygon",
+                "points": [
+                  [
+                    60,
+                    11
+                  ],
+                  [
+                    68,
+                    11
+                  ],
+                  [
+                    70,
+                    14
+                  ],
+                  [
+                    70,
+                    42
+                  ],
+                  [
+                    58,
+                    42
+                  ],
+                  [
+                    58,
+                    14
+                  ]
+                ],
+                "color": "woodDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  60,
+                  13,
+                  68,
+                  40
+                ],
+                "color": "wood"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  61,
+                  15,
+                  62,
+                  37
+                ],
+                "color": "woodLight"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  67,
+                  17,
+                  68,
+                  38
+                ],
+                "color": "woodDark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  18
+                ],
+                "radius": 3,
+                "color": "ink"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  18
+                ],
+                "radius": 1,
+                "color": "clear"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  58,
+                  40,
+                  70,
+                  52
+                ],
+                "color": "steelDark"
+              },
+              {
+                "op": "rect",
+                "box": [
+                  60,
+                  41,
+                  68,
+                  50
+                ],
+                "color": "edge"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  79
+                ],
+                "radius": 37,
+                "color": "ink"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  79
+                ],
+                "radius": 35,
+                "color": "edge"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  79
+                ],
+                "radius": 33,
+                "color": "steelDark"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  79
+                ],
+                "radius": 31,
+                "color": "steel"
+              },
+              {
+                "op": "circle",
+                "center": [
+                  64,
+                  79
+                ],
+                "radius": 29,
+                "color": "basin"
+              },
+              {
+                "op": "pixels",
+                "pixels": [
+                  [
+                    42,
+                    52,
+                    "highlight"
+                  ],
+                  [
+                    43,
+                    51,
+                    "highlight"
+                  ],
+                  [
+                    44,
+                    50,
+                    "highlight"
+                  ],
+                  [
+                    46,
+                    49,
+                    "highlight"
+                  ],
+                  [
+                    48,
+                    48,
+                    "highlight"
+                  ],
+                  [
+                    50,
+                    47,
+                    "highlight"
+                  ],
+                  [
+                    52,
+                    46,
+                    "highlight"
+                  ],
+                  [
+                    54,
+                    45,
+                    "highlight"
+                  ],
+                  [
+                    56,
+                    45,
+                    "highlight"
+                  ],
+                  [
+                    58,
+                    44,
+                    "highlight"
+                  ],
+                  [
+                    60,
+                    44,
+                    "highlight"
+                  ],
+                  [
+                    62,
+                    44,
+                    "highlight"
+                  ],
+                  [
+                    64,
+                    44,
+                    "highlight"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

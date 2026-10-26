@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: StoneCrabSoupRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_stonecrab_soup
+  displayName: "\uC9D1\uAC8C\uC0B4 \uC218\uD504"
+  description: "\uC190\uC9C8\uD55C \uC9D1\uAC8C\uC0B4\uC744 \uB123\uACE0 \uB053\uC778
+    \uBD80\uB4DC\uB7EC\uC6B4 \uC218\uD504. \uCCB4\uB825 40 \uD68C\uBCF5, 60\uCD08
+    \uB3D9\uC548 \uCD5C\uB300 \uCCB4\uB825 +25. \uB808\uC2DC\uD53C \uD574\uAE08 \uD6C4
+    \uC548\uB0B4\uB41C \uC870\uB9AC \uC21C\uC11C\uB97C \uB530\uB77C \uB9CC\uB4DC\uC138\uC694."
+  icon: {fileID: 21300000, guid: 97479af2ecefb534c947280e8d977931, type: 3}
+  resultItem: {fileID: 11400000, guid: 144f5269edc01a24582b39138b655268, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}
+    processType: 0
+    outputItem: {fileID: 11400000, guid: 680f962c223706440a54e04c7aa024c8, type: 2}
+  - inputItem: {fileID: 11400000, guid: 680f962c223706440a54e04c7aa024c8, type: 2}
+    processType: 4
+    outputItem: {fileID: 11400000, guid: 144f5269edc01a24582b39138b655268, type: 2}
+  unlockedByDefault: 0

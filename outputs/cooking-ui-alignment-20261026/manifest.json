@@ -1,0 +1,13 @@
+{
+  "created": "2026-10-26",
+  "provider": "PixelLab MCP pixelart_workbench",
+  "drawing_id": "18f0c3a8-d5a5-4337-ab25-9b7ed9a8cbb1",
+  "source": "../stove-pan-orthographic-20261026/stove-orthographic-recipe.json",
+  "change": {
+    "palette": "gas",
+    "before": "#397FA1",
+    "after": "#D93620"
+  },
+  "asset": "stove-orthographic-red",
+  "download": "https://api.pixellab.ai/mcp/pixel-tools/18f0c3a8-d5a5-4337-ab25-9b7ed9a8cbb1/assets/top/full.png"
+}

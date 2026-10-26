@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: ThunderSteamedEggRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_thunder_steamed_egg
+  displayName: "\uD669\uAE08 \uB2EC\uAC40\uCC1C"
+  description: "\uB0C4\uBE44\uC5D0\uC11C \uBD80\uB4DC\uB7FD\uAC8C \uC775\uD78C \uD669\uAE08\uBE5B
+    \uB2EC\uAC40\uCC1C. \uCCB4\uB825 35 \uD68C\uBCF5, 60\uCD08 \uB3D9\uC548 \uD22C\uCC99
+    \uACF5\uACA9\uB825 +3. \uB808\uC2DC\uD53C \uD574\uAE08 \uD6C4 \uC548\uB0B4\uB41C
+    \uC870\uB9AC \uC21C\uC11C\uB97C \uB530\uB77C \uB9CC\uB4DC\uC138\uC694."
+  icon: {fileID: 21300000, guid: 86225693e76c02246b830b4b9d5889dd, type: 3}
+  resultItem: {fileID: 11400000, guid: 62c78d2ffdb172a49b59a56c0174e335, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: a320f9404f3c4fa46aaf13def5bc7861, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: a320f9404f3c4fa46aaf13def5bc7861, type: 2}
+    processType: 4
+    outputItem: {fileID: 11400000, guid: 62c78d2ffdb172a49b59a56c0174e335, type: 2}
+  unlockedByDefault: 0

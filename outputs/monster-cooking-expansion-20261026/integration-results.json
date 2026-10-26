@@ -1,0 +1,119 @@
+{
+  "integration": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "items": 10,
+        "recipes": 6,
+        "foodEffects": 6,
+        "registeredFoods": 49,
+        "saved": true
+      },
+      "compiler": "codedom"
+    }
+  },
+  "runtime": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "lockedRecipeGuard": true,
+        "completed": 6,
+        "results": [
+          {
+            "recipe": "슬라임 푸딩",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "196(+5)",
+            "eaten": true,
+            "savedId": "ea424a28627335549beecbe05d70b5a6"
+          },
+          {
+            "recipe": "젤리 구슬꼬치",
+            "steps": 1,
+            "grade": "Medium",
+            "adjustment": 5,
+            "price": "320(+5)",
+            "eaten": true,
+            "savedId": "6ffb4ff286d09dd4a930e12a4b6084d2"
+          },
+          {
+            "recipe": "집게살 찜",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "336(+5)",
+            "eaten": true,
+            "savedId": "f2c9cc8586ff2c340b0552d6de4e0fed"
+          },
+          {
+            "recipe": "집게살 수프",
+            "steps": 2,
+            "grade": "Low",
+            "adjustment": 5,
+            "price": "364(+5)",
+            "eaten": true,
+            "savedId": "144f5269edc01a24582b39138b655268"
+          },
+          {
+            "recipe": "번개 오믈렛",
+            "steps": 1,
+            "grade": "Low",
+            "adjustment": 10,
+            "price": "350(+10)",
+            "eaten": true,
+            "savedId": "96fbeb77ef2de86499d644a181a55258"
+          },
+          {
+            "recipe": "황금 달걀찜",
+            "steps": 1,
+            "grade": "Failed",
+            "adjustment": 5,
+            "price": "196(+5)",
+            "eaten": true,
+            "savedId": "62c78d2ffdb172a49b59a56c0174e335"
+          }
+        ]
+      },
+      "compiler": "codedom"
+    }
+  },
+  "drops": {
+    "success": true,
+    "message": "Code executed successfully.",
+    "data": {
+      "result": {
+        "inventorySlots": 22,
+        "drops": [
+          {
+            "enemy": "Zombie1",
+            "item": "맑은 젤리핵",
+            "attempts": 1,
+            "icon": "slime-core",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          },
+          {
+            "enemy": "Zombie2",
+            "item": "돌껍질 집게살",
+            "attempts": 1,
+            "icon": "stonecrab-claw-v2",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          },
+          {
+            "enemy": "Zombie3",
+            "item": "번개알",
+            "attempts": 3,
+            "icon": "thunder-egg",
+            "worldSize": "(1.00, 1.00, 0.20)",
+            "collected": true
+          }
+        ]
+      },
+      "compiler": "codedom"
+    }
+  }
+}

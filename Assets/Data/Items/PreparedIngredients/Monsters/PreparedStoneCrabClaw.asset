@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: PreparedStoneCrabClaw
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 1
+  itemId: 3020
+  itemName: "\uC190\uC9C8\uD55C \uC9D1\uAC8C\uC0B4"
+  description: "\uB3CC\uAECD\uC9C8\uC744 \uAC08\uB77C \uC218\uD504\uC5D0 \uB123\uAE30
+    \uC88B\uAC8C \uC190\uC9C8\uD55C \uC9D1\uAC8C\uC0B4. \uB0C4\uBE44\uC5D0 \uB053\uC774\uBA74
+    \uC9D1\uAC8C\uC0B4 \uC218\uD504\uAC00 \uB41C\uB2E4."
+  icon: {fileID: 21300000, guid: c9180bd3960a6b44d860b2c878c75c9d, type: 3}
+  effectType: 1
+  price: 170
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  processResults:
+  - processType: 4
+    resultItem: {fileID: 11400000, guid: 144f5269edc01a24582b39138b655268, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: ca3f77b5ebc540745bc50cb7cce15475, type: 2}

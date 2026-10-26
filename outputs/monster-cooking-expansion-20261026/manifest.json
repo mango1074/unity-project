@@ -1,0 +1,90 @@
+{
+  "created": "2026-10-26",
+  "provider": "PixelLab MCP / Pixflux",
+  "purpose": "Originally generated as previews; subsequently integrated as ten items and six recipes in the Unity project",
+  "width": 64,
+  "height": 64,
+  "assets": [
+    {
+      "id": "slime-core",
+      "ko": "맑은 젤리핵",
+      "family": "slime",
+      "kind": "재료",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One large translucent sky-blue teardrop-shaped edible jelly core harvested from a fantasy slime. Pale cyan highlights, darker turquoise lower rim, one small aqua gem-like nucleus visible INSIDE. A food ingredient, no eyes, no mouth, no plate, no sparkles outside silhouette.",
+      "job_id": "ac63ce1b-67fc-4b4e-8b0a-3a80816cbd29",
+      "download": "https://api.pixellab.ai/mcp/images/ac63ce1b-67fc-4b4e-8b0a-3a80816cbd29/download"
+    },
+    {
+      "id": "slime-pudding",
+      "ko": "슬라임 푸딩",
+      "family": "slime",
+      "kind": "요리",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One finished sky-blue molded jelly pudding on a small round ivory ceramic plate with dark brown rim. A short fluted jelly dome, translucent cyan body and darker aqua base, tiny mint leaf on top. Visually soft and wobbly, appetizing fantasy dessert, no face, no cutlery.",
+      "job_id": "7ebff0b8-381a-47f5-a670-31374aa91675",
+      "download": "https://api.pixellab.ai/mcp/images/7ebff0b8-381a-47f5-a670-31374aa91675/download"
+    },
+    {
+      "id": "slime-skewer",
+      "ko": "젤리 구슬꼬치",
+      "family": "slime",
+      "kind": "요리",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One thin wooden skewer placed diagonally, threaded with THREE round glossy translucent jelly balls, sky-blue, turquoise, pale aqua, made from edible slime jelly core. Clearly separate round balls on one stick, no plate. Both skewer tips safely within canvas margins.",
+      "job_id": "0094e8d3-0d80-4b45-8fa8-4428810aff24",
+      "download": "https://api.pixellab.ai/mcp/images/0094e8d3-0d80-4b45-8fa8-4428810aff24/download"
+    },
+    {
+      "id": "stonecrab-claw-v2",
+      "ko": "돌껍질 집게살",
+      "family": "stonecrab",
+      "kind": "재료",
+      "prompt": "ONE isolated fantasy stone crab CLAW ingredient. Very recognizable C-shaped CRAB PINCER silhouette: two curved pointed jaws spread open in a large V-shaped gap, one large thick upper finger and one smaller hooked lower finger, joined at one bulky knuckle. Knuckle is at lower right, sharp open pincer jaws at upper left. Entire outer shell is rough angular SLATE BLUE GRAY ROCK, ivory meat is visible only in a small broken patch on knuckle. This must look like a single severed crab claw, NOT a log, NOT a meat roll, NOT sushi, NOT a steak, NOT a cylinder. No blood, no plate. Clean crisp cozy 16-bit RPG pixel-art inventory icon, restrained 3-tone shading, dark colored pixel outline, upper-left lighting, top-down three-quarter view. Centered on true transparent background, whole claw fits within 64x64 native pixels, minimum 6-pixel empty margin, no cropping, no text, no antialiasing.",
+      "job_id": "c03b9e0a-215f-4ea2-9141-aeafb952a0da",
+      "download": "https://api.pixellab.ai/mcp/images/c03b9e0a-215f-4ea2-9141-aeafb952a0da/download"
+    },
+    {
+      "id": "stonecrab-steamed-v2",
+      "ko": "집게살 찜",
+      "family": "stonecrab",
+      "kind": "요리",
+      "prompt": "ONE serving of cooked stone CRAB CLAW on a small round ivory plate with brown rim. Recognizable whole opened C-shaped crab PINCER on plate: two hooked pointed jaws with a clearly visible V-shaped empty gap between them, broad slate-blue rocky shell knuckle and fingers. A section of knuckle shell is cracked open and peeled back to reveal white cooked crab meat. Tiny green herb garnish beside claw. Must look like a cooked CRAB PINCER with fingers, NOT a steak, NOT a meat roll, NOT sushi, NOT a cylinder. Clean crisp cozy 16-bit RPG pixel-art inventory icon, restrained 3-tone shading, dark colored pixel outline, upper-left lighting, top-down three-quarter view. Centered on true transparent background, whole plate and claw fit within 64x64 native pixels, minimum 6-pixel empty margin, no cropping, no text, no cutlery, no antialiasing.",
+      "job_id": "d60ba794-12cc-41fa-ada3-aa70372b9605",
+      "download": "https://api.pixellab.ai/mcp/images/d60ba794-12cc-41fa-ada3-aa70372b9605/download"
+    },
+    {
+      "id": "stonecrab-soup",
+      "ko": "집게살 수프",
+      "family": "stonecrab",
+      "kind": "요리",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One round ivory ceramic bowl with dark brown rim filled with pale creamy golden seafood soup. Two large ivory crab meat chunks and a recognizable SMALL slate-blue-gray crab pincer rest on the surface, three green chive pixels. Cozy cooked seafood soup, no saucer, no cutlery.",
+      "job_id": "f95ba48c-b99a-4a2b-a588-675709ddbcf4",
+      "download": "https://api.pixellab.ai/mcp/images/f95ba48c-b99a-4a2b-a588-675709ddbcf4/download"
+    },
+    {
+      "id": "thunder-egg",
+      "ko": "번개알",
+      "family": "thunder",
+      "kind": "재료",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One upright plump fantasy thunderbird egg as food ingredient. Warm yellow gold eggshell with TWO large bold dark amber zigzag lightning stripes wrapping around it, pale cream highlight on upper left. Clear egg silhouette, whole uncracked shell, no nest, no plate, no floating effects.",
+      "job_id": "bc065a4a-3c37-4eb5-9c0d-491864da791d",
+      "download": "https://api.pixellab.ai/mcp/images/bc065a4a-3c37-4eb5-9c0d-491864da791d/download"
+    },
+    {
+      "id": "thunder-omelette",
+      "ko": "번개 오믈렛",
+      "family": "thunder",
+      "kind": "요리",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One plump folded golden yellow omelette on a small round ivory ceramic plate with dark brown rim. A curved half-moon egg fold with deep amber browned edges and TWO simple dark amber zigzag sear marks hinting at thunderbird egg origin, small green herb garnish. Clearly folded omelette not rice or fried egg, no cutlery.",
+      "job_id": "886181ce-afba-465a-bb28-e7c0052ce5fe",
+      "download": "https://api.pixellab.ai/mcp/images/886181ce-afba-465a-bb28-e7c0052ce5fe/download"
+    },
+    {
+      "id": "thunder-steamed-egg",
+      "ko": "황금 달걀찜",
+      "family": "thunder",
+      "kind": "요리",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object centered and fully inside canvas with at least 5px transparent margin on EVERY side, nothing cropped. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One small dark brown earthenware bowl with a thick rim holding fluffy domed bright golden-yellow steamed egg custard. Soft chunky custard surface rises above bowl, warm amber shading with a few fine green scallion pixels, one tiny amber zigzag mark. Clearly steamed egg, not soup, no saucer, no cutlery.",
+      "job_id": "5d4a3348-293e-4e93-b5ba-e0190916e817",
+      "download": "https://api.pixellab.ai/mcp/images/5d4a3348-293e-4e93-b5ba-e0190916e817/download"
+    }
+  ]
+}

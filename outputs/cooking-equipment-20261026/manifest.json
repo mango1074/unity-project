@@ -1,0 +1,30 @@
+{
+  "created": "2026-10-26",
+  "provider": "PixelLab MCP / Pixflux",
+  "width": 128,
+  "height": 128,
+  "purpose": "Cooking UI tool replacement; 정은기 scene only",
+  "assets": [
+    {
+      "id": "oven-open-v2",
+      "ko": "오븐",
+      "prompt": "Production standalone cooking UI sprite, native 128x128 crisp 16-bit pixel art, transparent background. ONE cozy terracotta brick OVEN viewed in FLAT FRONT ELEVATION. Perfectly symmetric front, absolutely NO isometric angle, NO visible side wall. Wide rectangular squat oven body from x16 to112 and y16 to114, warm orange-red bricks and dark brown iron trim. VERY LARGE EMPTY OPEN dark rectangular baking cavity on front, opening from x30 to98 and y35 to85, broad enough for a separate food sprite. Arched top edge of opening is fine but keep wide flat base and large dark interior. ONE thin metal rack at y82, little orange embers underneath at y94. Small chimney optional centered top. No closed door, no glass, no food, no UI frame, no background or shadow, no text. Bold dark 1px colored outline, simple 3-tone chunky clusters, warm top-left highlights, same cozy copper and cast-iron palette as fantasy kitchen equipment. At least 8px true transparent margin around entire oven. This is a FRONT-FACING OVEN sprite, not a pizza oven viewed from an angle.",
+      "job_id": "eaeef2a9-9ed1-4ecc-a65f-325b210ece4b",
+      "download": "https://api.pixellab.ai/mcp/images/eaeef2a9-9ed1-4ecc-a65f-325b210ece4b/download"
+    },
+    {
+      "id": "frying-pan-burner",
+      "ko": "프라이팬",
+      "prompt": "Use case: stylized-concept. Production cooking-minigame UI equipment sprite for a cozy fantasy restaurant RPG. Native 128x128 pixel art, clean hand-pixelled 16-bit game style, crisp dark brown 1-pixel outlines, restrained warm copper, cream highlights and charcoal cast iron palette, 3-tone clustered shading, warm upper-left light. ONE standalone complete kitchen appliance, centered fully inside canvas with at least 8px transparent padding. Truly transparent background. No text, no UI border, no room, no wall, no floor, no person, no utensils, NO FOOD baked into image, no blur or antialiasing. Front-facing slightly elevated view, not isometric. Important: broad EMPTY cooking space must be visible so the game can overlay an ingredient icon there. A round black cast-iron FRYING PAN resting above a small square copper portable burner. Pan has a wide open flat charcoal interior centered slightly left and high, around canvas (52,48), open interior about 42x30 pixels to display an ingredient icon. One long dark wooden handle extends to upper right, fully inside margins. Pan's front rim below the cooking surface is visible. Small orange gas flame visible BELOW pan, compact copper burner body with ONE knob under it. No lid, no steam, no food. Clear recognizable skillet silhouette, complete pan and burner treated as ONE appliance.",
+      "job_id": "eeebe14a-9166-40b0-b030-c89f56f975f8",
+      "download": "https://api.pixellab.ai/mcp/images/eeebe14a-9166-40b0-b030-c89f56f975f8/download"
+    },
+    {
+      "id": "cooking-pot-burner",
+      "ko": "냄비",
+      "prompt": "Use case: stylized-concept. Production cooking-minigame UI equipment sprite for a cozy fantasy restaurant RPG. Native 128x128 pixel art, clean hand-pixelled 16-bit game style, crisp dark brown 1-pixel outlines, restrained warm copper, cream highlights and charcoal cast iron palette, 3-tone clustered shading, warm upper-left light. ONE standalone complete kitchen appliance, centered fully inside canvas with at least 8px transparent padding. Truly transparent background. No text, no UI border, no room, no wall, no floor, no person, no utensils, NO FOOD baked into image, no blur or antialiasing. Front-facing slightly elevated view, not isometric. Important: broad EMPTY cooking space must be visible so the game can overlay an ingredient icon there. A wide OPEN copper cooking POT with two small side handles on a compact square charcoal-and-copper portable burner. NO LID. Broad visible oval opening centered around canvas (64,44), about 52x30 pixels, filled with plain dark warm brown liquid and only a few tiny edge bubbles. Leave middle of liquid EMPTY for an ingredient icon. Warm copper rounded pot body below opening, pale gold rim, two symmetric handles. A few small orange flames underneath pot and ONE simple burner knob. No steam clouds covering opening. Complete pot and burner treated as ONE appliance, entirely inside central 112x112 pixels.",
+      "job_id": "fec3e477-8e17-49c2-a28b-c5e57a048835",
+      "download": "https://api.pixellab.ai/mcp/images/fec3e477-8e17-49c2-a28b-c5e57a048835/download"
+    }
+  ]
+}

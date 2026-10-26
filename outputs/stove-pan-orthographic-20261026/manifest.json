@@ -1,0 +1,39 @@
+{
+  "created": "2026-10-26",
+  "provider": "PixelLab MCP pixelart_workbench",
+  "purpose": "Strict perpendicular top-down Fry UI correction and new Stove UI in 정은기 scene only",
+  "assets": [
+    {
+      "id": "frying-pan-orthographic",
+      "ko": "프라이팬",
+      "provider": "PixelLab MCP pixelart_workbench",
+      "drawing_id": "6c8e0b04-6196-456d-ba02-3e85e9d20352",
+      "recipe_file": "frying-pan-orthographic-recipe.json",
+      "native_size": [
+        128,
+        128
+      ],
+      "cooking_surface_center": [
+        64,
+        79
+      ],
+      "download": "https://api.pixellab.ai/mcp/pixel-tools/6c8e0b04-6196-456d-ba02-3e85e9d20352/assets/top/full.png"
+    },
+    {
+      "id": "stove-orthographic",
+      "ko": "스토브",
+      "provider": "PixelLab MCP pixelart_workbench",
+      "drawing_id": "35f0af5a-e77d-4356-9867-c808fc3876fc",
+      "recipe_file": "stove-orthographic-recipe.json",
+      "native_size": [
+        128,
+        128
+      ],
+      "cooking_surface_center": [
+        64,
+        58
+      ],
+      "download": "https://api.pixellab.ai/mcp/pixel-tools/35f0af5a-e77d-4356-9867-c808fc3876fc/assets/top/full.png"
+    }
+  ]
+}

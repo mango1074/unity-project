@@ -1,0 +1,153 @@
+{
+  "created": "2026-10-26",
+  "provider": "PixelLab MCP / Pixflux",
+  "purpose": "Preview only, no Unity assets or scenes modified",
+  "width": 64,
+  "height": 64,
+  "assets": [
+    {
+      "id": "nightcap-raw",
+      "ko": "밤빛 버섯",
+      "family": "nightcap",
+      "kind": "재료",
+      "job_id": "bf05a6be-144a-41cb-a276-c163cd330ec5",
+      "download": "https://api.pixellab.ai/mcp/images/bf05a6be-144a-41cb-a276-c163cd330ec5/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One plump edible fantasy mushroom, deep indigo violet cap with three small turquoise bioluminescent spots, pale ivory chunky stem, slightly curled cap rim. A harvested mushroom ingredient, no plate."
+    },
+    {
+      "id": "nightcap-prepared",
+      "ko": "손질한 밤빛 버섯",
+      "family": "nightcap",
+      "kind": "손질",
+      "job_id": "e95da450-7c13-4bbb-8683-62223609fcb5",
+      "download": "https://api.pixellab.ai/mcp/images/e95da450-7c13-4bbb-8683-62223609fcb5/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. A small neat pile of three freshly sliced edible nightcap mushroom pieces. Deep indigo violet skin with turquoise dots on the outside, broad ivory cross sections and gills inside. Clearly cut from a purple nightcap mushroom, no whole mushroom, no plate."
+    },
+    {
+      "id": "nightcap-grilled",
+      "ko": "밤빛 버섯구이",
+      "family": "nightcap",
+      "kind": "요리",
+      "job_id": "1032603f-51ed-4b36-82ec-d99452979645",
+      "download": "https://api.pixellab.ai/mcp/images/1032603f-51ed-4b36-82ec-d99452979645/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One finished serving of grilled nightcap mushrooms on a small round ivory ceramic plate with a dark brown rim. Two deep violet mushroom caps with turquoise dots still visible, browned ivory cut faces with golden grill marks. Appetizing and simple, dish and food occupy most icon, no cutlery."
+    },
+    {
+      "id": "nightcap-soup",
+      "ko": "밤빛 버섯수프",
+      "family": "nightcap",
+      "kind": "요리",
+      "job_id": "e022cfd9-1122-4637-a87d-d9f07c1d54dd",
+      "download": "https://api.pixellab.ai/mcp/images/e022cfd9-1122-4637-a87d-d9f07c1d54dd/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One round ivory ceramic bowl with a dark brown rim containing thick pale turquoise cream soup. Three recognizable dark indigo violet mushroom slices with tiny turquoise spots float visibly on the surface. Appetizing cozy magical mushroom soup, no cutlery, no saucer."
+    },
+    {
+      "id": "carapace-meat-raw",
+      "ko": "단단한 마수살",
+      "family": "carapace",
+      "kind": "재료",
+      "job_id": "ca6190e5-fd2f-4940-b982-8e3ec7b12151",
+      "download": "https://api.pixellab.ai/mcp/images/ca6190e5-fd2f-4940-b982-8e3ec7b12151/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One clean chunky cut of fantasy beast meat partly encased in a ridged dark olive brown hard carapace. Salmon orange edible flesh visible at one cut end, pale cream fat band. Friendly food ingredient, no bones, no plate."
+    },
+    {
+      "id": "carapace-meat-prepared",
+      "ko": "손질한 마수살",
+      "family": "carapace",
+      "kind": "손질",
+      "job_id": "890e8ab7-0b9a-413a-9194-168adc8ebfaf",
+      "download": "https://api.pixellab.ai/mcp/images/890e8ab7-0b9a-413a-9194-168adc8ebfaf/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. Three chunky cubes of clean salmon orange fantasy beast meat, each with a thin olive brown carapace rind and cream fat band, cut ready for cooking. Show broad orange cut surfaces. Neat ingredient pile, no blood, no plate."
+    },
+    {
+      "id": "carapace-meat-stew",
+      "ko": "마수 스튜",
+      "family": "carapace",
+      "kind": "요리",
+      "job_id": "fcd2621f-8e2d-486a-9909-ba310cb9afc0",
+      "download": "https://api.pixellab.ai/mcp/images/fcd2621f-8e2d-486a-9909-ba310cb9afc0/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One round ivory ceramic bowl with dark brown rim containing rich amber brown stew. Three large chunky salmon orange beast meat cubes with dark olive carapace rind visible above the sauce, a few green herb pixels. Clearly hearty cooked stew, not raw meat, no cutlery, no saucer."
+    },
+    {
+      "id": "carapace-meat-roast",
+      "ko": "바삭 마수구이",
+      "family": "carapace",
+      "kind": "요리",
+      "job_id": "5491188a-bd39-4885-b0ad-a87838a2c2c3",
+      "download": "https://api.pixellab.ai/mcp/images/5491188a-bd39-4885-b0ad-a87838a2c2c3/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One finished serving of roasted carapace beast meat on a small round ivory ceramic plate with dark brown rim. Oval dark olive brown crispy ridged crust cracked open to show juicy golden salmon orange cooked meat inside, dark toasted highlights. Clearly edible roast, no face, no cutlery."
+    },
+    {
+      "id": "red-sinew-raw",
+      "ko": "붉은 힘줄살",
+      "family": "sinew",
+      "kind": "재료",
+      "job_id": "86488430-976a-4ccd-854e-1a75575b7de4",
+      "download": "https://api.pixellab.ai/mcp/images/86488430-976a-4ccd-854e-1a75575b7de4/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One clean boneless butcher cut of deep red fantasy beast meat with two distinct pale pink wavy tendon stripes running along it. A plump tapered ingredient with no blood or viscera, no plate."
+    },
+    {
+      "id": "red-sinew-prepared",
+      "ko": "손질한 붉은 힘줄살",
+      "family": "sinew",
+      "kind": "손질",
+      "job_id": "ad216aea-e75d-42dc-bfd4-1c9a3d0ef6dc",
+      "download": "https://api.pixellab.ai/mcp/images/ad216aea-e75d-42dc-bfd4-1c9a3d0ef6dc/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. A neat small pile of three short strips of deep red fantasy beast meat, with distinct pale pink wavy tendon lines showing lengthwise. Clean boneless cut ingredient pieces ready to stir fry, no blood, no plate."
+    },
+    {
+      "id": "red-sinew-stirfry",
+      "ko": "힘줄 볶음",
+      "family": "sinew",
+      "kind": "요리",
+      "job_id": "5a60a352-037f-41ef-8eea-38b846046848",
+      "download": "https://api.pixellab.ai/mcp/images/5a60a352-037f-41ef-8eea-38b846046848/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One finished serving of glossy reddish brown stir-fried fantasy beast meat strips on a small round ivory ceramic plate with a dark brown rim. Pale golden tendon stripes still visible in the curled strips, a few green scallion slices and red pepper pieces. Rich appetizing glazed food, not raw meat, no cutlery."
+    },
+    {
+      "id": "red-sinew-skewer",
+      "ko": "붉은 고기꼬치",
+      "family": "sinew",
+      "kind": "요리",
+      "job_id": "00944fb8-f16c-4e6d-8f36-2dc0c71c0a9f",
+      "download": "https://api.pixellab.ai/mcp/images/00944fb8-f16c-4e6d-8f36-2dc0c71c0a9f/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One finished grilled meat skewer laid diagonally across a small round ivory ceramic plate with dark brown rim. One wooden stick threading three thick red-brown roasted beast meat chunks with pale golden tendon stripes and dark grill marks, a tiny green garnish. Clear skewer silhouette, no cutlery."
+    },
+    {
+      "id": "crimson-loin-raw",
+      "ko": "심홍 등심",
+      "family": "crimson",
+      "kind": "재료",
+      "job_id": "891b8044-056a-45b7-8768-1f428f1e71c8",
+      "download": "https://api.pixellab.ai/mcp/images/891b8044-056a-45b7-8768-1f428f1e71c8/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One premium thick rounded crimson fantasy beef loin cut, burgundy red flesh with delicate branching golden cream marbling, thin rich purple outer edge. Clearly a luxurious rare ingredient, no spikes, no jewels, no plate."
+    },
+    {
+      "id": "crimson-loin-prepared",
+      "ko": "손질한 심홍 등심",
+      "family": "crimson",
+      "kind": "손질",
+      "job_id": "78dac56c-45f0-4334-9e6c-d0261676fc18",
+      "download": "https://api.pixellab.ai/mcp/images/78dac56c-45f0-4334-9e6c-d0261676fc18/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. Two neat thick medallion steaks sliced from premium crimson fantasy beast loin, one slightly overlapping the other. Burgundy red flesh, distinct branching golden cream marbling, narrow rich purple outer edge. Clean raw ingredient, no blood, no plate."
+    },
+    {
+      "id": "crimson-loin-steak",
+      "ko": "심홍 스테이크",
+      "family": "crimson",
+      "kind": "요리",
+      "job_id": "82532456-c9b2-4301-b5bb-fc9f9896f707",
+      "download": "https://api.pixellab.ai/mcp/images/82532456-c9b2-4301-b5bb-fc9f9896f707/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One luxurious thick fantasy beast steak on a small round ivory ceramic plate with dark brown rim. Deep mahogany seared crust, distinctive golden cream marbling, one sliced end reveals a crimson pink center with purple edge, a small pat of golden butter and tiny green herb. Appetizing cooked steak, no cutlery."
+    },
+    {
+      "id": "crimson-loin-roast",
+      "ko": "심홍 통구이",
+      "family": "crimson",
+      "kind": "요리",
+      "job_id": "d4267967-ddc3-46a9-a754-c5874b74ee91",
+      "download": "https://api.pixellab.ai/mcp/images/d4267967-ddc3-46a9-a754-c5874b74ee91/download",
+      "prompt": "Production inventory item sprite for a cozy fantasy monster-hunting cooking RPG. ONE isolated item, 64x64 native pixel art, clean 16-bit hand-pixelled look, crisp 1-pixel dark colored outline, compact readable silhouette, restrained clustered shading with 3 tones per material, warm light from upper left, three-quarter top-down view. Object fully inside canvas with at least 5px transparent margin on every side, no cropped pixels. Transparent background. No text, no UI frame, no ground shadow, no hands, no characters, no face, no gore, no blur, no antialiasing. One luxurious whole roasted fantasy beast loin on an oval ivory ceramic platter with dark brown rim. Plump long burgundy mahogany roast with golden scored crosshatch crust, rich purple edging, one carved crimson pink slice leaning at front and a tiny green herb garnish. Clear whole roast silhouette, no bones, no cutlery."
+    }
+  ]
+}

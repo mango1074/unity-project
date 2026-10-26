@@ -1,0 +1,25 @@
+{
+  "created": "2026-10-26",
+  "provider": "PixelLab MCP / Pixflux + pixelart_workbench",
+  "width": 128,
+  "height": 128,
+  "purpose": "Strict top-down replacements for Fry and Boil cooking UI in 정은기 only",
+  "assets": [
+    {
+      "id": "frying-pan-topdown",
+      "ko": "프라이팬",
+      "prompt": "Production cooking UI sprite, native 128x128 pixel art, transparent background. STRICT TRUE TOP-DOWN PLAN VIEW, orthographic camera looking VERTICALLY STRAIGHT DOWN at 90 degrees, like a Zelda inventory map prop. Black cast-iron frying pan with wooden dark handle pointing diagonally upper right. The pan basin is a PERFECT ROUND CIRCLE, same width and height, NOT AN ELLIPSE. Draw only concentric circular top rim and empty flat dark gray circular cooking surface; no visible side walls or front face. Pan basin centered around pixel (53,73), round outer rim about 74px diameter. Long handle fits inside upper-right margin. Under pan a flat copper square hotplate viewed from EXACTLY overhead, axis-aligned square with only top-plane corners visible. NO thickness, NO front knobs, NO underside flames, NO perspective, NO isometric, NO quarter view. Warm copper and charcoal palette, simple 16-bit hand-pixelled style, crisp 1px dark outline, basic 3-tone pixel clusters, upper-left highlight, no gradients, no antialiasing. NO food, no steam, no letters, no interface frame, no ground shadow. At least 8 transparent pixels of padding on all canvas edges. The empty circular basin must be obvious and large enough for a separate ingredient icon.",
+      "job_id": "dc9af758-c820-4871-b289-f6ba59890c51",
+      "download": "https://api.pixellab.ai/mcp/images/dc9af758-c820-4871-b289-f6ba59890c51/download"
+    },
+    {
+      "id": "cooking-pot-topdown-pixellab",
+      "ko": "냄비",
+      "provider": "PixelLab pixelart_workbench",
+      "drawing_id": "f45d9ef1-9b7c-459d-a4dd-19addc665051",
+      "description": "Strict overhead copper ring and symmetric loop handles; exact native-pixel drawing.",
+      "recipe_file": "pot-drawing-recipe.json",
+      "download": "https://api.pixellab.ai/mcp/pixel-tools/f45d9ef1-9b7c-459d-a4dd-19addc665051/assets/top/full.png"
+    }
+  ]
+}
