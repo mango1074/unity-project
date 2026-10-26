@@ -67,10 +67,13 @@ public class Enemy : MonoBehaviour
     protected LayerMask PlayerInteractLayer => playerInteractLayer;
     protected float AttackDamage => damage;
     protected float AttackRange => attackDetectRange;
+    protected float DetectionRange => followDetectRange;
     protected float AttackImpactDelay => Mathf.Max(0f, attackDur);
     protected float Health => health;
     // 사망 페이드가 끝나기 전에도 전투 관리자가 처치 여부를 확인할 수 있다.
     public bool IsDead => isDying;
+    public float CurrentHealth => health;
+    public float MaximumHealth => maxHealth;
     protected float MaxHealth => maxHealth;
     protected Vector2 LastMoveDirection
     {
@@ -183,7 +186,7 @@ public class Enemy : MonoBehaviour
         }
 
         float distance = Vector2.Distance(CenterPosition, target.position);
-        if (distance <= attackDetectRange && CanAttack())
+        if ((WantsPriorityAttack || distance <= attackDetectRange) && CanAttack())
         {
             StartAttack();
         }
@@ -202,9 +205,22 @@ public class Enemy : MonoBehaviour
     /// 상태 이상이나 보스 패턴 전환 등으로 공격 시작을 막을 때 오버라이드하기
     protected virtual bool CanAttack() => true;
 
+    // 보스의 시간제 패턴은 일반 공격 사거리 밖에서도 시작할 수 있다.
+    // 진행 중인 공격과 소환 직후 대기는 FixedUpdate의 기존 검사로 보호된다.
+    protected virtual bool WantsPriorityAttack => false;
+
+    // 자폭형처럼 별도 접촉 피해를 사용하지 않는 적의 확장 지점.
+    protected virtual bool CanDealContactDamage => true;
+
+    // 착지 등 별도 타격 직후 접촉 피해까지 겹쳐 들어오는 것을 방지한다.
+    protected void DelayContactDamage(float duration)
+    {
+        nextContactDamageAt = Mathf.Max(nextContactDamageAt, Time.time + Mathf.Max(0f, duration));
+    }
+
     private void TryDealContactDamage()
     {
-        if (!initialized || isDying || !isActiveAndEnabled || Time.time < spawnReadyAt
+        if (!initialized || isDying || !isActiveAndEnabled || !CanDealContactDamage || Time.time < spawnReadyAt
             || enemyData.contactDamage <= 0f || Time.time < nextContactDamageAt
             || playerBodyColliders == null || Manager.Instance == null
             || (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return;
@@ -256,7 +272,7 @@ public class Enemy : MonoBehaviour
         yield return AttackRoutine();
 
         attackCoroutine = null;
-        if (!gameObject.activeInHierarchy)
+        if (!gameObject.activeInHierarchy || isDying)
             yield break;
 
         rb.bodyType = RigidbodyType2D.Dynamic;
@@ -406,6 +422,14 @@ public class Enemy : MonoBehaviour
 
     /// <summary>피격 애니메이션이나 보스 페이즈 판정을 추가할 때 오버라이드한다.</summary>
     protected virtual void OnDamaged(float receivedDamage, bool isCritical) { }
+
+    /// 자폭도 일반 사망과 동일한 처치 집계, 드롭, 콜라이더 해제, 페이드를 사용한다.
+    protected void SelfDestruct()
+    {
+        if (isDying) return;
+        health = 0f;
+        Die();
+    }
 
     private void Die()
     {

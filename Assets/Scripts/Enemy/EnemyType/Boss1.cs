@@ -1,174 +1,295 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-/// 한 칸 앞 3x3 → 같은 중심의 9x9(중앙 3x3 제외) → 15x15(중앙 9x9 제외) → 추적 재개.
+/// <summary>전방 검기 공격과 사라진 상태의 가로/세로 검기 패턴을 사용하는 보스.</summary>
 public class Boss1 : Enemy
 {
-    [Header("Ground Slam")]
-    [SerializeField, Min(0f)] private float firstWarningTime = 0.8f;
-    [SerializeField, Min(0f)] private float impactDelay = 0.2f;
-    [SerializeField, Min(0f)] private float secondWarningTime = 0.8f;
-    [SerializeField, Min(0f)] private float thirdWarningTime = 0.8f;
-    [SerializeField, Min(0f)] private float recoveryTime = 0.6f;
-    [Tooltip("패턴 종료 후 즉시 재공격하지 않고 추적하는 시간")]
-    [SerializeField, Min(0f)] private float moveTime = 1.2f;
-    [SerializeField] private Material groundMaterial;
-    private float nextAttackTime;
-    private GameObject effectRoot;
-    private Mesh effectMesh;
-    private readonly List<Vector3> vertices = new List<Vector3>();
-    private readonly List<Color> colors = new List<Color>();
-    private readonly List<int> triangles = new List<int>();
+    [Header("Forward Blade Attack")]
+    [SerializeField, Min(0.01f)] private float attackWidth = 3f;
+    [SerializeField, Min(0.01f)] private float attackLength = 4f;
+    [SerializeField, Min(0f)] private float attackReadyTime = 0.8f;
+    [SerializeField, Min(0f)] private float attackEndTime = 2f;
+    [Tooltip("공격 모션 시작 후 검기가 발사되기까지의 시간")]
+    [SerializeField, Min(0f)] private float bladeLaunchDelay = 0.2f;
+    [SerializeField, Min(0.01f)] private float bladeFlightTime = 0.5f;
+    [SerializeField] private Sprite bladeSprite;
+    [Tooltip("검기의 진행 방향 두께. 외형을 바꿔도 기존 타격 판정을 유지한다.")]
+    [SerializeField, Min(0.01f)] private float bladeDepth = 1.2f;
 
-    protected override bool CanAttack() => base.CanAttack() && Time.time >= nextAttackTime;
+    [Header("Vanish Cross Skill")]
+    [Tooltip("소환 후 첫 스킬까지, 이후 스킬 종료부터 다음 스킬까지의 대기 시간(초)")]
+    [SerializeField, Min(0.1f)] private float skillInterval = 10f;
+    [SerializeField, Min(0.1f)] private float skillWarningTime = 1f;
+    [SerializeField, Min(0.1f)] private float skillBladeFlightTime = 0.8f;
+    [SerializeField, Min(0f)] private float skillBetweenWaves = 0.3f;
+    [Tooltip("다시 나타난 후 움직이거나 일반 공격하기 전의 대기 시간")]
+    [SerializeField, Min(0f)] private float skillRecoveryTime = 0.5f;
+
+    [Header("Landing Attack")]
+    [Tooltip("플레이어 위치에 경고를 고정한 뒤, 공중에서 등장하기까지의 시간")]
+    [SerializeField, Min(0.1f)] private float landingWarningTime = 1f;
+    [Tooltip("공격 모션을 시작하고 바닥에 닿기까지의 시간. 착지 순간 피해가 발생합니다.")]
+    [SerializeField, Min(0.05f)] private float landingDropTime = 0.25f;
+    [SerializeField, Min(0f)] private float landingHeight = 2.5f;
+
+    private const float SkillLength = 9f;
+    private const float SkillWidth = 3f;
+    private static readonly Vector2 LandingSize = new Vector2(4f, 4f);
+    private float nextSkillAt;
+    private bool encounterActive;
+    private Vector2 skillCenter;
+    private Vector2 vanishedPosition;
+    private bool isVanished;
+    private Renderer[] hiddenRenderers;
+    private bool[] previousRenderingOff;
+    private Collider2D[] hiddenColliders;
+    private bool[] previousColliderEnabled;
+
+    private GameObject flyingBlade;
+
+    public void SetSkillCenter(Vector2 center) => skillCenter = center;
+
+    // 씬에 남겨둔 프리팹 견본이 시간만 지나 원격 스킬을 실행하지 않도록
+    // 실제 보스 소환을 완료한 전투 관리자가 명시적으로 활성화한다.
+    public void ActivateEncounter(Vector2 center)
+    {
+        SetSkillCenter(center);
+        if (encounterActive) return;
+        encounterActive = true;
+        nextSkillAt = Time.time + Mathf.Max(0.1f, skillInterval);
+    }
+
+    protected override bool WantsPriorityAttack => encounterActive && Time.time >= nextSkillAt;
 
     protected override IEnumerator AttackRoutine()
     {
-        Vector2 toward = Target.position - CenterPosition;
-        Vector2 direction = toward.sqrMagnitude < 0.001f ? LastMoveDirection
-            : Mathf.Abs(toward.x) >= Mathf.Abs(toward.y)
-                ? (toward.x < 0f ? Vector2.left : Vector2.right)
-                : (toward.y < 0f ? Vector2.down : Vector2.up);
-        LastMoveDirection = direction;
-        // 한 칸은 항상 월드 1유닛으로 계산한다.
-        // 세 타격의 중심을 한 번만 결정한다. 플레이어가 움직여도 안전지대는 이동하지 않는다.
-        Vector2 center = CenterPosition + direction;
-        Rect[] inner = { new Rect(center - Vector2.one * 1.5f, Vector2.one * 3f) };
-        Rect[] ring = RingAreas(center, 9f, 3f);
-        Rect[] outerRing = RingAreas(center, 15f, 9f);
-        Material material = groundMaterial != null ? groundMaterial : Resources.Load<Material>("EnemySpawn/Dirt");
-        if (material == null)
+        if (WantsPriorityAttack)
         {
-            Debug.LogError("Boss1 Ground Material을 연결하세요. 예고 없는 공격은 취소합니다.", this);
-            nextAttackTime = Time.time + 1f;
+            yield return VanishCrossRoutine();
             yield break;
         }
-        ClearGround();
-        effectRoot = new GameObject("Boss1 Ground Warning and Cracks");
-        effectMesh = new Mesh { name = "Boss1 ground mesh" };
-        effectMesh.MarkDynamic();
-        effectRoot.AddComponent<MeshFilter>().sharedMesh = effectMesh;
-        var renderer = effectRoot.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = material;
-        renderer.sortingOrder = 5;
-        yield return Slam(inner, direction, firstWarningTime);
-        yield return Slam(ring, direction, secondWarningTime);
-        yield return Slam(outerRing, direction, thirdWarningTime);
+
+        Vector2 origin = CenterPosition;
+        Vector2 toward = Target.position - origin;
+        Vector2 direction = Mathf.Abs(toward.x) >= Mathf.Abs(toward.y)
+            ? (toward.x < 0f ? Vector2.left : Vector2.right)
+            : (toward.y < 0f ? Vector2.down : Vector2.up);
+        float width = Mathf.Max(0.01f, attackWidth);
+        float length = Mathf.Max(0.01f, attackLength);
+        float duration = Mathf.Max(0.01f, bladeFlightTime);
+        float readyTime = Mathf.Max(0f, attackReadyTime);
+        float launchDelay = Mathf.Max(0f, bladeLaunchDelay);
+        LastMoveDirection = direction;
+        yield return PrepareAttack(origin + direction * length * 0.5f,
+            BoxSize(direction, length, width), direction, readyTime, launchDelay);
+        yield return FlyBlade(origin, direction, length, width, duration);
+        yield return new WaitForSeconds(Mathf.Max(0f, attackEndTime));
+    }
+
+    private IEnumerator VanishCrossRoutine()
+    {
+        // 추적 중인 보스/플레이어 위치가 아닌 고정된 전투 구역 중심을 사용한다.
+        Vector2 center = skillCenter;
+        Vanish();
+        yield return SkillWave(center, Vector2.right); // 9 x 3, 왼쪽 → 오른쪽
+        if (skillBetweenWaves > 0f) yield return new WaitForSeconds(skillBetweenWaves);
+        yield return SkillWave(center, Vector2.down);  // 3 x 9, 위 → 아래
+        yield return LandingRoutine();
+        if (skillRecoveryTime > 0f) yield return new WaitForSeconds(skillRecoveryTime);
+        nextSkillAt = Time.time + Mathf.Max(0.1f, skillInterval);
+    }
+
+    private IEnumerator LandingRoutine()
+    {
+        // 이 시점에 한 번만 저장한다. 경고 중 플레이어가 이동해도 추적하지 않는다.
+        Vector2 landingCenter = Target != null ? Target.position : skillCenter;
+        Vector2 centerOffset = CenterPosition - Rigidbody.position;
+        Vector2 landingPosition = landingCenter - centerOffset;
+        float warningTime = Mathf.Max(0.1f, landingWarningTime);
+        float dropTime = Mathf.Max(0.05f, landingDropTime);
+        ShowAttackArea(landingCenter, LandingSize, warningTime + dropTime);
+        yield return new WaitForSeconds(warningTime);
+
+        // 외형만 먼저 드러낸다. 착지 전까지 콜라이더/피격은 계속 비활성화한다.
+        SetBodyPosition(landingPosition + Vector2.up * landingHeight);
+        RestoreRenderers();
+        LastMoveDirection = Vector2.down;
+        PlayAttackAnimation(LastMoveDirection);
         float elapsed = 0f;
-        float recovery = Mathf.Max(0.05f, recoveryTime);
-        while (elapsed < recovery)
+        while (elapsed < dropTime)
         {
-            Draw(outerRing, false, elapsed + 0.25f, 1f - elapsed / recovery);
             yield return null;
-            elapsed += Time.deltaTime;
+            elapsed = Mathf.Min(dropTime, elapsed + Time.deltaTime);
+            float t = elapsed / dropTime;
+            // 아래로 가속하며 떨어져 착지하는 느낌을 낸다.
+            SetBodyPosition(landingPosition + Vector2.up * (landingHeight * (1f - t * t)));
         }
-        ClearGround();
-        nextAttackTime = Time.time + Mathf.Max(0f, moveTime);
-        // 종료하면 Enemy.RunAttack이 물리 상태와 이동을 복구한다.
+
+        // 중심 오프셋을 보정하여 경고 중앙과 실제 공격 중심을 일치시킨다.
+        DelayContactDamage(Mathf.Max(0.1f, skillRecoveryTime));
+        Reappear(landingPosition);
+        DamagePlayerInBox(landingCenter, LandingSize);
     }
 
-    private IEnumerator Slam(Rect[] areas, Vector2 direction, float warningTime)
+    private IEnumerator SkillWave(Vector2 center, Vector2 direction)
     {
-        float warning = Mathf.Max(0f, warningTime);
-        float delay = Mathf.Max(0.01f, impactDelay);
+        float warningTime = Mathf.Max(0.1f, skillWarningTime);
+        ShowAttackArea(center, BoxSize(direction, SkillLength, SkillWidth), warningTime);
+        yield return new WaitForSeconds(warningTime);
+        // 시작점을 경고 영역의 가장자리로 설정한다. 경고 자체에는 피해가 없다.
+        yield return FlyBlade(center - direction * (SkillLength * 0.5f), direction,
+            SkillLength, SkillWidth, Mathf.Max(0.1f, skillBladeFlightTime));
+    }
+
+    private IEnumerator FlyBlade(Vector2 origin, Vector2 direction, float length, float width, float duration)
+    {
+        float depth = Mathf.Min(length, Mathf.Max(0.01f, bladeDepth));
+        CreateBlade(direction, width, depth);
         float elapsed = 0f;
-        while (elapsed < warning)
+        float previousFront = 0f;
+        bool hasHit = false;
+
+        while (elapsed < duration)
         {
-            Draw(areas, true, elapsed / (warning + delay), 1f);
+            elapsed = Mathf.Min(duration, elapsed + Time.deltaTime);
+            float center = Mathf.Lerp(depth * 0.5f, length - depth * 0.5f, elapsed / duration);
+            float front = Mathf.Min(length, center + depth * 0.5f);
+            float back = Mathf.Max(0f, Mathf.Min(previousFront, center - depth * 0.5f));
+            if (flyingBlade != null)
+                flyingBlade.transform.position = origin + direction * center;
+
+            // 이전 프레임부터 지나온 구간도 검사해서 빠르게 날아가도 관통하지 않는다.
+            // 한 발에 한 번만 피해를 주며, 판정은 경고 범위 밖으로 나가지 않는다.
+            if (!hasHit)
+                hasHit = DamagePlayerInBox(origin + direction * ((back + front) * 0.5f),
+                    BoxSize(direction, front - back, width));
+            previousFront = front;
             yield return null;
-            elapsed += Time.deltaTime;
         }
-        PlayAttackAnimation(direction);
-        elapsed = 0f;
-        while (elapsed < delay)
+
+        ClearBlade();
+    }
+
+    private void Vanish()
+    {
+        vanishedPosition = Rigidbody.position;
+        isVanished = true;
+        // GameObject를 비활성화하면 패턴 코루틴과 보스 HUD까지 멈추므로 외형/판정만 끈다.
+        // forceRenderingOff는 SPUM 애니메이션의 enabled/색상 키에 덮어써지지 않는다.
+        hiddenRenderers = GetComponentsInChildren<Renderer>(true);
+        previousRenderingOff = new bool[hiddenRenderers.Length];
+        for (int i = 0; i < hiddenRenderers.Length; i++)
         {
-            Draw(areas, true, (warning + elapsed) / (warning + delay), 1f);
-            yield return null;
-            elapsed += Time.deltaTime;
+            previousRenderingOff[i] = hiddenRenderers[i].forceRenderingOff;
+            hiddenRenderers[i].forceRenderingOff = true;
         }
-        Draw(areas, false, 0f, 1f);
-        // 여러 영역/콜라이더에 걸쳐도 한 타격당 피해는 한 번만 준다.
-        foreach (Rect area in areas)
-            if (DamagePlayerInBox(area.center, area.size)) break;
-        elapsed = 0f;
-        while (elapsed < 0.25f)
+        hiddenColliders = GetComponentsInChildren<Collider2D>(true);
+        previousColliderEnabled = new bool[hiddenColliders.Length];
+        for (int i = 0; i < hiddenColliders.Length; i++)
         {
-            Draw(areas, false, elapsed, 1f);
-            yield return null;
-            elapsed += Time.deltaTime;
+            previousColliderEnabled[i] = hiddenColliders[i].enabled;
+            hiddenColliders[i].enabled = false;
         }
     }
 
-    // 위/아래 전체 폭 + 좌/우 중앙 높이로 나눠 중앙과 모서리 중복을 제외한다.
-    private static Rect[] RingAreas(Vector2 center, float outerSize, float innerSize)
+    private void SetBodyPosition(Vector2 position)
     {
-        float outerHalf = outerSize * 0.5f;
-        float innerHalf = innerSize * 0.5f;
-        float thickness = outerHalf - innerHalf;
-        return new[] {
-            new Rect(center + new Vector2(-outerHalf, innerHalf), new Vector2(outerHalf * 2f, thickness)),
-            new Rect(center + new Vector2(-outerHalf, -outerHalf), new Vector2(outerHalf * 2f, thickness)),
-            new Rect(center + new Vector2(-outerHalf, -innerHalf), new Vector2(thickness, innerHalf * 2f)),
-            new Rect(center + new Vector2(innerHalf, -innerHalf), new Vector2(thickness, innerHalf * 2f))
-        };
+        Rigidbody.position = position;
+        // 순간 이동/낙하 시 보간된 이전 위치가 한 프레임 보이지 않게 함께 갱신한다.
+        transform.position = new Vector3(position.x, position.y, transform.position.z);
     }
 
-    // 기존 흙 이펙트의 vertex-color 재질로 예고와 균열을 같은 영역에 그린다.
-    private void Draw(Rect[] areas, bool warning, float time, float alpha)
+    private void RestoreRenderers()
     {
-        vertices.Clear(); colors.Clear(); triangles.Clear();
-        foreach (Rect area in areas)
+        if (hiddenRenderers == null) return;
+        for (int i = 0; i < hiddenRenderers.Length; i++)
+            if (hiddenRenderers[i] != null) hiddenRenderers[i].forceRenderingOff = previousRenderingOff[i];
+    }
+
+    private void Reappear(Vector2? position = null)
+    {
+        if (!isVanished) return;
+        // 정상 완료는 착지 위치, 중도 취소는 사라지기 전 위치로 복구한다.
+        SetBodyPosition(position ?? vanishedPosition);
+        Rigidbody.linearVelocity = Vector2.zero;
+        RestoreRenderers();
+        for (int i = 0; i < hiddenColliders.Length; i++)
+            if (hiddenColliders[i] != null)
+                hiddenColliders[i].enabled = !IsDead && previousColliderEnabled[i];
+        isVanished = false;
+        hiddenRenderers = null;
+        hiddenColliders = null;
+    }
+
+    protected override void OnTriggerEnter2D(Collider2D collision)
+    {
+        // 같은 물리 프레임에 이미 예약된 피격 콜백까지 차단한다.
+        if (!isVanished) base.OnTriggerEnter2D(collision);
+    }
+
+    private static Vector2 BoxSize(Vector2 direction, float length, float width)
+    {
+        return direction.x != 0f ? new Vector2(length, width) : new Vector2(width, length);
+    }
+
+    private void CreateBlade(Vector2 direction, float width, float depth)
+    {
+        ClearBlade();
+        if (bladeSprite == null) return;
+        flyingBlade = new GameObject("Boss1 Flying Blade");
+        SpriteRenderer renderer = flyingBlade.AddComponent<SpriteRenderer>();
+        renderer.sprite = bladeSprite;
+        SpriteRenderer source = null;
+        foreach (SpriteRenderer candidate in GetComponentsInChildren<SpriteRenderer>())
         {
-            Box(area, warning ? new Color(1f, 0.12f, 0.05f, Mathf.Lerp(0.15f, 0.65f, time))
-                : new Color(0.36f, 0.22f, 0.09f, 0.16f * alpha));
-            if (warning) continue;
-            int columns = Mathf.RoundToInt(area.width), rows = Mathf.RoundToInt(area.height);
-            for (int y = 0; y < rows; y++)
-            for (int x = 0; x < columns; x++)
-            {
-                Vector2 p = area.min + new Vector2(x + 0.5f, y + 0.5f);
-                float flip = (x + y) % 2 == 0 ? 1f : -1f;
-                Vector2 a = p + new Vector2(-0.45f, -0.25f * flip);
-                Vector2 b = p + new Vector2(-0.1f, 0.1f * flip);
-                Vector2 c = p + new Vector2(0.15f, -0.12f * flip);
-                Vector2 d = p + new Vector2(0.45f, 0.35f * flip);
-                Color dark = new Color(0.12f, 0.065f, 0.025f, alpha);
-                Line(a, b, 0.1f, dark); Line(b, c, 0.1f, dark); Line(c, d, 0.1f, dark);
-                Line(b, p + new Vector2(-0.2f, 0.43f), 0.06f, dark);
-                Color glow = new Color(1f, 0.63f, 0.18f, Mathf.Clamp01(1f - time * 3f) * alpha);
-                Line(a, b, 0.025f, glow); Line(b, c, 0.025f, glow); Line(c, d, 0.025f, glow);
-                float hop = Mathf.Sin(Mathf.Clamp01(time / 0.3f) * Mathf.PI) * 0.13f;
-                Box(new Rect(p + new Vector2(0.25f, -0.3f + hop), Vector2.one * 0.12f),
-                    new Color(0.55f, 0.36f, 0.17f, alpha));
-            }
+            // 첫 렌더러는 그림자일 수 있으므로 가장 앞쪽의 몸체 렌더러를 기준으로 한다.
+            int layer = SortingLayer.GetLayerValueFromID(candidate.sortingLayerID);
+            int sourceLayer = source == null ? int.MinValue
+                : SortingLayer.GetLayerValueFromID(source.sortingLayerID);
+            if (source == null || layer > sourceLayer
+                || (layer == sourceLayer && candidate.sortingOrder > source.sortingOrder))
+                source = candidate;
         }
-        effectMesh.Clear(); effectMesh.SetVertices(vertices); effectMesh.SetColors(colors);
-        effectMesh.SetTriangles(triangles, 0); effectMesh.RecalculateBounds();
+        if (source != null)
+        {
+            renderer.sharedMaterial = source.sharedMaterial;
+            renderer.sortingLayerID = source.sortingLayerID;
+            renderer.sortingOrder = source.sortingOrder + 10;
+        }
+        // 원본 검기는 아래로 볼록한 모양이다. 볼록한 날이 진행 방향을 향하게 한다.
+        flyingBlade.transform.rotation = Quaternion.Euler(0f, 0f,
+            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 90f);
+        flyingBlade.transform.localScale = new Vector3(width / bladeSprite.bounds.size.x,
+            depth / bladeSprite.bounds.size.y, 1f);
     }
-    private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
+
+    private void ClearBlade()
     {
-        int i = vertices.Count;
-        vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
-        for (int j = 0; j < 4; j++) colors.Add(color);
-        triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 1);
-        triangles.Add(i); triangles.Add(i + 3); triangles.Add(i + 2);
+        if (flyingBlade != null) Destroy(flyingBlade);
+        flyingBlade = null;
     }
-    private void Box(Rect r, Color color) => Quad(new Vector2(r.xMin, r.yMin),
-        new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax), color);
-    private void Line(Vector2 a, Vector2 b, float width, Color color)
+
+    protected override void OnInitialized()
     {
-        Vector2 normal = Vector2.Perpendicular((b - a).normalized) * width * 0.5f;
-        Quad(a - normal, b - normal, b + normal, a + normal, color);
+        base.OnInitialized();
+        ClearBlade();
+        Reappear();
+        // 스포너를 통하지 않은 직접 배치에서는 초기 위치를 중심으로 쓴다.
+        skillCenter = CenterPosition;
+        encounterActive = false;
+        nextSkillAt = Time.time + Mathf.Max(0.1f, skillInterval);
     }
-    private void ClearGround()
+    protected override void OnDeath() { ClearBlade(); Reappear(); base.OnDeath(); }
+    protected override void OnDisable()
     {
-        if (effectRoot != null) { effectRoot.SetActive(false); Destroy(effectRoot); }
-        if (effectMesh != null) Destroy(effectMesh);
-        effectRoot = null; effectMesh = null;
+        encounterActive = false;
+        base.OnDisable();
+        ClearBlade();
+        Reappear();
     }
-    protected override void OnInitialized() { base.OnInitialized(); ClearGround(); nextAttackTime = 0f; }
-    protected override void OnDeath() { ClearGround(); base.OnDeath(); }
-    protected override void OnDisable() { base.OnDisable(); ClearGround(); }
-    private void OnDestroy() => ClearGround();
+
+    private void OnDestroy()
+    {
+        ClearBlade();
+    }
 }

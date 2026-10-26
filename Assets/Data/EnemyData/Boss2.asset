@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
-  m_Name: Zombie3
+  m_Name: Boss2
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  EnemyId: 2
-  EnemyName: "\uCE7C \uB4E0 \uC880\uBE44"
+  EnemyId: 5
+  EnemyName: "\uBCF4\uC2A4"
   EnemyDesc: 
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
-  speed: 5
-  maxHealth: 30
+  speed: 7
+  maxHealth: 200
   damage: 10
   contactDamage: 10
   contactDamageInterval: 0.75
@@ -28,9 +28,18 @@ MonoBehaviour:
   attackDur: 0.05
   attackEnd: 1
   deathDrops:
+<<<<<<< Updated upstream:Assets/Data/EnemyData/Zombie3.asset
   - item: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
     chancePercent: 80
   - item: {fileID: 11400000, guid: 90faf281b2cf09c4982ba3e517f9cace, type: 2}
     chancePercent: 80
   - item: {fileID: 11400000, guid: a320f9404f3c4fa46aaf13def5bc7861, type: 2}
     chancePercent: 25
+=======
+  - item: {fileID: 11400000, guid: 81a5e9286549feb4aa871b90c4a1b28e, type: 2}
+    chancePercent: 100
+  - item: {fileID: 11400000, guid: 54897f953dfa5d54f92e13bee08e0b36, type: 2}
+    chancePercent: 100
+  - item: {fileID: 11400000, guid: 05f79684db0e4444fb34333bc4b15393, type: 2}
+    chancePercent: 100
+>>>>>>> Stashed changes:Assets/Data/EnemyData/Boss2.asset

@@ -13,12 +13,16 @@ public class PlayerHealth : MonoBehaviour
     public bool IsDead => Current <= 0;
     public event Action Changed;
     public event Action Died;
+    // 실제로 피해를 받았을 때만 알린다. 회복/최대 체력 변경과 구분한다.
+    public event Action<float> Damaged;
 
     private void Awake()
     {
         stats = GetComponent<PlayerStats>();
         progression = GetComponent<PlayerProgression>();
         Current = Maximum;
+        // 기존 씬/프리팹에도 피격 시각효과를 보장한다.
+        if (GetComponent<PlayerDamageFlash>() == null) gameObject.AddComponent<PlayerDamageFlash>();
     }
 
     private void OnEnable()
@@ -43,7 +47,11 @@ public class PlayerHealth : MonoBehaviour
         if (progression?.Skills != null) damage = progression.Skills.ModifyDamage(damage);
         damage = Mathf.Min(Current, damage);
         Current -= damage;
-        if (damage > 0) progression?.Skills?.AfterDamage();
+        if (damage > 0)
+        {
+            progression?.Skills?.AfterDamage();
+            Damaged?.Invoke(damage);
+        }
         if (IsDead)
         {
             var rb = GetComponent<Rigidbody2D>();

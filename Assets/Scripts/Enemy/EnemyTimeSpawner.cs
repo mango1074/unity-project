@@ -22,10 +22,14 @@ public class EnemyTimeSpawner : MonoBehaviour
     [Header("Boss After All Normal Enemies Are Defeated")]
     [SerializeField] private EncounterSpawnPoint bossSpawnPoint;
     [SerializeField] private Enemy bossPrefab;
+    [SerializeField] private BossHealthHUD bossHealthHUD;
+    [Tooltip("보스 광역 패턴의 중심. 비워두면 이 오브젝트의 BoxCollider2D 중심을 사용합니다.")]
+    [SerializeField] private Transform bossSkillCenter;
     [SerializeField] private UnityEvent onCompleted = new UnityEvent();
     [Header("Runtime (read only during play)")]
     [SerializeField] private EncounterState state;
     [SerializeField] private float elapsed;
+    [SerializeField] private GameObject caveWall;
     private readonly List<SpawnEntry> timeline = new List<SpawnEntry>();
     private readonly List<Enemy> normalEnemies = new List<Enemy>();
     private readonly List<Enemy> ownedEnemies = new List<Enemy>();
@@ -56,7 +60,10 @@ public class EnemyTimeSpawner : MonoBehaviour
     {
         // InteractArea나 던진 칼이 아니라 Player 레이어의 몸체로만 시작한다.
         if (other.gameObject.layer != LayerMask.NameToLayer("Player") || other.isTrigger) return;
-        if (other.GetComponentInParent<PlayerHealth>() != null) BeginEncounter();
+        if (other.GetComponentInParent<PlayerHealth>() != null)
+        {
+            BeginEncounter();
+        }
     }
 
     public void BeginEncounter()
@@ -80,6 +87,7 @@ public class EnemyTimeSpawner : MonoBehaviour
         elapsed = 0f;
         nextEntry = 0;
         state = EncounterState.Running;
+        if (caveWall != null) caveWall.SetActive(true);
         TickTimeline();
     }
 
@@ -106,7 +114,9 @@ public class EnemyTimeSpawner : MonoBehaviour
         if (state == EncounterState.BossActive && (boss == null || boss.IsDead))
         {
             state = EncounterState.Completed;
+            if (bossHealthHUD != null) bossHealthHUD.Hide(boss);
             onCompleted.Invoke();
+            if (caveWall != null) caveWall.SetActive(false);
         }
     }
 
@@ -133,7 +143,15 @@ public class EnemyTimeSpawner : MonoBehaviour
             { if (enemy != null) Destroy(enemy.gameObject); return; }
             if (enemy == null) { Fail("소환이 취소되거나 실패했습니다. 보스 단계로 건너뛰지 않습니다."); return; }
             ownedEnemies.Add(enemy);
-            if (isBoss) { boss = enemy; state = EncounterState.BossActive; }
+            if (isBoss)
+            {
+                boss = enemy;
+                if (boss is Boss1 bladeBoss)
+                    bladeBoss.ActivateEncounter(bossSkillCenter != null
+                        ? (Vector2)bossSkillCenter.position : (Vector2)GetComponent<BoxCollider2D>().bounds.center);
+                state = EncounterState.BossActive;
+                if (bossHealthHUD != null) bossHealthHUD.Show(boss);
+            }
             else normalEnemies.Add(enemy);
         });
         if (!accepted) { pending--; Fail("소환 지점이 비활성화되었거나 프리팹/흙 이펙트가 없습니다."); }
@@ -142,6 +160,7 @@ public class EnemyTimeSpawner : MonoBehaviour
     private void Fail(string reason)
     {
         state = EncounterState.Failed;
+        if (bossHealthHUD != null) bossHealthHUD.Hide(boss);
         Debug.LogError("EnemyTimeSpawner: " + reason, this);
         foreach (EncounterSpawnPoint point in usedPoints) if (point != null) point.CancelPendingSpawns();
     }
@@ -149,6 +168,7 @@ public class EnemyTimeSpawner : MonoBehaviour
     {
         if (state == EncounterState.Ready || state == EncounterState.Completed) return;
         state = EncounterState.Cancelled;
+        if (bossHealthHUD != null) bossHealthHUD.Hide(boss);
         foreach (EncounterSpawnPoint point in usedPoints) if (point != null) point.CancelPendingSpawns();
     }
     private void OnDisable() => CancelEncounter();
