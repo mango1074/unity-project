@@ -181,7 +181,12 @@ public class Enemy : MonoBehaviour
 
         if (isAttacking)
         {
-            rb.linearVelocity = Vector2.zero;
+            if (CanMoveWhileAttacking)
+            {
+                MoveTowardsTarget();
+                UpdateAnimation();
+            }
+            else rb.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -190,7 +195,7 @@ public class Enemy : MonoBehaviour
         {
             StartAttack();
         }
-        else if (distance <= followDetectRange)
+        else if (ShouldChaseTarget(distance))
         {
             MoveTowardsTarget();
         }
@@ -205,12 +210,18 @@ public class Enemy : MonoBehaviour
     /// 상태 이상이나 보스 패턴 전환 등으로 공격 시작을 막을 때 오버라이드하기
     protected virtual bool CanAttack() => true;
 
+    // 궁수는 공격 대기 중에도 사거리 안에서는 제자리에 선다.
+    protected virtual bool ShouldChaseTarget(float distance) => distance <= followDetectRange;
+
     // 보스의 시간제 패턴은 일반 공격 사거리 밖에서도 시작할 수 있다.
     // 진행 중인 공격과 소환 직후 대기는 FixedUpdate의 기존 검사로 보호된다.
     protected virtual bool WantsPriorityAttack => false;
 
     // 자폭형처럼 별도 접촉 피해를 사용하지 않는 적의 확장 지점.
     protected virtual bool CanDealContactDamage => true;
+
+    // 자폭 준비처럼 공격 중에도 플레이어를 추적하는 적만 활성화한다.
+    protected virtual bool CanMoveWhileAttacking => false;
 
     // 착지 등 별도 타격 직후 접촉 피해까지 겹쳐 들어오는 것을 방지한다.
     protected void DelayContactDamage(float duration)
@@ -224,6 +235,18 @@ public class Enemy : MonoBehaviour
             || enemyData.contactDamage <= 0f || Time.time < nextContactDamageAt
             || playerBodyColliders == null || Manager.Instance == null
             || (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return;
+
+        if (!IsTouchingPlayerBody()) return;
+
+        // 여러 콜라이더에 닿아도 한 번만 적용. 떨어졌다 재접촉해도 간격을 지킨다.
+        nextContactDamageAt = Time.time + Mathf.Max(0.05f, enemyData.contactDamageInterval);
+        DealDamageToPlayer(enemyData.contactDamage);
+    }
+
+    /// 물리 충돌을 꺼도 몸체가 실제로 닿았는지 확인한다. 자폭의 접촉 기폭에도 사용한다.
+    protected bool IsTouchingPlayerBody()
+    {
+        if (colliders == null || playerBodyColliders == null || target == null) return false;
 
         // Player-Enemy 물리 충돌은 꺼져 있으므로 OnCollision/OnTrigger 대신
         // 콜라이더 모양의 실제 겹침을 검사한다. InteractionArea/공격 트리거는 제외한다.
@@ -239,19 +262,20 @@ public class Enemy : MonoBehaviour
                 ColliderDistance2D separation = body.Distance(playerBody);
                 if (!separation.isValid || separation.distance > 0f) continue;
 
-                // 여러 콜라이더에 닿아도 한 번만 적용. 떨어졌다 재접촉해도 간격을 지킨다.
-                nextContactDamageAt = Time.time + Mathf.Max(0.05f, enemyData.contactDamageInterval);
-                DealDamageToPlayer(enemyData.contactDamage);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private void MoveTowardsTarget()
     {
-        moveDirection = (target.position - CenterPosition).normalized;
+        Vector2 toTarget = target.position - CenterPosition;
+        moveDirection = toTarget.normalized;
         lastMoveDirection = moveDirection;
-        Vector2 nextPosition = rb.position + moveDirection * speed * Time.fixedDeltaTime;
+        // 목표에 도착하면 멈춘다. 가까운 거리에서 앞뒤로 넘어가는 떨림을 방지한다.
+        float step = Mathf.Min(speed * Time.fixedDeltaTime, toTarget.magnitude);
+        Vector2 nextPosition = rb.position + moveDirection * step;
         rb.MovePosition(nextPosition);
         rb.linearVelocity = Vector2.zero;
     }
@@ -261,7 +285,7 @@ public class Enemy : MonoBehaviour
         isAttacking = true;
         moveDirection = Vector2.zero;
         rb.linearVelocity = Vector2.zero;
-        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.bodyType = CanMoveWhileAttacking ? RigidbodyType2D.Dynamic : RigidbodyType2D.Kinematic;
         // 경고가 표시되는 동안에는 공격하지 않고 정지 자세로 기다린다.
         if (spumVisual != null) spumVisual.SetLocomotion(Vector2.zero);
         attackCoroutine = StartCoroutine(RunAttack());
@@ -281,7 +305,7 @@ public class Enemy : MonoBehaviour
     }
 
     /// 적마다 다른 공격 패턴을 구현하는 핵심 확장 지점이다.
-    /// 이 메서드가 끝날 때까지 Enemy는 이동하지 않는다.
+    /// 기본적으로 공격 중에는 정지한다. CanMoveWhileAttacking으로 추적을 허용할 수 있다.
     protected virtual IEnumerator AttackRoutine()
     {
         Vector2 origin = CenterPosition;
@@ -336,10 +360,11 @@ public class Enemy : MonoBehaviour
     }
 
     /// 자식 공격에서 공통 경고 영역을 표시한다
-    protected void ShowAttackArea(Vector2 position, Vector2 size, float duration)
+    protected void ShowAttackArea(Vector2 position, Vector2 size, float duration, bool followOwner = false)
     {
         enemyAttackArea = Manager.Instance.pool.Get(2).GetComponent<EnemyAttackArea>();
         enemyAttackArea.Setup(position, size.x, size.y, duration);
+        if (followOwner) enemyAttackArea.Follow(rb, position - rb.position);
     }
 
     /// <summary>지정한 박스 안의 플레이어에게 이 적의 기본 공격력을 적용한다.</summary>
@@ -372,7 +397,8 @@ public class Enemy : MonoBehaviour
     {
         if (spumVisual != null)
         {
-            if (!isDying && !isAttacking) spumVisual.SetLocomotion(moveDirection);
+            if (!isDying && (!isAttacking || CanMoveWhileAttacking))
+                spumVisual.SetLocomotion(moveDirection);
             return;
         }
         anim.SetFloat("MoveX", moveDirection.x);

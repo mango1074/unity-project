@@ -19,6 +19,23 @@ public class SPUMEnemyVisual : MonoBehaviour
 
     public Animator AnimationController => spum != null ? spum._anim : null;
 
+    private void OnEnable()
+    {
+        // 실행 중 스크립트를 다시 컴파일하면 Dictionary는 복원되지 않는다.
+        if (initialized && spum != null && !spum.StateAnimationPairs.ContainsKey("IDLE"))
+        {
+            // 기존 컨트롤러는 보존하고, 직렬화되지 않는 목록 연결만 복구한다.
+            spum.StateAnimationPairs["IDLE"] = spum.IDLE_List;
+            spum.StateAnimationPairs["MOVE"] = spum.MOVE_List;
+            spum.StateAnimationPairs["ATTACK"] = spum.ATTACK_List;
+            spum.StateAnimationPairs["DAMAGED"] = spum.DAMAGED_List;
+            spum.StateAnimationPairs["DEBUFF"] = spum.DEBUFF_List;
+            spum.StateAnimationPairs["DEATH"] = spum.DEATH_List;
+            spum.StateAnimationPairs["OTHER"] = spum.OTHER_List;
+            currentState = null;
+        }
+    }
+
     public void Initialize()
     {
         if (initialized) return;

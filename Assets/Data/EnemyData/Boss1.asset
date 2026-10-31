@@ -28,7 +28,6 @@ MonoBehaviour:
   attackDur: 0.05
   attackEnd: 1
   deathDrops:
-<<<<<<< Updated upstream
   - item: {fileID: 11400000, guid: 81a5e9286549feb4aa871b90c4a1b28e, type: 2}
     chancePercent: 100
   - item: {fileID: 11400000, guid: 54897f953dfa5d54f92e13bee08e0b36, type: 2}
@@ -37,7 +36,5 @@ MonoBehaviour:
     chancePercent: 100
   - item: {fileID: 11400000, guid: 6f3c30e60cf555d41b5940b421ff9d10, type: 2}
     chancePercent: 100
-=======
   - item: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
     chancePercent: 80
->>>>>>> Stashed changes

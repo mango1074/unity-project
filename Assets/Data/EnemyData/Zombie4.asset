@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: Zombie4
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  EnemyId: 6
+  EnemyName: "\uAD81\uC218 \uBAAC\uC2A4\uD130"
+  EnemyDesc: "\uD50C\uB808\uC774\uC5B4\uB97C \uCD94\uC801\uD558\uB2E4 4\uCE78 \uC548\uC5D0\uC11C
+    \uBA48\uCD94\uACE0 3\uCD08\uB9C8\uB2E4 \uD654\uC0B4\uC744 \uC3E9\uB2C8\uB2E4."
+  animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
+  speed: 3
+  maxHealth: 30
+  damage: 15
+  contactDamage: 5
+  contactDamageInterval: 0.75
+  detectRange: 7
+  AttackRange: 4
+  centerOffset: {x: 0, y: -0.3}
+  attackReady: 1
+  attackDur: 0.2
+  attackEnd: 1
+  deathDrops:
+  - item: {fileID: 11400000, guid: 3330fcc41c0944a499ea73db9861c402, type: 2}
+    chancePercent: 70
+  - item: {fileID: 11400000, guid: 53c20af26c9e2cd4db4eead60afc86d2, type: 2}
+    chancePercent: 70
+  - item: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}
+    chancePercent: 30
