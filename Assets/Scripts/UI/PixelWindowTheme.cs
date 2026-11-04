@@ -23,6 +23,10 @@ public sealed class PixelWindowTheme : MonoBehaviour
 
     public void Skin(Image image, bool button = false, bool frame = false)
     {
+        if (frame ? TavernUiTheme.SkinPanel(image) :
+            button ? TavernUiTheme.SkinButtonImage(image) : TavernUiTheme.SkinInset(image))
+            return;
+
         image.sprite = frame ? windowSprite : button ? buttonSprite : insetSprite;
         image.type = Image.Type.Sliced;
         image.pixelsPerUnitMultiplier = 1f;
@@ -31,6 +35,11 @@ public sealed class PixelWindowTheme : MonoBehaviour
 
     public void SkinButton(Button button)
     {
+        if (TavernUiTheme.Active)
+        {
+            TavernUiTheme.SkinButton(button);
+            return;
+        }
         Skin(button.image, true);
         var colors = button.colors;
         colors.normalColor = Color.white;
@@ -100,5 +109,8 @@ public sealed class PixelWindowTheme : MonoBehaviour
                 outline.effectDistance = new Vector2(1, -1);
             }
         }
+
+        if (kind == WindowKind.Stats || kind == WindowKind.RecipeBook)
+            TavernUiTheme.SkinLedger((RectTransform)transform);
     }
 }

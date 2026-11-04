@@ -211,6 +211,7 @@ public class CustomerOrderListHUD : MonoBehaviour
         panel.anchoredPosition = Vector2.zero;
         panelImage = panel.gameObject.AddComponent<Image>();
         panelImage.color = panelColor;
+        TavernUiTheme.SkinDark(panelImage);
         panelImage.raycastTarget = false;
 
         headerText = CreateText("Header", panel, 22f, TextAlignmentOptions.MidlineLeft);

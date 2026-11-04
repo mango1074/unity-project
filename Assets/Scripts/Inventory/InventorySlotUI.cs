@@ -20,6 +20,13 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         inventoryManager = manager;
     }
 
+    private void Awake()
+    {
+        var background = GetComponent<Image>();
+        if (background != itemIcon)
+            TavernUiTheme.SkinInset(background);
+    }
+
     public void Setup(Item item, int count)
     {
         Setup(item, count, DishGrade.None);

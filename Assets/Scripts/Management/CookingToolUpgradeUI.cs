@@ -136,6 +136,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 720);
         scaler.matchWidthOrHeight = 0.5f;
+        TavernUiTheme.ConfigureCanvas(scaler);
 
         overlay = new GameObject("Overlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         overlay.transform.SetParent(canvasObject.transform, false);
@@ -149,6 +150,8 @@ public class CookingToolUpgradeUI : MonoBehaviour
             0, 0, 760, 580, true);
         Text title = CreateText(window.transform, "Title", "조리 도구 강화", 25, -23, 520, 45, 29);
         title.fontStyle = FontStyle.Bold;
+        TavernUiTheme.SkinPanel(window.GetComponent<Image>());
+        TavernUiTheme.AddCornerHerbs((RectTransform)window.transform);
         CreateButton(window.transform, "Close", "닫기  [Esc]", 624, -28, 112, 36, Close);
         moneyText = CreateText(window.transform, "Money", "", 26, -77, 520, 30, 20);
         CreateText(window.transform, "Hint", "구매한 도구만 강화할 수 있습니다. (기본 0단계 → 최대 3단계)",
@@ -164,6 +167,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
             var row = CreateImage(window.transform, "ToolRow" + i,
                 i % 2 == 0 ? new Color(0.83f, 0.73f, 0.56f) : new Color(0.87f, 0.78f, 0.62f),
                 26, -144 - i * 72, 708, 65);
+            TavernUiTheme.SkinInset(row.GetComponent<Image>());
             toolTitles[i] = CreateText(row.transform, "Name", "", 14, -6, 485, 28, 19);
             toolTitles[i].fontStyle = FontStyle.Bold;
             toolDetails[i] = CreateText(row.transform, "Effect", "", 14, -34, 485, 22, 15);
@@ -219,6 +223,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
         Text label = CreateText(child.transform, "Label", value, 0, 0, width, height, 16);
         label.alignment = TextAnchor.MiddleCenter;
         label.color = Color.white;
+        TavernUiTheme.SkinButton(button);
         return button;
     }
 }

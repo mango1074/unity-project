@@ -130,7 +130,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5c52f8a0a0f101742b755104eca9cf83, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Boss1
+  m_EditorClassIdentifier: Assembly-CSharp::Boss2
   enemyData: {fileID: 11400000, guid: d8f2d848ebaf31b40b344544526876e4, type: 2}
   target: {fileID: 0}
   playerInteractLayer:

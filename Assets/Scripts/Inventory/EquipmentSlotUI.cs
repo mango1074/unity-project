@@ -10,6 +10,13 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
     private Item currentItem;
     private bool isHovering;
 
+    private void Awake()
+    {
+        var background = GetComponent<Image>();
+        if (background != itemIcon)
+            TavernUiTheme.SkinInset(background);
+    }
+
     public void Setup(Item item)
     {
         currentItem = item;

@@ -22,6 +22,7 @@ public class EnemyTimeSpawner : MonoBehaviour
     [Header("Boss After All Normal Enemies Are Defeated")]
     [SerializeField] private EncounterSpawnPoint bossSpawnPoint;
     [SerializeField] private Enemy bossPrefab;
+    [SerializeField] private Enemy secondBossPrefab;
     [SerializeField] private BossHealthHUD bossHealthHUD;
     [Tooltip("보스 광역 패턴의 중심. 비워두면 이 오브젝트의 BoxCollider2D 중심을 사용합니다.")]
     [SerializeField] private Transform bossSkillCenter;
@@ -37,6 +38,7 @@ public class EnemyTimeSpawner : MonoBehaviour
     private int nextEntry;
     private int pending;
     private Enemy boss;
+    private bool secondBossRequested;
     public EncounterState State => state;
     public float Elapsed => elapsed;
     public int PendingSpawns => pending;
@@ -69,7 +71,8 @@ public class EnemyTimeSpawner : MonoBehaviour
     public void BeginEncounter()
     {
         if (!isActiveAndEnabled || state != EncounterState.Ready) return;
-        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(bossPrefab))
+        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(bossPrefab)
+            || (secondBossPrefab != null && !bossSpawnPoint.CanSpawn(secondBossPrefab)))
         { Fail("보스 프리팹과 활성 소환 지점을 설정하세요."); return; }
         timeline.Clear();
         foreach (SpawnEntry entry in schedule)
@@ -113,8 +116,15 @@ public class EnemyTimeSpawner : MonoBehaviour
         }
         if (state == EncounterState.BossActive && (boss == null || boss.IsDead))
         {
-            state = EncounterState.Completed;
             if (bossHealthHUD != null) bossHealthHUD.Hide(boss);
+            if (secondBossPrefab != null && !secondBossRequested)
+            {
+                secondBossRequested = true;
+                state = EncounterState.SpawningBoss;
+                RequestSpawn(bossSpawnPoint, secondBossPrefab, true);
+                return;
+            }
+            state = EncounterState.Completed;
             onCompleted.Invoke();
             if (caveWall != null) caveWall.SetActive(false);
         }

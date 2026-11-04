@@ -17,7 +17,7 @@ MonoBehaviour:
   itemName: "\uD30C\uD504\uB9AC\uCE74"
   description: "\uC54C\uB85D\uB2EC\uB85D\uD55C \uD30C\uD504\uB9AC\uCE74. \uBCF6\uC74C
     \uC694\uB9AC \uC7AC\uB8CC\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21300054, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  icon: {fileID: 21300000, guid: 4e22dc4968761921480e8680b134cacb, type: 3}
   effectType: 0
   price: 45
   heal: 0

@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "\uCEE4\uD53C \uC6D0\uB450 1\uAC1C\uB97C \uC544\uB798 \uC21C\uC11C\uB85C
     \uC870\uB9AC\uD569\uB2C8\uB2E4. \uC900\uBE44\uC7AC\uB8CC\uC5D0 \uD3EC\uD568\uB41C
     \uBD80\uC7AC\uB8CC\uB294 \uBCC4\uB3C4\uB85C \uC18C\uBAA8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
-  icon: {fileID: 21300148, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  icon: {fileID: 21300000, guid: 9ba674e00e4833f56d4b2642a4040065, type: 3}
   resultItem: {fileID: 11400000, guid: 3ce2c47412f3c1440b20479eb1e82c54, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: 54897f953dfa5d54f92e13bee08e0b36, type: 2}

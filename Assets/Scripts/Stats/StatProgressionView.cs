@@ -8,6 +8,7 @@ public sealed class StatProgressionView
     private readonly Font font;
     private readonly PixelWindowTheme theme;
     private readonly GameObject page;
+    private readonly Button overviewTab, combatTab, lifeTabButton;
     private readonly Text summary, skillTitle, detail;
     private readonly GameObject[] rows = new GameObject[PlayerProgression.StatCount];
     private readonly Text[] rowLabels = new Text[PlayerProgression.StatCount];
@@ -25,10 +26,11 @@ public sealed class StatProgressionView
         this.font = font;
         theme = window.GetComponent<PixelWindowTheme>();
         this.progression = progression;
-        ButtonAt(window, "OverviewTab", "능력치", 486, -94, 120, 34, Hide);
-        ButtonAt(window, "CombatTab", "전투", 617, -94, 120, 34, () => Show(false));
-        ButtonAt(window, "LifeTab", "생활", 748, -94, 120, 34, () => Show(true));
+        overviewTab = ButtonAt(window, "OverviewTab", "능력치", 486, -94, 120, 34, Hide);
+        combatTab = ButtonAt(window, "CombatTab", "전투", 617, -94, 120, 34, () => Show(false));
+        lifeTabButton = ButtonAt(window, "LifeTab", "생활", 748, -94, 120, 34, () => Show(true));
         page = Box(window, "StatProgressionPage", 20, -170, 860, 448, new Color(0.96f, 0.89f, 0.75f));
+        TavernUiTheme.SkinLedgerPaper(page.GetComponent<Image>());
         summary = Label(page.transform, "Points", 18, -9, 822, 32, 20);
         Label(page.transform, "InvestmentNote", 18, -44, 308, 30, 14).text = "최대 50점 · 후반으로 갈수록 증가량 상승";
         for (int i = 0; i < rows.Length; i++)
@@ -66,16 +68,30 @@ public sealed class StatProgressionView
                 skillLabels[t, o].color = theme != null ? PixelWindowTheme.Ink : Color.white;
             }
         }
-        page.SetActive(false);
+        Hide();
     }
 
-    public void Hide() => page.SetActive(false);
+    public void Hide()
+    {
+        page.SetActive(false);
+        StyleTabs(overviewTab);
+    }
     public void Show(bool life)
     {
         lifeTab = life;
         selected = life ? InvestableStat.Cooking : InvestableStat.Defence;
         page.SetActive(true);
+        StyleTabs(life ? lifeTabButton : combatTab);
         Select(selected);
+    }
+
+    private void StyleTabs(Button active)
+    {
+        if (!TavernUiTheme.Active) return;
+        var muted = new Color32(208, 179, 148, 255);
+        overviewTab.image.color = active == overviewTab ? Color.white : muted;
+        combatTab.image.color = active == combatTab ? Color.white : muted;
+        lifeTabButton.image.color = active == lifeTabButton ? Color.white : muted;
     }
 
     private void Select(InvestableStat stat)

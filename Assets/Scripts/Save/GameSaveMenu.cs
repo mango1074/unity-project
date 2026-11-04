@@ -31,6 +31,7 @@ public sealed class GameSaveMenu : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(960, 720);
         scaler.matchWidthOrHeight = 1;
+        TavernUiTheme.ConfigureCanvas(scaler);
         overlay = Rect("MenuOverlay", canvasObject.transform).gameObject;
         Stretch(overlay.GetComponent<RectTransform>());
         overlay.AddComponent<Image>().color = new Color(0.065f, 0.085f, 0.10f, 0.97f);
@@ -38,16 +39,52 @@ public sealed class GameSaveMenu : MonoBehaviour
         card.sizeDelta = new Vector2(440, 570);
         card.gameObject.AddComponent<Image>().color = new Color(0.11f, 0.135f, 0.15f);
         var line = Rect("Accent", card);
+        if (TavernUiTheme.Active)
+        {
+            card.sizeDelta = new Vector2(520, 650);
+            TavernUiTheme.SkinDark(card.GetComponent<Image>());
+            TavernUiTheme.AddCornerHerbs(card);
+            if (TavernUiTheme.Garnish != null)
+            {
+                var garnish = Rect("TavernGarnish", card);
+                garnish.anchoredPosition = new Vector2(0, -287);
+                garnish.sizeDelta = new Vector2(110, 46);
+                var image = garnish.gameObject.AddComponent<Image>();
+                image.sprite = TavernUiTheme.Garnish;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+            }
+        }
         line.sizeDelta = new Vector2(60, 4); line.anchoredPosition = new Vector2(0, 240);
         line.gameObject.AddComponent<Image>().color = accent;
         title = Label("Title", card, new Vector2(0, 199), new Vector2(400, 50), 32, accent);
         subtitle = Label("Subtitle", card, new Vector2(0, 154), new Vector2(396, 42), 16, Color.white);
         notice = Label("Notice", card, new Vector2(0, -226), new Vector2(392, 70), 15, new Color(0.75f, 0.8f, 0.81f));
+        if (TavernUiTheme.Active)
+        {
+            title.rectTransform.anchoredPosition = new Vector2(0, 200);
+            title.color = TavernUiTheme.Gold;
+            subtitle.color = TavernUiTheme.Cream;
+            notice.color = TavernUiTheme.Cream;
+            line.anchoredPosition = new Vector2(0, 230);
+            line.sizeDelta = new Vector2(96, 3);
+            if (TavernUiTheme.Emblem != null)
+            {
+                var emblem = Rect("TavernEmblem", card);
+                emblem.anchoredPosition = new Vector2(0, 274);
+                emblem.sizeDelta = new Vector2(72, 72);
+                var image = emblem.gameObject.AddComponent<Image>();
+                image.sprite = TavernUiTheme.Emblem;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+            }
+        }
         hud = Rect("SaveNotice", canvasObject.transform).gameObject;
         var hudRect = hud.GetComponent<RectTransform>();
         hudRect.anchorMin = hudRect.anchorMax = new Vector2(0.5f, 1);
         hudRect.anchoredPosition = new Vector2(0, -40); hudRect.sizeDelta = new Vector2(640, 55);
         hud.AddComponent<Image>().color = new Color(0.07f, 0.1f, 0.12f, 0.95f);
+        TavernUiTheme.SkinDark(hud.GetComponent<Image>());
         toast = Label("Text", hud.transform, Vector2.zero, new Vector2(615, 50), 17, Color.white);
         hud.SetActive(false);
         if (EventSystem.current == null)
@@ -63,8 +100,9 @@ public sealed class GameSaveMenu : MonoBehaviour
     public void ShowMain()
     {
         main = true;
-        overlay.GetComponent<Image>().color = new Color(0.065f, 0.085f, 0.10f, 1);
-        Begin("나의 작은 식당", "요리하고, 성장하고, 가게를 넓혀 보세요");
+        overlay.GetComponent<Image>().color = TavernUiTheme.Active
+            ? new Color32(29, 20, 25, 255) : new Color(0.065f, 0.085f, 0.10f, 1);
+        Begin("몬슐랭", "몬스터를 사냥하고, 재료를 모아 식당을 꾸려 보세요");
         int row = 0;
         if (owner.HasSession) AddButton("진행 중인 게임으로 돌아가기", row++, owner.ResumeGame);
         AddButton("새 게임", row++, () =>
@@ -79,7 +117,8 @@ public sealed class GameSaveMenu : MonoBehaviour
     public void ShowPause()
     {
         main = false;
-        overlay.GetComponent<Image>().color = new Color(0.065f, 0.085f, 0.10f, 0.95f);
+        overlay.GetComponent<Image>().color = TavernUiTheme.Active
+            ? TavernUiTheme.Shade : new Color(0.065f, 0.085f, 0.10f, 0.95f);
         Begin("잠깐 쉬어가기", $"F5 슬롯 {owner.CurrentSlot} 저장  ·  F9 슬롯 선택  ·  Esc 돌아가기");
         AddButton("계속하기", 0, owner.ResumeGame);
         AddButton("저장하기", 1, () => ShowSlots(true));
@@ -205,6 +244,7 @@ public sealed class GameSaveMenu : MonoBehaviour
         button.interactable = enabled;
         button.onClick.AddListener(() => { if (!owner.IsBusy) action(); });
         Label("Label", rect, Vector2.zero, new Vector2(335, 43), 20, enabled ? Color.white : Color.gray).text = caption;
+        TavernUiTheme.SkinButton(button);
         controls.Add(rect.gameObject);
     }
 
