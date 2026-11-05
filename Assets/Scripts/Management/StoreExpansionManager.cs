@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class StoreExpansionManager : MonoBehaviour
+public partial class StoreExpansionManager : MonoBehaviour
 {
     public static StoreExpansionManager Instance { get; private set; }
 
@@ -90,25 +90,49 @@ public class StoreExpansionManager : MonoBehaviour
 
     public bool TryExpandStore(out string message)
     {
+        if (IsConstructionPending)
+        {
+            message = "이미 증축 공사 중입니다. 다음 게임 날짜에 완료됩니다.";
+            return false;
+        }
         if (IsMaxStage)
         {
             message = "이미 최대 확장 단계입니다.";
             return false;
         }
-
         int nextStage = currentStage + 1;
+        if (storeRoot == null || stagePrefabs[nextStage - 1] == null)
+        {
+            message = "다음 단계의 가게 배치를 찾을 수 없습니다.";
+            return false;
+        }
+        var contract = NextContract;
+        var clock = TimeManager.Instance;
+        if (contract != null)
+        {
+            if (clock == null) { message = "공사 완료 날짜를 확인할 수 없습니다."; return false; }
+            if (!MeetsContract(contract, out message)) return false;
+        }
         int baseCost = GetExpansionCost(nextStage);
         int cost = Quote(baseCost, StorePurchaseKind.Expansion);
-
         if (moneyManager == null || !moneyManager.TrySpendMoney(cost))
         {
             message = $"가게 확장에 {cost:N0}원이 필요합니다.";
             return false;
         }
-
         PlayerProgression.Current?.Skills?.PurchaseCompleted(baseCost, StorePurchaseKind.Expansion);
-        LoadStage(nextStage);
-        message = $"가게가 {currentStage}단계로 확장되었습니다.";
+        if (contract != null)
+        {
+            pendingExpansionStage = nextStage;
+            requestYear = clock.CurrentYear; requestSeason = (int)clock.CurrentSeason;
+            requestMonth = clock.CurrentMonth; requestDay = clock.CurrentDay;
+            message = $"{nextStage}단계 증축 신청 완료! 다음 게임 날짜에 공사가 끝납니다.";
+        }
+        else
+        {
+            LoadStage(nextStage);
+            message = $"가게가 {currentStage}단계로 확장되었습니다.";
+        }
         StateChanged?.Invoke();
         return true;
     }
@@ -221,6 +245,7 @@ public class StoreExpansionManager : MonoBehaviour
 
     public void LoadStageForTest(int stageNumber)
     {
+        ResetExpansionProgress();
         LoadStage(stageNumber);
         StateChanged?.Invoke();
     }
@@ -234,6 +259,7 @@ public class StoreExpansionManager : MonoBehaviour
 
     public void RestoreState(int stage, int tables, int tools)
     {
+        ResetExpansionProgress();
         purchasedTableCount = tables;
         purchasedCookingToolCount = tools;
         if (currentStage != stage) LoadStage(stage);
@@ -359,9 +385,11 @@ public class StoreExpansionManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (constructionClock != null) constructionClock.OnDayChanged -= CompleteConstructionOnNewDay;
         if (Instance == this)
         {
             Instance = null;
         }
     }
 }
+

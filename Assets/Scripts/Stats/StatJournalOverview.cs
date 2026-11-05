@@ -18,8 +18,8 @@ internal sealed class StatJournalOverview
     {
         "최대 체력", "근접 공격력", "투척 공격력", "방어력", "치명타 확률", "치명타 배율", "이동 속도", "공격 간격"
     };
-    private static readonly string[] GearNames = { "머리", "상의", "하의", "신발" };
-    private static readonly int[] GearIcons = { 8, 9, 10, 6 };
+    private static readonly string[] GearNames = { "모자", "작업복", "신발", "장신구" };
+    private static readonly int[] GearIcons = { 8, 9, 6, 10 };
     private static readonly Color Green = new Color32(190, 229, 151, 255);
     private static readonly Color Red = new Color32(255, 180, 148, 255);
     private static readonly Color Muted = new Color32(228, 206, 170, 255);
@@ -107,6 +107,17 @@ internal sealed class StatJournalOverview
             gearLabels[i].resizeTextForBestFit = true;
             gearLabels[i].resizeTextMinSize = 11;
             gearLabels[i].resizeTextMaxSize = 16;
+            int gearIndex = i;
+            var hitArea = card.GetComponent<Image>();
+            hitArea.raycastTarget = true;
+            card.gameObject.AddComponent<EncyclopediaEntryHover>().OnHover = inside =>
+            {
+                var equipment = EquipmentManager.Instance;
+                var item = equipment != null ? equipment.GetEquipped(EquipmentPresentation.DisplaySlots[gearIndex]) : null;
+                if (inside && item != null)
+                    TooltipUI.Instance?.Show(EquipmentPresentation.Tooltip(item), card.position);
+                else TooltipUI.Instance?.Hide();
+            };
         }
 
         Heading(root, "FoodHeader", "음식 효과", icons[11], Right, 390, ColumnWidth);
@@ -158,6 +169,7 @@ internal sealed class StatJournalOverview
 
     internal void ClearHover()
     {
+        TooltipUI.Instance?.Hide();
         hovered = null;
         tooltip.gameObject.SetActive(false);
     }
@@ -185,7 +197,7 @@ internal sealed class StatJournalOverview
 
         for (int i = 0; i < gearIcons.Length; i++)
         {
-            Item item = equipment != null ? equipment.GetEquipped((EquipmentSlotType)i) : null;
+            Item item = equipment != null ? equipment.GetEquipped(EquipmentPresentation.DisplaySlots[i]) : null;
             bool hasIcon = item != null && item.icon != null;
             gearIcons[i].sprite = hasIcon ? item.icon : icons[GearIcons[i]];
             gearIcons[i].enabled = gearIcons[i].sprite != null;

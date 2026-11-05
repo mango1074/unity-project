@@ -113,7 +113,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         Vector3 topRight = corners[2];
 
         Vector3 offset = new Vector3(-65, 40, 0);
-        string tooltip = currentItem.description + "\n좌클릭: 손에 들기 / 들고 있는 아이템 교체";
+        string tooltip = EquipmentPresentation.Tooltip(currentItem) + "\n좌클릭: 손에 들기 / 들고 있는 아이템 교체";
         if (currentItem.itemType == ItemType.Equipment)
             tooltip += "\n우클릭: 장착";
 

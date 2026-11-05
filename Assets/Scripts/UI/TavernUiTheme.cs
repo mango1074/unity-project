@@ -13,6 +13,7 @@ public static class TavernUiTheme
     public static readonly Color Cream = new Color32(255, 232, 187, 255);
     public static readonly Color Gold = new Color32(244, 194, 116, 255);
     public static readonly Color Shade = new Color32(33, 22, 29, 235);
+    internal static readonly Color JournalBackdrop = new Color32(33, 22, 29, 191);
     internal static readonly Color SlotPaper = new Color32(250, 224, 179, 255);
     internal static readonly Color PanelPaper = new Color32(237, 207, 157, 255);
 
@@ -117,6 +118,7 @@ public static class TavernUiTheme
     {
         if (!Active || window == null || !SkinDark(window.GetComponent<Image>())) return;
 
+        SkinJournalBackdrop(window.parent != null ? window.parent.GetComponent<Image>() : null);
         SkinDark(window.Find("Header")?.GetComponent<Image>());
         if (window.Find("LedgerPaper") == null)
         {
@@ -162,6 +164,18 @@ public static class TavernUiTheme
             SoftenInset(window, "RecipeScrollView");
             SoftenInset(window, "DetailScrollView");
         }
+    }
+
+    // Use one solid tint so a page's old sprite cannot change the effective opacity.
+    internal static void SkinJournalBackdrop(Image image)
+    {
+        if (image == null) return;
+        image.sprite = null;
+        image.overrideSprite = null;
+        image.material = null;
+        image.type = Image.Type.Simple;
+        image.color = JournalBackdrop;
+        image.canvasRenderer.SetAlpha(1f);
     }
 
     public static void SkinLedgerPaper(Image image)

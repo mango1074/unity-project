@@ -16,7 +16,8 @@ public class CookingToolUpgradeUI : MonoBehaviour
     private Text[] toolDetails;
     private Button[] upgradeButtons;
     private Text[] buttonTexts;
-    private bool ownsInteractionLock;
+    private readonly NpcServicePause servicePause = new NpcServicePause();
+    public bool IsOpen => overlay != null && overlay.activeSelf;
 
     private void Awake()
     {
@@ -43,6 +44,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
 
     private void Update()
     {
+        servicePause.Maintain();
         if (overlay != null && overlay.activeSelf && Keyboard.current != null &&
             Keyboard.current.escapeKey.wasPressedThisFrame) Close();
     }
@@ -57,13 +59,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
     {
         if (overlay == null || upgradeManager == null || expansionManager == null || moneyManager == null)
             return;
-        if (Manager.Instance != null && Manager.Instance.isInteracting) return;
-
-        if (Manager.Instance != null)
-        {
-            Manager.Instance.isInteracting = true;
-            ownsInteractionLock = true;
-        }
+        if (IsOpen || !servicePause.TryAcquire()) return;
         overlay.SetActive(true);
         statusText.text = "구매한 조리 도구를 선택해 강화하세요.";
         Refresh();
@@ -72,8 +68,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
     public void Close()
     {
         if (overlay != null) overlay.SetActive(false);
-        if (ownsInteractionLock && Manager.Instance != null) Manager.Instance.isInteracting = false;
-        ownsInteractionLock = false;
+        servicePause.Release();
     }
 
     private void Upgrade(int index)

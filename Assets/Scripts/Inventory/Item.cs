@@ -40,6 +40,7 @@ public class Item : ScriptableObject
     public float defenceBonus;
     [Tooltip("추가 장비 능력치입니다. 방어력은 기존 Defence Bonus와 합산됩니다.")]
     public StatValues equipmentBonus;
+    public EquipmentUtilityBonus equipmentUtility;
 
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;

@@ -9,11 +9,13 @@ public sealed class GameSaveData
     public string savedAtUtc;
     public string scenePath;
     public int money, stage, tables, tools;
+    public ExpansionProgressSaveData expansionProgress;
     public int[] upgradeLevels;
     public Vector3 playerPosition;
     public float health;
     public ProgressionSaveData progression;
     public SkillEffectsSaveData skills;
+    public List<SavedChest> chests;
     public List<SavedItem> inventory = new List<SavedItem>();
     public string[] equipment;
     public SavedItem heldItem;
@@ -50,8 +52,20 @@ public sealed class SavedFoodBuff { public string itemId; public float remaining
 public sealed class ProgressionSaveData
 {
     public int availablePoints, consecutiveFailures;
-    public int[] invested = new int[6];
-    public int[] choices = new int[30];
+    public int[] invested = new int[PlayerProgression.StatCount];
+    public int[] choices = EmptyChoices();
+
+    // The first six enum values retain their original indices.
+    public bool HasSupportedLayout => invested != null && choices != null &&
+        ((invested.Length == 6 && choices.Length == 30) ||
+         (invested.Length == PlayerProgression.StatCount && choices.Length == PlayerProgression.StatCount * 5));
+
+    private static int[] EmptyChoices()
+    {
+        var values = new int[PlayerProgression.StatCount * 5];
+        for (int i = 0; i < values.Length; i++) values[i] = -1;
+        return values;
+    }
 }
 
 [Serializable]
@@ -73,3 +87,6 @@ public sealed class DailyReportSaveData
     public int revenue, servedCount, leftCount, turnedAwayCount, gradeSum;
     public float ratingAtDayStart;
 }
+
+
+

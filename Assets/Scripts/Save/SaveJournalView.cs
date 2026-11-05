@@ -26,7 +26,7 @@ internal sealed class SaveJournalView
 
         panel = Rect(parent, "SaveJournalPanel", 0, 0, 0, 0);
         Stretch(panel);
-        panel.gameObject.AddComponent<Image>().color = TavernUiTheme.Shade;
+        TavernUiTheme.SkinJournalBackdrop(panel.gameObject.AddComponent<Image>());
 
         Window = Rect(panel, "SaveJournalWindow", 0, 0, size.x, size.y);
         Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(0.5f, 0.5f);

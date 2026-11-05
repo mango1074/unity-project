@@ -45,6 +45,7 @@ public sealed class JournalMenu : MonoBehaviour
 
     private void Update()
     {
+        if (NpcDialogueUI.BlocksWorldInput || StorageChestUI.BlocksWorldInput) return;
         if (isOpen && (!stats || !recipes || !stats.CanShowInJournal ||
                        !recipes.CanShowInJournal || !inventory || !inventory.CanShowInJournal || !IsCurrentPageVisible()))
         {
@@ -280,3 +281,5 @@ public sealed class JournalMenu : MonoBehaviour
         return rect;
     }
 }
+
+

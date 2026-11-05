@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(-10000)]
 [DisallowMultipleComponent]
-public sealed class GameSaveManager : MonoBehaviour
+public sealed partial class GameSaveManager : MonoBehaviour
 {
     public const int SlotCount = 3;
     public static GameSaveManager Instance { get; private set; }
@@ -84,6 +84,7 @@ public sealed class GameSaveManager : MonoBehaviour
 
     private void Update()
     {
+        if (NpcDialogueUI.BlocksWorldInput || StorageChestUI.BlocksWorldInput) return;
         if (busy || menu == null || Keyboard.current == null) return;
         var keyboard = Keyboard.current;
         if (menuVisible)
@@ -283,6 +284,7 @@ public sealed class GameSaveManager : MonoBehaviour
             savedAtUtc = DateTime.UtcNow.ToString("O"), scenePath = gameplayScene,
             money = MoneyManager.Instance.CurrentMoney, stage = expansion.CurrentStage,
             tables = expansion.PurchasedTableCount, tools = expansion.PurchasedCookingToolCount,
+            expansionProgress = expansion.CaptureExpansionProgress(),
             upgradeLevels = new int[expansion.CookingToolCount], playerPosition = progression.transform.position,
             health = Manager.Instance.Vitality.Current, progression = progression.CaptureProgression(),
             skills = progression.Skills.CaptureState(), equipment = new string[4],
@@ -292,6 +294,7 @@ public sealed class GameSaveManager : MonoBehaviour
             ratingHistory = StoreRatingManager.Instance.CaptureHistory(),
             dailyReport = DailyReportManager.Instance != null ? DailyReportManager.Instance.CaptureState() : new DailyReportSaveData()
         };
+        data.chests = CaptureStorageChests();
         Discoveries.Capture(data);
         for (int i = 0; i < data.upgradeLevels.Length; i++) data.upgradeLevels[i] = CookingToolUpgradeManager.Instance.GetLevel(i);
         for (int i = 0; i < 4; i++) data.equipment[i] = itemCatalog.GetId(EquipmentManager.Instance.GetEquipped((EquipmentSlotType)i));
@@ -350,6 +353,7 @@ public sealed class GameSaveManager : MonoBehaviour
             { item = item, count = entry.count, dishGrade = entry.grade, priceAdjustment = entry.adjustment });
             Discoveries.Discover(item);
         }
+        RestoreStorageChests(data.chests);
         holder.TryTakeItem(out _);
         holder.TryTakeFood(out _);
         if (data.heldItem != null && data.heldItem.hasItem) holder.TryHoldItem(itemCatalog.Resolve(data.heldItem.id), data.heldItem.grade, data.heldItem.adjustment);
@@ -365,6 +369,7 @@ public sealed class GameSaveManager : MonoBehaviour
         StoreRatingManager.Instance.RestoreHistory(data.ratingHistory);
         // 개장 이벤트가 정산 정보를 초기화하므로 날짜/시간을 먼저, 당일 실적을 나중에 복원합니다.
         TimeManager.Instance.LoadTime(data.minute, data.hour, data.day, data.month, (Season)data.season, data.year);
+        expansion.RestoreExpansionProgress(data.expansionProgress);
         TimeManager.Instance.SetPaused(false);
         DailyReportManager.Instance?.RestoreState(data.dailyReport);
         foreach (TableSlot table in expansion.GetAvailableTableSlots())
@@ -398,15 +403,17 @@ public sealed class GameSaveManager : MonoBehaviour
         Require(itemCatalog != null && inventory != null && StoreExpansionManager.Instance != null, "저장 시스템이 준비되지 않았습니다.");
         Require(data != null && data.version == 1 && data.scenePath == gameplayScene, "다른 씬 또는 지원하지 않는 저장 버전입니다.");
         Require(data.money >= 0 && StoreExpansionManager.Instance.CanRestoreState(data.stage, data.tables, data.tools), "가게 저장 정보가 올바르지 않습니다.");
+        Require(StoreExpansionManager.Instance.CanRestoreExpansionProgress(data.expansionProgress, data.stage,
+            data.year, data.season, data.month, data.day), "증축 납품 또는 공사 정보가 올바르지 않습니다.");
         Require(data.upgradeLevels != null && data.upgradeLevels.Length == StoreExpansionManager.Instance.CookingToolCount, "조리 도구 목록이 변경되었습니다.");
         for (int i = 0; i < data.upgradeLevels.Length; i++)
             Require(data.upgradeLevels[i] >= 0 && data.upgradeLevels[i] <= 3 && (i < data.tools || data.upgradeLevels[i] == 0), "도구 강화 정보가 올바르지 않습니다.");
         Require(Finite(data.playerPosition.x) && Finite(data.playerPosition.y) && Finite(data.playerPosition.z) && Finite(data.health) && data.health > 0, "플레이어 저장 정보가 올바르지 않습니다.");
         var p = data.progression;
-        Require(p != null && p.availablePoints >= 0 && p.consecutiveFailures >= 0 && p.invested != null && p.invested.Length == 6 && p.choices != null && p.choices.Length == 30, "스탯 정보가 올바르지 않습니다.");
-        for (int s = 0; s < 6; s++)
+        Require(p != null && p.availablePoints >= 0 && p.consecutiveFailures >= 0 && p.HasSupportedLayout, "스탯 정보가 올바르지 않습니다.");
+        for (int s = 0; s < p.invested.Length; s++)
         {
-            Require(p.invested[s] >= 0 && p.invested[s] <= 50, "스탯 투자 상한을 초과했습니다.");
+            Require(p.invested[s] >= 0 && p.invested[s] <= PlayerProgression.MaxStatPoints, "스탯 투자 상한을 초과했습니다.");
             for (int tier = 0; tier < 5; tier++)
             {
                 int choice = p.choices[s * 5 + tier];
@@ -421,6 +428,7 @@ public sealed class GameSaveManager : MonoBehaviour
             skills.expansionCredit >= 0 && skills.expansionCredit <= 1000 && skills.upgradeCredit >= 0 && skills.upgradeCredit <= 1000 && skills.expansionInvestment >= 0 &&
             skills.repeatCount >= 0 && skills.cookingCount >= 0 && skills.tablePurchases >= 0 && skills.saleCount >= 0, "스킬 누적 기록이 올바르지 않습니다.");
         Require(data.inventory != null && data.inventory.Count <= inventory.MaxSlotCount && data.equipment != null && data.equipment.Length == 4, "인벤토리 정보가 올바르지 않습니다.");
+        ValidateStorageChests(data.chests);
         foreach (SavedItem entry in data.inventory) ValidateItem(entry);
         if (data.heldItem != null && data.heldItem.hasItem) { ValidateItem(data.heldItem); Require(data.heldItem.count == 1, "손에 든 아이템 수량이 올바르지 않습니다."); }
         for (int i = 0; i < 4; i++)
@@ -476,3 +484,7 @@ public sealed class GameSaveManager : MonoBehaviour
     [ContextMenu("Save/Load Game (Play Mode)")]
     private void LoadFromInspector() { if (Application.isPlaying) menu?.ConfirmLoad(); }
 }
+
+
+
+

@@ -49,6 +49,8 @@ public class GatherableResource : MonoBehaviour, IInteractable
 
     private bool isGathering;
     private float gatherElapsed;
+    private float activeGatherSeconds;
+    private GatheringStats activeGathering = new GatheringStats(0);
     private float healthAtStart;
     private PlayerHealth playerHealth;
     private TimeManager subscribedTimeManager;
@@ -113,6 +115,8 @@ public class GatherableResource : MonoBehaviour, IInteractable
 
         isGathering = true;
         gatherElapsed = 0f;
+        activeGathering = PlayerProgression.Current != null ? PlayerProgression.Current.Gathering : new GatheringStats(0);
+        activeGatherSeconds = activeGathering.GetDuration(gatherSeconds);
         playerHealth = Manager.Instance.Vitality;
         healthAtStart = playerHealth != null ? playerHealth.Current : 0f;
 
@@ -135,9 +139,9 @@ public class GatherableResource : MonoBehaviour, IInteractable
         }
 
         gatherElapsed += Time.deltaTime;
-        SetBar(gatherElapsed / gatherSeconds);
+        SetBar(gatherElapsed / activeGatherSeconds);
 
-        if (gatherElapsed >= gatherSeconds)
+        if (gatherElapsed >= activeGatherSeconds)
         {
             FinishGathering();
         }
@@ -222,6 +226,7 @@ public class GatherableResource : MonoBehaviour, IInteractable
                 gatherYield.minCount,
                 Mathf.Max(gatherYield.minCount, gatherYield.maxCount) + 1);
 
+            count = activeGathering.GetYieldCount(count, UnityEngine.Random.value);
             for (int i = 0; i < count; i++)
             {
                 if (giveToInventory && inventoryManager.TryAddItem(gatherYield.item))
@@ -374,3 +379,4 @@ public class GatherableResource : MonoBehaviour, IInteractable
         GetComponent<Collider2D>().isTrigger = true;
     }
 }
+

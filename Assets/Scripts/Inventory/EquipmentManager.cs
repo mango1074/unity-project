@@ -12,6 +12,16 @@ public class EquipmentManager : MonoBehaviour
     private PlayerStats playerStats;
 
     private readonly Item[] equippedItems = new Item[4];
+    public static EquipmentUtilityBonus CurrentUtility => Instance != null && Instance.isActiveAndEnabled ? Instance.Utility : default;
+    public EquipmentUtilityBonus Utility
+    {
+        get
+        {
+            var total = new EquipmentUtilityBonus();
+            foreach (var item in equippedItems) if (item != null) total += item.equipmentUtility;
+            return total.Clamped();
+        }
+    }
 
     private void Awake()
     {
@@ -68,6 +78,7 @@ public class EquipmentManager : MonoBehaviour
         }
 
         equippedItems[slotIndex] = item;
+        GameSaveManager.Instance?.Discoveries.Discover(item);
         if (playerStats != null) UpdateStatModifier(slotIndex);
         else if (Manager.Instance != null) Manager.Instance.defence += item.defenceBonus;
 
@@ -79,7 +90,8 @@ public class EquipmentManager : MonoBehaviour
         if (playerStats == null && Manager.Instance != null) playerStats = Manager.Instance.Stats;
         for (int i = 0; i < equippedItems.Length; i++)
         {
-            equippedItems[i] = items[i];
+            equippedItems[i] = items != null && i < items.Length ? items[i] : null;
+            GameSaveManager.Instance?.Discoveries.Discover(equippedItems[i]);
             if (playerStats != null) UpdateStatModifier(i);
             RefreshSlotUI((EquipmentSlotType)i);
         }
@@ -138,7 +150,7 @@ public class EquipmentManager : MonoBehaviour
         {
             case EquipmentSlotType.Head: return headSlotUI;
             case EquipmentSlotType.Chest: return chestSlotUI;
-            case EquipmentSlotType.Legs: return legsSlotUI;
+            case EquipmentSlotType.Accessory: return legsSlotUI;
             case EquipmentSlotType.Feet: return feetSlotUI;
             default: return null;
         }

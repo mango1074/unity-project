@@ -28,6 +28,8 @@ public class InventoryManager : MonoBehaviour
     internal bool IsJournalVisible => inventoryPanel != null && inventoryPanel.activeSelf;
     private bool usesJournal;
 
+    internal void NotifyItemsChanged() => RefreshInventoryUI();
+
     internal void AttachJournal() => usesJournal = true;
 
     internal void SetJournalVisible(bool visible)
@@ -301,3 +303,4 @@ public class InventoryManager : MonoBehaviour
         }
     }
 }
+

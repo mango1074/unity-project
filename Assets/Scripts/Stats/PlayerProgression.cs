@@ -8,7 +8,8 @@ public enum InvestableStat
     MaxHealth,
     ThrowAttack,
     Cooking,
-    Management
+    Management,
+    Gathering
 }
 
 [RequireComponent(typeof(PlayerStats))]
@@ -18,7 +19,7 @@ public class PlayerProgression : MonoBehaviour
     public const int SkillMilestone = 10;
     public const int MaxStatPoints = 50;
     public const int MaxCookingPoints = MaxStatPoints;
-    public const int StatCount = 6;
+    public const int StatCount = 7;
 
     [SerializeField, Range(0f, 1f)] private float pointChancePerKill = 0.15f;
     [SerializeField, Range(0f, 1f)] private float pointChancePerSuccessfulDish = 0.1f;
@@ -34,6 +35,8 @@ public class PlayerProgression : MonoBehaviour
     public int AvailablePoints { get; private set; }
     public int ConsecutiveFailures => consecutiveFailures;
     public int CookingPoints => invested[(int)InvestableStat.Cooking];
+    public int GatheringPoints => invested[(int)InvestableStat.Gathering];
+    public GatheringStats Gathering => new GatheringStats(GatheringPoints).WithEquipment(EquipmentManager.CurrentUtility);
     public float CookingQualityBonus => GetBonus(InvestableStat.Cooking, CookingPoints);
     public float ManagementDiscount => GetBonus(InvestableStat.Management, GetInvested(InvestableStat.Management)) / 100f;
     public PlayerSkillEffects Skills { get; private set; }
@@ -62,14 +65,18 @@ public class PlayerProgression : MonoBehaviour
 
     public void RestoreProgression(ProgressionSaveData data)
     {
+        if (data == null || !data.HasSupportedLayout)
+            throw new ArgumentException("지원하지 않는 스탯 저장 형식입니다.", nameof(data));
         AvailablePoints = data.availablePoints;
         consecutiveFailures = data.consecutiveFailures;
-        Array.Copy(data.invested, invested, StatCount);
+        Array.Clear(invested, 0, invested.Length);
+        Array.Copy(data.invested, invested, Math.Min(data.invested.Length, StatCount));
         Array.Clear(learnedSkills, 0, learnedSkills.Length);
         for (int s = 0; s < StatCount; s++)
             for (int tier = 0; tier < 5; tier++)
             {
-                int option = data.choices[s * 5 + tier];
+                int index = s * 5 + tier;
+                int option = index < data.choices.Length ? data.choices[index] : -1;
                 choices[s, tier] = option;
                 if (option >= 0)
                     learnedSkills[(int)PlayerSkillCatalog.GetDefinitions((InvestableStat)s)[tier * 2 + option].Id] = true;
@@ -99,6 +106,7 @@ public class PlayerProgression : MonoBehaviour
             case InvestableStat.Defence: return 25f * rate;
             case InvestableStat.Cooking: return 20f * rate;
             case InvestableStat.Management: return 10f * rate;
+            case InvestableStat.Gathering: return 50f * rate;
             default: return 0;
         }
     }
@@ -194,3 +202,4 @@ public class PlayerProgression : MonoBehaviour
 
     private static bool IsValid(InvestableStat stat) => (int)stat >= 0 && (int)stat < StatCount;
 }
+

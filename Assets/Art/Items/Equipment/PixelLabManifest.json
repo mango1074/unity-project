@@ -1,0 +1,122 @@
+[
+  {
+    "asset": "HunterHood.png",
+    "name": "사냥꾼 두건",
+    "itemId": 2100,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "6a73c484-a310-4e2b-a2b9-d09ce17a3df2",
+    "seed": 8521
+  },
+  {
+    "asset": "ForagerHat.png",
+    "name": "채집꾼 밀짚모자",
+    "itemId": 2101,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "a9c39b7d-b3a5-4bb0-ba94-9de1292529e6",
+    "seed": 8522
+  },
+  {
+    "asset": "ChefToque.png",
+    "name": "요리사 모자",
+    "itemId": 2102,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "b170b7c1-5498-4f26-b575-bf1214ac0cf8",
+    "seed": 8523
+  },
+  {
+    "asset": "ShellApron.png",
+    "name": "껍질벌레 앞치마",
+    "itemId": 2103,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "55d1bc24-780c-4f10-8c22-c5141c0c2af2",
+    "seed": 8524
+  },
+  {
+    "asset": "ForagerVest.png",
+    "name": "숲지기 작업복",
+    "itemId": 2104,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "de613f95-c268-47c9-a1c7-b2b1b02fb73a",
+    "seed": 8525
+  },
+  {
+    "asset": "SalamanderCoat.png",
+    "name": "불도마뱀 조리복",
+    "itemId": 2105,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "d7483b3f-e4d8-4384-a599-381636f9bedd",
+    "seed": 8526
+  },
+  {
+    "asset": "HunterBoots.png",
+    "name": "사냥꾼 장화",
+    "itemId": 2106,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "b2dcbbc3-6e31-4d7d-a4c5-fc8a20e5601a",
+    "seed": 8527
+  },
+  {
+    "asset": "RabbitBoots.png",
+    "name": "숲 토끼 장화",
+    "itemId": 2107,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "ffc3730d-dbac-4882-b2d3-a5ea1171b414",
+    "seed": 8528
+  },
+  {
+    "asset": "KitchenShoes.png",
+    "name": "미끄럼 방지화",
+    "itemId": 2108,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "d543d572-088e-4a48-9ed1-bcd83c2acc10",
+    "seed": 8529
+  },
+  {
+    "asset": "HunterCharm.png",
+    "name": "사냥꾼 부적",
+    "itemId": 2109,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "1e867903-42fb-407f-b447-0c48e8657287",
+    "seed": 8530
+  },
+  {
+    "asset": "GatheringPouch.png",
+    "name": "채집 주머니",
+    "itemId": 2110,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "7ae9e5e7-fc96-4c67-97d8-8d47bbaef26e",
+    "seed": 8531
+  },
+  {
+    "asset": "CookingTimer.png",
+    "name": "정밀 조리 타이머",
+    "itemId": 2111,
+    "width": 16,
+    "height": 16,
+    "source": "PixelLab MCP create_image_pixen",
+    "jobId": "08d23e4a-8d6d-40b6-8ade-aff043013300",
+    "seed": 8532
+  }
+]

@@ -25,8 +25,9 @@ internal sealed class InventoryJournalView
         this.inventory = inventory;
         panel = inventory.JournalPanel;
         var equipment = panel.GetComponentsInChildren<EquipmentSlotUI>(true);
-        if (panel.TryGetComponent(out Image overlay))
-            overlay.color = TavernUiTheme.Shade;
+        var overlay = panel.GetComponent<Image>();
+        if (overlay == null) overlay = panel.gameObject.AddComponent<Image>();
+        TavernUiTheme.SkinJournalBackdrop(overlay);
 
         Window = MakeRect(panel, "InventoryWindow", 0, 0, size.x, size.y);
         Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(0.5f, 0.5f);
@@ -95,15 +96,9 @@ internal sealed class InventoryJournalView
         {
             var rect = (RectTransform)slot.transform;
             rect.SetParent(gear, false);
-            float row = 18 + (int)slot.SlotType * 87;
+            float row = 18 + System.Array.IndexOf(EquipmentPresentation.DisplaySlots, slot.SlotType) * 87;
             Position(rect, 21, row, 66, 66);
-            string caption = slot.SlotType switch
-            {
-                EquipmentSlotType.Head => "머리",
-                EquipmentSlotType.Chest => "상의",
-                EquipmentSlotType.Legs => "하의",
-                _ => "신발"
-            };
+            string caption = EquipmentPresentation.SlotName(slot.SlotType);
             Label(gear, slot.name + "Label", caption, 108, row, 127, 66, 19, TavernUiTheme.Ink, font);
         }
 

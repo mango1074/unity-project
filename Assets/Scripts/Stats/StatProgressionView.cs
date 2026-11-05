@@ -9,7 +9,7 @@ public sealed class StatProgressionView
     private readonly PixelWindowTheme theme;
     private readonly GameObject page;
     private readonly Button overviewTab, combatTab, lifeTabButton;
-    private readonly Text summary, skillTitle, detail;
+    private readonly Text summary, skillTitle, detail, gatheringInfo;
     private readonly GameObject[] rows = new GameObject[PlayerProgression.StatCount];
     private readonly Text[] rowLabels = new Text[PlayerProgression.StatCount];
     private readonly Button[] investButtons = new Button[PlayerProgression.StatCount];
@@ -20,7 +20,7 @@ public sealed class StatProgressionView
     private InvestableStat selected = InvestableStat.Defence;
     private bool lifeTab;
     private GameObject journalOverview;
-    private static readonly string[] names = { "근접 공격력", "방어력", "최대 체력", "투척 공격력", "요리", "경영" };
+    private static readonly string[] names = { "근접 공격력", "방어력", "최대 체력", "투척 공격력", "요리", "경영", "채집" };
 
     public StatProgressionView(RectTransform window, Font font, PlayerProgression progression)
     {
@@ -57,6 +57,7 @@ public sealed class StatProgressionView
         skillScroll.horizontal = false;
         skillScroll.movementType = ScrollRect.MovementType.Clamped;
         skillScroll.scrollSensitivity = 32;
+        gatheringInfo = Label(content.transform, "GatheringInfo", 18, -14, 466, 310, 18);
         for (int tier = 0; tier < 5; tier++)
         {
             tierLabels[tier] = Label(content.transform, "Tier" + tier, 10, -tier * 98, 480, 24, 14);
@@ -130,7 +131,22 @@ public sealed class StatProgressionView
     public void Refresh()
     {
         if (!page.activeSelf) return;
-        summary.text = $"{(lifeTab ? "생활" : "전투")} 스탯   |   사용 가능한 포인트 {progression.AvailablePoints}   |   10점마다 스킬 하나 선택";
+        bool gathering = selected == InvestableStat.Gathering;
+        summary.text = $"{(lifeTab ? "생활" : "전투")} 스탯   |   사용 가능한 포인트 {progression.AvailablePoints}   |   " +
+            (gathering ? "채집 효율에 포인트 투자" : "10점마다 스킬 하나 선택");
+        gatheringInfo.gameObject.SetActive(gathering);
+        skillScroll.vertical = !gathering;
+        skillScroll.content.sizeDelta = new Vector2(502, gathering ? 344 : 490);
+        if (gathering)
+        {
+            var effect = progression.Gathering;
+            gatheringInfo.text = $"채집 속도 +{(effect.SpeedMultiplier - 1f) * 100f:0.##}%\n" +
+                $"추가 수확량 +{effect.YieldBonus * 100f:0.##}%\n\n" +
+                $"기본 2초 채집 → {effect.GetDuration(2f):0.00}초\n\n" +
+                "수확량 보너스는 기본 수량에 비례해\n추가 아이템을 얻을 확률로 적용됩니다.\n\n" +
+                "최대 50점: 속도 +50% / 수확량 +25%\n\n" +
+                "자원 가까이에서 마우스 왼쪽 버튼을\n누르고 있으면 채집할 수 있습니다.";
+        }
         int position = 0;
         for (int i = 0; i < rows.Length; i++)
         {
@@ -149,16 +165,20 @@ public sealed class StatProgressionView
             string unit = stat == InvestableStat.Defence || stat == InvestableStat.Cooking || stat == InvestableStat.Management ? "%p" : "";
             rowLabels[i].text = $"{names[i]}   {points}/50\n누적 +{bonus:0.##}{unit}" +
                 (points < 50 ? $" · 다음 +{next:0.##}{unit}" : " · 투자 완료");
+            if (stat == InvestableStat.Gathering)
+                rowLabels[i].text = $"채집   {points}/50\n속도 +{bonus:0.##}% · 수확 +{bonus * 0.5f:0.##}%";
             investButtons[i].interactable = progression.CanInvest(stat);
         }
-        detail.text = lifeTab
+        detail.text = gathering
+            ? $"채집 속도와 수확량이 함께 증가합니다.\n2초 채집 기준 현재 {progression.Gathering.GetDuration(2f):0.00}초"
+            : lifeTab
             ? selected == InvestableStat.Management
                 ? $"확장 적립 {progression.Skills.ExpansionCredit}원 / 강화 적립 {progression.Skills.UpgradeCredit}원\n미회수 확장 투자 {progression.Skills.ExpansionInvestment}원"
                 : progression.Skills.CookingStatus + "\n스킬은 등급 판정에 적용 · 타이밍 요금은 유지"
             : $"현재 보호막 {progression.Skills.Shield:0.#}\n스킬 선택은 이번 Play 동안 변경 불가";
         var definitions = PlayerSkillCatalog.GetDefinitions(selected);
         bool hasSkills = definitions.Length > 0;
-        skillTitle.text = hasSkills ? $"{names[(int)selected]} 스킬   ·   아래로 스크롤해서 50점까지 확인" : "근접·투척 스킬은 팀원과 논의 후 추가 예정";
+        skillTitle.text = gathering ? "채집 숙련 효과" : hasSkills ? $"{names[(int)selected]} 스킬   ·   아래로 스크롤해서 50점까지 확인" : "근접·투척 스킬은 팀원과 논의 후 추가 예정";
         for (int tier = 0; tier < 5; tier++)
         {
             tierLabels[tier].gameObject.SetActive(hasSkills);
@@ -234,3 +254,4 @@ public sealed class StatProgressionView
         return button;
     }
 }
+

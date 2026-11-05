@@ -8,7 +8,7 @@ public sealed class DiscoveryJournal
     public void Discover(Item item)
     {
         if (item != null && (item.itemType == ItemType.Dish || item.itemType == ItemType.Ingredient ||
-                             item.itemType == ItemType.PreparedIngredient))
+                             item.itemType == ItemType.PreparedIngredient || item.itemType == ItemType.Equipment))
             items.Add(item.itemId);
     }
 

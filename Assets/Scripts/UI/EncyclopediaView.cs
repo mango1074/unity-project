@@ -4,19 +4,21 @@ using UnityEngine.UI;
 
 internal sealed class EncyclopediaView
 {
-    private enum Category { Dishes, NormalIngredients, MonsterIngredients, Monsters }
+    private enum Category { Dishes, NormalIngredients, MonsterIngredients, Monsters, Equipment }
 
     private readonly struct Entry
     {
         public readonly string Name;
         public readonly Sprite Icon;
         public readonly bool Known;
+        public readonly Item Equipment;
 
-        public Entry(string name, Sprite icon, bool known)
+        public Entry(string name, Sprite icon, bool known, Item equipment = null)
         {
             Name = name;
             Icon = icon;
             Known = known;
+            Equipment = equipment;
         }
     }
 
@@ -28,7 +30,9 @@ internal sealed class EncyclopediaView
     private readonly Font font;
     private readonly ScrollRect scroll;
     private readonly GameObject description;
-    private readonly Button[] categories = new Button[4];
+    private readonly Button[] categories = new Button[5];
+    private readonly Text equipmentTitle, equipmentDetails;
+    private readonly Image equipmentIcon;
     private readonly EncyclopediaMonsterCatalog monsterCatalog;
     private Category category;
     private EncyclopediaEntryHover hovered;
@@ -44,7 +48,7 @@ internal sealed class EncyclopediaView
         panel.anchorMin = Vector2.zero;
         panel.anchorMax = Vector2.one;
         panel.offsetMin = panel.offsetMax = Vector2.zero;
-        panel.gameObject.AddComponent<Image>().color = TavernUiTheme.Shade;
+        TavernUiTheme.SkinJournalBackdrop(panel.gameObject.AddComponent<Image>());
 
         Window = Rect(panel, "EncyclopediaWindow", 0, 0, size.x, size.y);
         Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(0.5f, 0.5f);
@@ -66,6 +70,7 @@ internal sealed class EncyclopediaView
             FindIngredientIcon(false) ?? Resources.Load<Sprite>("TavernUI/Garnish"));
         AddCategory(Category.MonsterIngredients, "몬스터 재료", FindIngredientIcon(true) ?? monsterIcon);
         AddCategory(Category.Monsters, "몬스터", monsterIcon);
+        AddCategory(Category.Equipment, "장비", FindEquipmentIcon());
 
         var gridFrame = Rect(Window, "Entries", 135, 97, size.x - 421, size.y - 131);
         TavernUiTheme.SkinSolidInset(gridFrame.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
@@ -92,6 +97,15 @@ internal sealed class EncyclopediaView
         var note = Rect(Window, "EmptyDescription", size.x - 269, 97, 246, size.y - 131);
         TavernUiTheme.SkinSolidInset(note.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
         description = note.gameObject;
+        equipmentIcon = Rect(note, "EquipmentIcon", 16, 18, 64, 64).gameObject.AddComponent<Image>();
+        equipmentIcon.preserveAspect = true;
+        equipmentIcon.raycastTarget = false;
+        equipmentTitle = Label(note, "EquipmentTitle", "", 16, 92, 214, 58, 22, TavernUiTheme.Ink, TextAnchor.UpperLeft);
+        equipmentTitle.resizeTextForBestFit = true;
+        equipmentTitle.resizeTextMinSize = 16;
+        equipmentTitle.resizeTextMaxSize = 22;
+        equipmentDetails = Label(note, "EquipmentDetails", "", 16, 158, 214, size.y - 310, 17, TavernUiTheme.Ink, TextAnchor.UpperLeft);
+        equipmentDetails.horizontalOverflow = HorizontalWrapMode.Wrap;
         description.SetActive(false);
         panel.gameObject.SetActive(false);
     }
@@ -181,16 +195,24 @@ internal sealed class EncyclopediaView
         {
             var item = entry.item;
             if (item == null) continue;
-            bool inCategory = category == Category.Dishes
-                ? item.itemType == ItemType.Dish
+            bool inCategory = category == Category.Equipment ? item.itemType == ItemType.Equipment
+                : category == Category.Dishes ? item.itemType == ItemType.Dish
                 : (item.itemType == ItemType.Ingredient || item.itemType == ItemType.PreparedIngredient) &&
                   IsMonsterIngredient(item) == (category == Category.MonsterIngredients);
             if (inCategory && ids.Add(item.itemId)) items.Add(item);
         }
         items.Sort((a, b) => a.itemId.CompareTo(b.itemId));
         foreach (var item in items)
-            entries.Add(new Entry(item.itemName, item.icon, save.Discoveries.Knows(item)));
+            entries.Add(new Entry(item.itemName, item.icon, save.Discoveries.Knows(item), item.itemType == ItemType.Equipment ? item : null));
         return entries;
+    }
+
+    private Sprite FindEquipmentIcon()
+    {
+        var catalog = GameSaveManager.Instance != null ? GameSaveManager.Instance.Catalog : null;
+        if (catalog != null) foreach (var entry in catalog.Entries)
+            if (entry.item != null && entry.item.itemType == ItemType.Equipment && entry.item.icon != null) return entry.item.icon;
+        return Resources.Load<Sprite>("TavernUI/LedgerStats");
     }
 
     private bool IsMonsterIngredient(Item item) => monsterCatalog != null && monsterCatalog.IsMonsterIngredient(item);
@@ -240,6 +262,16 @@ internal sealed class EncyclopediaView
             {
                 hovered = handler;
                 description.SetActive(true);
+                bool isEquipment = entry.Equipment != null;
+                equipmentIcon.gameObject.SetActive(isEquipment);
+                equipmentTitle.gameObject.SetActive(isEquipment);
+                equipmentDetails.gameObject.SetActive(isEquipment);
+                if (isEquipment)
+                {
+                    equipmentIcon.sprite = entry.Icon;
+                    equipmentTitle.text = entry.Name;
+                    equipmentDetails.text = EquipmentPresentation.Describe(entry.Equipment);
+                }
             }
             else if (hovered == handler)
                 HideDescription();

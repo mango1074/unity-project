@@ -54,6 +54,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     private CookingStationVfx cookingVfx;
     private CookingToolMotion cookingMotion;
     private CookingWorkload activeWorkload;
+    private float activeTimingBonus;
     private int attemptedFlips;
     private float waterFillElapsed;
     private bool IsFillingWater => processType == ItemProcessType.Boil &&
@@ -182,6 +183,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         isCookingComplete = false;
         isCooking = true;
         activeWorkload = CookingWorkload.Resolve(ingredient, processType, this);
+        activeTimingBonus = EquipmentManager.CurrentUtility.cookingWindow;
         cookingMotion?.Begin(ingredient);
         if (processType != ItemProcessType.Boil) cookingVfx?.PlayLoop();
 
@@ -287,7 +289,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         {
             float start, end;
             GetFlipWindow(attemptedFlips, out start, out end);
-            if (cookingProgress <= end) break;
+            if (cookingProgress <= Mathf.Min(1f, end + activeTimingBonus)) break;
             attemptedFlips++;
             RecordAction(false);
         }
@@ -486,6 +488,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         cookedPriceAdjustment = 0;
         isCookingSuccessful = false;
         cookingProgress = 0f;
+        activeTimingBonus = 0f;
         ingredientInStation = null;
         ingredientDishGrade = DishGrade.None;
         pendingResult = null;
@@ -542,7 +545,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             return;
         }
 
-        progressFillImage.color = cookingProgress > successEnd ? failedColor : waitingColor;
+        progressFillImage.color = cookingProgress > successEnd + activeTimingBonus ? failedColor : waitingColor;
     }
 
     private void SetStatus(string message)
@@ -556,9 +559,9 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         Debug.Log($"[{stationName}] {message}", this);
     }
 
-    private static bool IsInRange(float value, float minimum, float maximum)
+    private bool IsInRange(float value, float minimum, float maximum)
     {
-        return value >= minimum && value <= maximum;
+        return value >= Mathf.Max(0, minimum - activeTimingBonus) && value <= Mathf.Min(1, maximum + activeTimingBonus);
     }
 
     private DishGrade CreateResultGrade()

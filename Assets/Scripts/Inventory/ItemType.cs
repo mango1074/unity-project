@@ -9,10 +9,11 @@ public enum ItemType
 
 public enum EquipmentSlotType
 {
-    Head,
-    Chest,
-    Legs,
-    Feet
+    Head = 0,
+    Chest = 1,
+    // Index 2 retains the old third equipment slot for save compatibility.
+    Accessory = 2,
+    Feet = 3
 }
 
 public enum ItemEffectType

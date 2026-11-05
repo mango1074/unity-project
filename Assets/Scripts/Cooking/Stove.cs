@@ -28,6 +28,7 @@ public class Stove : MonoBehaviour, IInteractable
     [SerializeField, Min(0)] private int failurePenalty = 5;
 
     private CookingWorkload activeWorkload;
+    private float activeHeatTolerance;
     private CookingStationVfx cookingVfx;
     private bool isHeating;
     private bool heatEnded;
@@ -43,8 +44,8 @@ public class Stove : MonoBehaviour, IInteractable
 
     public float CurrentTemperature => currentTemperature;
     public float MaximumTemperature => maximumTemperature;
-    public float SuccessMinimum => baseSuccessMinimum - GetUpgradeLevel() * levelRangeBonus;
-    public float SuccessMaximum => baseSuccessMaximum + GetUpgradeLevel() * levelRangeBonus;
+    public float SuccessMinimum => Mathf.Max(0, baseSuccessMinimum - GetUpgradeLevel() * levelRangeBonus - activeHeatTolerance);
+    public float SuccessMaximum => Mathf.Min(maximumTemperature, baseSuccessMaximum + GetUpgradeLevel() * levelRangeBonus + activeHeatTolerance);
 
     private void Awake()
     {
@@ -119,6 +120,7 @@ public class Stove : MonoBehaviour, IInteractable
             }
 
             activeWorkload = CookingWorkload.Resolve(ingredientInStove, ItemProcessType.Stove, this);
+            activeHeatTolerance = EquipmentManager.CurrentUtility.heatTolerance;
             currentTemperature = 0f;
             stoveHUD?.FoodImageChange(ingredientInStove);
             stoveHUD?.HeatStart();
@@ -370,6 +372,7 @@ public class Stove : MonoBehaviour, IInteractable
         heatEnded = false;
         isCookingSuccessful = false;
         currentTemperature = 0f;
+        activeHeatTolerance = 0f;
         ingredientInStove = null;
         ingredientDishGrade = DishGrade.None;
         pendingResult = null;

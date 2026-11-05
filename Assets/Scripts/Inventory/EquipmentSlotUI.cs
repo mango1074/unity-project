@@ -67,6 +67,6 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
         Vector3 topRight = corners[2];
 
         Vector3 offset = new Vector3(-65, 40, 0);
-        TooltipUI.Instance.Show(currentItem.description, topRight + offset);
+        TooltipUI.Instance.Show(EquipmentPresentation.Tooltip(currentItem), topRight + offset);
     }
 }

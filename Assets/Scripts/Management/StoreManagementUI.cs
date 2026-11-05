@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class StoreManagementUI : MonoBehaviour
+public partial class StoreManagementUI : MonoBehaviour
 {
     [Header("Managers")]
     [SerializeField] private MoneyManager moneyManager;
@@ -25,6 +25,9 @@ public class StoreManagementUI : MonoBehaviour
     [SerializeField] private TMP_Text cookingToolButtonText;
     [SerializeField] private Button closeButton;
 
+    private readonly NpcServicePause servicePause = new NpcServicePause();
+    public bool IsOpen => panel != null && panel.activeSelf;
+
     private void Awake()
     {
         if (moneyManager == null)
@@ -37,6 +40,7 @@ public class StoreManagementUI : MonoBehaviour
             expansionManager = FindAnyObjectByType<StoreExpansionManager>();
         }
 
+        BuildContractUI();
         expandButton?.onClick.AddListener(ExpandStore);
         tableButton?.onClick.AddListener(PurchaseTable);
         cookingToolButton?.onClick.AddListener(PurchaseCookingTool);
@@ -65,6 +69,7 @@ public class StoreManagementUI : MonoBehaviour
 
     private void OnDisable()
     {
+        Close();
         if (moneyManager != null)
         {
             moneyManager.MoneyChanged -= HandleMoneyChanged;
@@ -76,6 +81,11 @@ public class StoreManagementUI : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (IsOpen && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) Close();
+    }
+
     public void Open()
     {
         if (panel == null)
@@ -83,8 +93,9 @@ public class StoreManagementUI : MonoBehaviour
             return;
         }
 
+        if (IsOpen || !servicePause.TryAcquire()) return;
         panel.SetActive(true);
-        SetStatus("원하는 항목을 선택하세요.");
+        SetStatus("납품할 요리를 손에 들고 한 접시씩 납품하세요. 납품한 요리는 소비됩니다.");
         Refresh();
     }
 
@@ -94,6 +105,7 @@ public class StoreManagementUI : MonoBehaviour
         {
             panel.SetActive(false);
         }
+        servicePause.Release();
     }
 
     public void Toggle()
@@ -182,15 +194,18 @@ public class StoreManagementUI : MonoBehaviour
 
         if (expandButton != null)
         {
-            expandButton.interactable = !expansionManager.IsMaxStage;
+            expandButton.interactable = expansionManager.CanRequestExpansion;
         }
 
         if (expandButtonText != null)
         {
-            expandButtonText.text = expansionManager.IsMaxStage
-                ? "최대 확장 완료"
-                : $"가게 확장 ({expansionManager.GetNextExpansionCost():N0}원)";
+            expandButtonText.text = expansionManager.IsMaxStage ? "최대 증축 완료"
+                : expansionManager.IsConstructionPending ? "공사 중 · 다음 게임 날짜에 완료"
+                : $"증축 신청 ({expansionManager.GetNextExpansionCost():N0}원)";
         }
+
+        if (contractText != null) contractText.text = expansionManager.GetExpansionDescription();
+        if (deliveryButton != null) deliveryButton.interactable = expansionManager.CanDeliverDish;
 
         bool canBuyTable = expansionManager.TryGetNextTablePrice(out int tablePrice);
 
@@ -244,3 +259,4 @@ public class StoreManagementUI : MonoBehaviour
         }
     }
 }
+
