@@ -18,6 +18,8 @@ public class StoveHUD : MonoBehaviour
     [SerializeField] private Image foodImage;
     [SerializeField] private ParticleSystem fireParticle;
 
+    internal Image CookingImage => foodImage;
+
     private Stove stove;
     private readonly Color defaultFoodColor = Color.white;
 

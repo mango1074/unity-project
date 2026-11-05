@@ -39,6 +39,16 @@ MonoBehaviour:
   - processType: 4
     resultItem: {fileID: 11400000, guid: f2c9cc8586ff2c340b0552d6de4e0fed, type: 2}
     requiredRecipe: {fileID: 11400000, guid: 622819364c849c94eb4d954d09be63b1, type: 2}
+    workload:
+      sliceActions: 10
+      durationSeconds: 18
+      flipActions: 1
+      waterFillSeconds: 1.5
   - processType: 0
     resultItem: {fileID: 11400000, guid: 680f962c223706440a54e04c7aa024c8, type: 2}
     requiredRecipe: {fileID: 0}
+    workload:
+      sliceActions: 26
+      durationSeconds: 8
+      flipActions: 1
+      waterFillSeconds: 1.1

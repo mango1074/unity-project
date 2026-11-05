@@ -27,9 +27,8 @@ public class Stove : MonoBehaviour, IInteractable
     [SerializeField, Min(0)] private int successBonus = 5;
     [SerializeField, Min(0)] private int failurePenalty = 5;
 
-    private WaitForSeconds waitLong;
-    private WaitForSeconds waitShort;
-    private int waitNum = 1;
+    private CookingWorkload activeWorkload;
+    private CookingStationVfx cookingVfx;
     private bool isHeating;
     private bool heatEnded;
     private bool isCookingSuccessful;
@@ -49,9 +48,6 @@ public class Stove : MonoBehaviour, IInteractable
 
     private void Awake()
     {
-        waitLong = new WaitForSeconds(0.1f);
-        waitShort = new WaitForSeconds(0.001f);
-
         if (inventoryManager == null)
         {
             inventoryManager = FindAnyObjectByType<InventoryManager>();
@@ -67,6 +63,7 @@ public class Stove : MonoBehaviour, IInteractable
             stoveHUD.Bind(this);
         }
 
+        cookingVfx = CookingStationVfx.Attach(this, ItemProcessType.Stove, stoveHUD != null ? stoveHUD.CookingImage : null);
         ResetStationState();
         Hide();
     }
@@ -113,6 +110,7 @@ public class Stove : MonoBehaviour, IInteractable
 
     public void OnClick()
     {
+        if (Time.timeScale <= 0f) return;
         if (!isHeating && !heatEnded)
         {
             if (!TryLoadIngredient())
@@ -120,9 +118,11 @@ public class Stove : MonoBehaviour, IInteractable
                 return;
             }
 
+            activeWorkload = CookingWorkload.Resolve(ingredientInStove, ItemProcessType.Stove, this);
             currentTemperature = 0f;
             stoveHUD?.FoodImageChange(ingredientInStove);
             stoveHUD?.HeatStart();
+            stoveHUD?.ShowMessage($"{ingredientInStove.itemName} · 가열 {activeWorkload.Duration:0.#}초 / 노란 온도 구간에서 중단");
             StartCoroutine(HeatUpRoutine());
             return;
         }
@@ -272,6 +272,7 @@ public class Stove : MonoBehaviour, IInteractable
             return;
         StopAllCoroutines();
         isHeating = false;
+        cookingVfx?.Stop();
         heatEnded = true;
         isCookingSuccessful = IsSuccessfulTemperature();
 
@@ -361,6 +362,7 @@ public class Stove : MonoBehaviour, IInteractable
 
     private void ResetStationState()
     {
+        cookingVfx?.Stop();
         StopAllCoroutines();
         ingredientPriceAdjustment = 0;
         cookedPriceAdjustment = 0;
@@ -368,7 +370,6 @@ public class Stove : MonoBehaviour, IInteractable
         heatEnded = false;
         isCookingSuccessful = false;
         currentTemperature = 0f;
-        waitNum = 1;
         ingredientInStove = null;
         ingredientDishGrade = DishGrade.None;
         pendingResult = null;
@@ -398,65 +399,27 @@ public class Stove : MonoBehaviour, IInteractable
     private IEnumerator HeatUpRoutine()
     {
         isHeating = true;
-
-        switch (ingredientInStove.heatProfile)
+        cookingVfx?.PlayLoop();
+        float elapsed = 0f;
+        while (isHeating && elapsed < activeWorkload.Duration)
         {
-            case ItemHeatProfile.Cooling:
-                currentTemperature = maximumTemperature;
-
-                while (isHeating && currentTemperature > 0f)
-                {
-                    currentTemperature -= 1f;
-                    yield return waitLong;
-                }
-                break;
-
-            case ItemHeatProfile.Accelerating:
-                waitNum = 100;
-
-                while (isHeating && currentTemperature < maximumTemperature)
-                {
-                    currentTemperature += 1f;
-
-                    for (int i = 0; i < waitNum; i++)
-                    {
-                        yield return waitShort;
-                    }
-
-                    waitNum = Mathf.Max(1, waitNum - 1);
-                }
-                break;
-
-            case ItemHeatProfile.Decelerating:
-                waitNum = 1;
-
-                while (isHeating && currentTemperature < maximumTemperature)
-                {
-                    currentTemperature += 1f;
-
-                    for (int i = 0; i < waitNum; i++)
-                    {
-                        yield return waitShort;
-                    }
-
-                    waitNum++;
-                }
-                break;
-
-            case ItemHeatProfile.SteadyRise:
-            default:
-                while (isHeating && currentTemperature < maximumTemperature)
-                {
-                    currentTemperature += 1f;
-                    yield return waitLong;
-                }
-                break;
+            float t = Mathf.Clamp01(elapsed / activeWorkload.Duration);
+            switch (ingredientInStove.heatProfile)
+            {
+                case ItemHeatProfile.Cooling: currentTemperature = maximumTemperature * (1f - t); break;
+                case ItemHeatProfile.Accelerating: currentTemperature = maximumTemperature * t * t; break;
+                case ItemHeatProfile.Decelerating: currentTemperature = maximumTemperature * (1f - (1f - t) * (1f - t)); break;
+                default: currentTemperature = maximumTemperature * t; break;
+            }
+            yield return null;
+            elapsed += Time.deltaTime;
         }
-
         if (isHeating)
         {
-            currentTemperature = Mathf.Clamp(currentTemperature, 0f, maximumTemperature);
+            currentTemperature = ingredientInStove.heatProfile == ItemHeatProfile.Cooling ? 0f : maximumTemperature;
             StopHeating();
         }
     }
+
 }
+

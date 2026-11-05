@@ -25,8 +25,21 @@ MonoBehaviour:
   heatProfile: 0
   equipmentSlot: 0
   defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
   processResults:
   - processType: 0
     resultItem: {fileID: 11400000, guid: 7cf2c55f15a84034e98fd16c8df89f3f, type: 2}
     requiredRecipe: {fileID: 0}
-  quality: 3
+    workload:
+      sliceActions: 10
+      durationSeconds: 8
+      flipActions: 1
+      waterFillSeconds: 1.1

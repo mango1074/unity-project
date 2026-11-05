@@ -7,6 +7,7 @@ public class ItemProcessResult
     public Item resultItem;
     [Tooltip("이 가공 결과를 만들기 위해 필요한 레시피입니다. 비워 두면 항상 만들 수 있습니다.")]
     public CookingRecipe requiredRecipe;
+    public CookingProcessSettings workload = new CookingProcessSettings();
 }
 
 [CreateAssetMenu(fileName = "New Item", menuName = "Inventory/Item")]
@@ -43,6 +44,15 @@ public class Item : ScriptableObject
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;
 
+    public CookingProcessSettings GetCookingSettings(ItemProcessType process)
+    {
+        if (processResults != null)
+            foreach (var result in processResults)
+                if (result != null && result.processType == process)
+                    return result.workload ?? new CookingProcessSettings();
+        return new CookingProcessSettings();
+    }
+
     public bool TryGetProcessResult(ItemProcessType processType, out Item resultItem)
     {
         return TryGetProcessResult(processType, out resultItem, out _);
@@ -76,3 +86,4 @@ public class Item : ScriptableObject
         return false;
     }
 }
+

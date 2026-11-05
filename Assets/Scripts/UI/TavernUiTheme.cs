@@ -67,9 +67,7 @@ public static class TavernUiTheme
                         rect.sizeDelta = new Vector2(rect.sizeDelta.x, 28);
                         break;
                     case "RecipeBookHint":
-                        LayoutShortcut(rect, 88);
-                        if (hasJournal && rect.TryGetComponent(out Text hint))
-                            hint.text = "E  메뉴";
+                        rect.gameObject.SetActive(false);
                         break;
                     case "StatsHint":
                         if (hasJournal) rect.gameObject.SetActive(false);
@@ -87,6 +85,8 @@ public static class TavernUiTheme
                 }
             }
         }
+
+        TavernHudTheme.Apply(scene);
     }
 
     private static void AnchorTopRight(RectTransform rect, float top)

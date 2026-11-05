@@ -65,10 +65,19 @@ internal sealed class StatJournalOverview
         Body = root.gameObject;
 
         var health = Wood(parent, "HealthCard", Left, 100, ColumnWidth, 60);
+        var healthFrame = TavernHudTheme.HealthFrame;
+        if (healthFrame != null)
+        {
+            var frame = health.GetComponent<Image>();
+            frame.sprite = healthFrame;
+            frame.type = Image.Type.Sliced;
+        }
         Icon(health, "Heart", icons[0], 13, 10, 40);
         Label(health, "Caption", "체력", 63, 4, 74, 19, 15, TavernUiTheme.Cream);
         var hpTrack = Box(health, "Track", 63, 25, HealthTrackWidth, 27, Track, false).rectTransform;
-        healthFill = Box(hpTrack, "Fill", 2, 2, HealthTrackWidth - 4, 23, Red, false);
+        healthFill = Box(hpTrack, "Fill", 2, 2, HealthTrackWidth - 4, 23, Color.white, false);
+        healthFill.sprite = TavernHudTheme.HealthFill;
+        healthFill.type = Image.Type.Sliced;
         Box(healthFill.rectTransform, "Highlight", 0, 0, 0, 3, new Color(1f, 1f, 1f, 0.26f), false)
             .rectTransform.anchorMax = new Vector2(1, 1);
         healthLabel = Label(hpTrack, "Value", "", 2, 1, HealthTrackWidth - 4, 25, 16, Color.white, TextAnchor.MiddleCenter);
@@ -163,9 +172,7 @@ internal sealed class StatJournalOverview
         healthLabel.text = $"{hp:0.#} / {maximum:0.#}" + (health != null && health.IsDead ? "  ·  사망" : "");
         healthFill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, (HealthTrackWidth - 4) * ratio);
         healthFill.enabled = ratio > 0;
-        healthFill.color = ratio <= 0.25f ? new Color32(190, 57, 61, 255)
-            : ratio <= 0.55f ? new Color32(194, 110, 52, 255)
-            : new Color32(111, 142, 70, 255);
+        healthFill.color = ratio <= 0.25f ? new Color32(225, 120, 120, 255) : Color.white;
 
         for (int i = 0; i < values.Length; i++)
         {
