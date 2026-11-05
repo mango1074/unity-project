@@ -23,6 +23,8 @@ public sealed class GameSaveManager : MonoBehaviour
     private bool hasSession, busy, startedOnce, menuVisible = true;
     private float previousTimeScale = 1;
     private string notice = "새 게임을 시작하거나 저장한 게임을 이어서 할 수 있어요.";
+    public DiscoveryJournal Discoveries { get; } = new DiscoveryJournal();
+    internal SaveAssetCatalog Catalog => itemCatalog;
     public bool MenuVisible => menuVisible;
     public bool IsBusy => busy;
     public bool HasSession => hasSession;
@@ -36,6 +38,12 @@ public sealed class GameSaveManager : MonoBehaviour
         if (slot != 1) name = System.IO.Path.GetFileNameWithoutExtension(name) + "-slot-" + slot + System.IO.Path.GetExtension(name);
         return System.IO.Path.Combine(Application.persistentDataPath, "Saves",
             Application.isEditor && separateEditorSaves ? "Editor" : "Game", name);
+    }
+
+    internal bool SlotHasFiles(int slot)
+    {
+        string path = GetSlotPath(slot);
+        return System.IO.File.Exists(path) || System.IO.File.Exists(path + ".bak");
     }
 
     public bool TryReadSlot(int slot, out GameSaveData data, out string message)
@@ -117,9 +125,9 @@ public sealed class GameSaveManager : MonoBehaviour
         menu.ShowPause();
     }
 
-    private void SetMenuVisible(bool value)
+    private void SetMenuVisible(bool value, float? resumeTimeScale = null)
     {
-        if (value && !menuVisible) previousTimeScale = Time.timeScale;
+        if (value && !menuVisible) previousTimeScale = resumeTimeScale ?? Time.timeScale;
         menuVisible = value;
         Time.timeScale = value ? 0 : previousTimeScale;
         if (Manager.Instance != null) Manager.Instance.isInteracting = value;
@@ -143,26 +151,55 @@ public sealed class GameSaveManager : MonoBehaviour
             SetMenuVisible(false);
             return;
         }
-        StartCoroutine(ReloadGame(null));
+        if (CanReloadGameplayScene()) StartCoroutine(ReloadGame(null));
     }
 
-    public void LoadGame(int slot)
+    public void LoadGame(int slot) => TryLoadGame(slot);
+
+    internal bool TryLoadFromJournal(int slot, JournalMenu journal)
     {
-        if (busy) return;
+        if (!CanUseJournalSlot(journal)) return false;
+        return TryLoadGame(slot, journal.ResumeTimeScale);
+    }
+
+    private bool TryLoadGame(int slot, float? resumeTimeScale = null)
+    {
+        if (busy) return false;
         if (!TryReadSlot(slot, out GameSaveData data, out string message))
-        { SetNotice("불러오기 실패: " + message); return; }
+        {
+            SetNotice("불러오기 실패: " + message);
+            return false;
+        }
+        if (!CanReloadGameplayScene()) return false;
         SetNotice(message);
-        StartCoroutine(ReloadGame(data, message, slot));
+        StartCoroutine(ReloadGame(data, message, slot, resumeTimeScale));
+        return true;
     }
 
     public bool SaveGame() => SaveGame(CurrentSlot);
 
-    public bool SaveGame(int slot)
+    public bool SaveGame(int slot) => SaveGame(slot, null);
+
+    internal bool SaveFromJournal(int slot, JournalMenu journal) =>
+        CanUseJournalSlot(journal) && SaveGame(slot, journal);
+
+    private bool CanUseJournalSlot(JournalMenu journal)
+    {
+        if (busy) SetNotice("이미 저장 또는 불러오기를 처리하고 있어요.");
+        else if (!hasSession) SetNotice("게임을 시작한 뒤 저장하거나 불러올 수 있어요.");
+        else if (menuVisible || journal == null || !journal.OwnsSavePage)
+            SetNotice("세이브 · 로드 탭을 다시 열고 시도해 주세요.");
+        else return true;
+        return false;
+    }
+
+    private bool SaveGame(int slot, JournalMenu journal)
     {
         if (slot < 1 || slot > SlotCount) { SetNotice("슬롯 번호가 올바르지 않습니다."); return false; }
         if (busy || !hasSession) { SetNotice("게임을 시작한 뒤 저장할 수 있어요."); return false; }
         if (Manager.Instance == null || Manager.Instance.player == null ||
-            (!menuVisible && Manager.Instance.isInteracting) || Manager.Instance.isAttacking || Manager.Instance.isKnifeStuck ||
+            (!menuVisible && Manager.Instance.isInteracting && (journal == null || !journal.OwnsSavePage)) ||
+            Manager.Instance.isAttacking || Manager.Instance.isKnifeStuck ||
             Manager.Instance.Vitality == null || Manager.Instance.Vitality.IsDead ||
             (DailyReportManager.Instance != null && DailyReportManager.Instance.IsClosingOrShowing))
         { SetNotice("조리·상호작용·전투·마감 정산을 끝낸 뒤 저장해 주세요."); return false; }
@@ -184,13 +221,18 @@ public sealed class GameSaveManager : MonoBehaviour
         menu?.RefreshNotice();
     }
 
-    private IEnumerator ReloadGame(GameSaveData data, string loadMessage = null, int slot = 1)
+    private bool CanReloadGameplayScene()
     {
-        if (!Application.CanStreamedLevelBeLoaded(gameplayScene))
-        { SetNotice("정은기 씬을 Build Profiles의 Scene List에 추가해 주세요."); yield break; }
+        if (Application.CanStreamedLevelBeLoaded(gameplayScene)) return true;
+        SetNotice("정은기 씬을 Build Profiles의 Scene List에 추가해 주세요.");
+        return false;
+    }
+
+    private IEnumerator ReloadGame(GameSaveData data, string loadMessage = null, int slot = 1, float? resumeTimeScale = null)
+    {
         busy = true;
         startedOnce = true;
-        SetMenuVisible(true);
+        SetMenuVisible(true, resumeTimeScale);
         menu.ShowLoading();
         var operation = SceneManager.LoadSceneAsync(gameplayScene, LoadSceneMode.Single);
         operation.allowSceneActivation = false;
@@ -200,6 +242,7 @@ public sealed class GameSaveManager : MonoBehaviour
         if (TimeManager.Instance != null) Destroy(TimeManager.Instance.gameObject);
         if (StoreRatingManager.Instance != null) Destroy(StoreRatingManager.Instance.gameObject);
         yield return null;
+        if (data == null) Discoveries.Restore(null);
         operation.allowSceneActivation = true;
         while (!operation.isDone) yield return null;
         yield return null;
@@ -249,6 +292,7 @@ public sealed class GameSaveManager : MonoBehaviour
             ratingHistory = StoreRatingManager.Instance.CaptureHistory(),
             dailyReport = DailyReportManager.Instance != null ? DailyReportManager.Instance.CaptureState() : new DailyReportSaveData()
         };
+        Discoveries.Capture(data);
         for (int i = 0; i < data.upgradeLevels.Length; i++) data.upgradeLevels[i] = CookingToolUpgradeManager.Instance.GetLevel(i);
         for (int i = 0; i < 4; i++) data.equipment[i] = itemCatalog.GetId(EquipmentManager.Instance.GetEquipped((EquipmentSlotType)i));
         foreach (InventorySlot slot in inventory.items)
@@ -285,6 +329,7 @@ public sealed class GameSaveManager : MonoBehaviour
 
     private void Restore(GameSaveData data)
     {
+        Discoveries.Restore(data);
         var expansion = StoreExpansionManager.Instance;
         expansion.RestoreState(data.stage, data.tables, data.tools);
         CookingToolUpgradeManager.Instance.RestoreLevels(data.upgradeLevels);
@@ -298,8 +343,13 @@ public sealed class GameSaveManager : MonoBehaviour
         for (int i = 0; i < 4; i++) equipped[i] = itemCatalog.Resolve(data.equipment[i]);
         EquipmentManager.Instance.RestoreEquipment(equipped);
         inventory.items.Clear();
-        foreach (SavedItem entry in data.inventory) inventory.items.Add(new InventorySlot
-        { item = itemCatalog.Resolve(entry.id), count = entry.count, dishGrade = entry.grade, priceAdjustment = entry.adjustment });
+        foreach (SavedItem entry in data.inventory)
+        {
+            var item = itemCatalog.Resolve(entry.id);
+            inventory.items.Add(new InventorySlot
+            { item = item, count = entry.count, dishGrade = entry.grade, priceAdjustment = entry.adjustment });
+            Discoveries.Discover(item);
+        }
         holder.TryTakeItem(out _);
         holder.TryTakeFood(out _);
         if (data.heldItem != null && data.heldItem.hasItem) holder.TryHoldItem(itemCatalog.Resolve(data.heldItem.id), data.heldItem.grade, data.heldItem.adjustment);

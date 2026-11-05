@@ -19,6 +19,8 @@ public sealed class GameSaveData
     public SavedItem heldItem;
     public List<SavedFoodBuff> foodBuffs = new List<SavedFoodBuff>();
     public string recipeBook;
+    public List<int> discoveredItems;
+    public List<int> discoveredMonsters;
     public int minute, hour, day, month, season, year;
     public DishGrade[] ratingHistory;
     public DailyReportSaveData dailyReport;

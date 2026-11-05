@@ -7,6 +7,8 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
     [SerializeField] private Image itemIcon;
     [SerializeField] private EquipmentSlotType slotType;
 
+    internal EquipmentSlotType SlotType => slotType;
+
     private Item currentItem;
     private bool isHovering;
 

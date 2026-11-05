@@ -134,6 +134,7 @@ public class PlayerFoodHolder : MonoBehaviour
     private void HoldItem(Item item, DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
     {
         heldItem = item;
+        GameSaveManager.Instance?.Discoveries.Discover(item);
         heldDishGrade = DishGradeUtility.NormalizeForItem(item, dishGrade);
         heldPriceAdjustment = priceAdjustment;
         UpdateHeldFoodVisual();

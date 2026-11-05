@@ -206378,8 +206378,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "L / Esc  \uB2EB\uAE30     \xB7     \uCC3D\uC744 \uC5F4\uC5B4\uB3C4 \uAC8C\uC784
-    \uC2DC\uAC04\uACFC \uC801\uC758 \uD589\uB3D9\uC740 \uACC4\uC18D\uB429\uB2C8\uB2E4."
+  m_Text: "L / Esc  \uB2EB\uAE30     \xB7     \uAC8C\uC784 \uC77C\uC2DC\uC815\uC9C0 \uC911"
 --- !u!222 &1814839054
 CanvasRenderer:
   m_ObjectHideFlags: 0

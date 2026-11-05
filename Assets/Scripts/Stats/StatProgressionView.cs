@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 씬에 저장된 장비/음식 페이지는 그대로 두고, 투자 화면만 Play 중에 생성합니다.
+// 투자 화면을 Play 중에 생성합니다.
 public sealed class StatProgressionView
 {
     private readonly PlayerProgression progression;
@@ -19,6 +19,7 @@ public sealed class StatProgressionView
     private readonly ScrollRect skillScroll;
     private InvestableStat selected = InvestableStat.Defence;
     private bool lifeTab;
+    private GameObject journalOverview;
     private static readonly string[] names = { "근접 공격력", "방어력", "최대 체력", "투척 공격력", "요리", "경영" };
 
     public StatProgressionView(RectTransform window, Font font, PlayerProgression progression)
@@ -71,15 +72,40 @@ public sealed class StatProgressionView
         Hide();
     }
 
+    internal void AttachJournalOverview(GameObject overview)
+    {
+        journalOverview = overview;
+
+        PlaceJournalTab(overviewTab, 550);
+        PlaceJournalTab(combatTab, 715);
+        PlaceJournalTab(lifeTabButton, 880);
+
+        var rect = (RectTransform)page.transform;
+        const float scale = 1.08f;
+        rect.localScale = Vector3.one * scale;
+        rect.anchoredPosition = new Vector2((1080 - rect.sizeDelta.x * scale) / 2, -175);
+    }
+
+    private static void PlaceJournalTab(Button button, float x)
+    {
+        var rect = (RectTransform)button.transform;
+        Place(rect, x, -113, 160, 34);
+        var label = (RectTransform)rect.Find("Label");
+        Place(label, 0, 0, 160, 34);
+        label.GetComponent<Text>().alignment = TextAnchor.MiddleCenter;
+    }
+
     public void Hide()
     {
         page.SetActive(false);
+        if (journalOverview != null) journalOverview.SetActive(true);
         StyleTabs(overviewTab);
     }
     public void Show(bool life)
     {
         lifeTab = life;
         selected = life ? InvestableStat.Cooking : InvestableStat.Defence;
+        if (journalOverview != null) journalOverview.SetActive(false);
         page.SetActive(true);
         StyleTabs(life ? lifeTabButton : combatTab);
         Select(selected);

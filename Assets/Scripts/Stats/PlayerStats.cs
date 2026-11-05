@@ -10,6 +10,7 @@ public class PlayerStats : MonoBehaviour
     private StatValues baseValues;
     private StatValues allocatedBonus;
     public StatValues BaseValues => baseValues;
+    internal StatValues WithoutModifiers => (baseValues + allocatedBonus).Clamped();
     public StatValues Current { get; private set; }
     public event Action Changed;
 

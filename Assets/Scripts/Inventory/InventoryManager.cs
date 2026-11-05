@@ -22,6 +22,20 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private int maxSlotCount = 27;
     // 등급이나 추가 요금이 다른 음식은 별도 칸을 사용합니다.
     public int MaxSlotCount => maxSlotCount;
+    internal RectTransform JournalPanel => inventoryPanel != null ? inventoryPanel.transform as RectTransform : null;
+    internal RectTransform JournalContent => content as RectTransform;
+    internal bool CanShowInJournal => isActiveAndEnabled && JournalPanel != null && JournalContent != null;
+    internal bool IsJournalVisible => inventoryPanel != null && inventoryPanel.activeSelf;
+    private bool usesJournal;
+
+    internal void AttachJournal() => usesJournal = true;
+
+    internal void SetJournalVisible(bool visible)
+    {
+        if (inventoryPanel == null) return;
+        inventoryPanel.SetActive(visible);
+        if (visible) RefreshInventoryUI();
+    }
 
     [Header("Drop")]
     [SerializeField] private float dropScatterRadius = 0.5f;
@@ -137,6 +151,7 @@ public class InventoryManager : MonoBehaviour
             items.Add(newSlot);
         }
 
+        GameSaveManager.Instance?.Discoveries.Discover(item);
         RefreshInventoryUI();
         string gradeText = normalizedGrade != DishGrade.None
             ? $" [{DishGradeUtility.GetName(normalizedGrade)} {DishGradeUtility.GetStars(normalizedGrade)}]"
@@ -263,6 +278,7 @@ public class InventoryManager : MonoBehaviour
 
     private void Update()
     {
+        if (usesJournal) return;
         if (Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame)
         {
             inventoryPanel.SetActive(!inventoryPanel.activeSelf);

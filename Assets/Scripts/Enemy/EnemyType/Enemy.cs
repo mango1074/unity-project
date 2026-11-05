@@ -191,6 +191,8 @@ public class Enemy : MonoBehaviour
         }
 
         float distance = Vector2.Distance(CenterPosition, target.position);
+        if (distance <= Mathf.Max(followDetectRange, attackDetectRange))
+            GameSaveManager.Instance?.Discoveries.Discover(enemyData);
         if ((WantsPriorityAttack || distance <= attackDetectRange) && CanAttack())
         {
             StartAttack();
@@ -463,6 +465,7 @@ public class Enemy : MonoBehaviour
             return;
 
         isDying = true;
+        GameSaveManager.Instance?.Discoveries.Discover(enemyData);
         if (Manager.Instance != null && Manager.Instance.player != null)
             Manager.Instance.player.GetComponent<PlayerProgression>()?.OnEnemyDefeated();
         StopCurrentAttack();

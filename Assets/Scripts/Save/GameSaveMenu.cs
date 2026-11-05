@@ -15,6 +15,7 @@ public sealed class GameSaveMenu : MonoBehaviour
     private Font font;
     private CanvasScaler scaler;
     private bool main, confirming, choosingSlots, savingSlots;
+    private const float ToastDuration = 1.5f;
     private float toastUntil;
     private readonly Color accent = new Color(0.93f, 0.69f, 0.34f);
 
@@ -143,8 +144,7 @@ public sealed class GameSaveMenu : MonoBehaviour
         {
             int slot = i;
             bool readable = owner.TryReadSlot(slot, out GameSaveData data, out string message);
-            string path = owner.GetSlotPath(slot);
-            bool exists = System.IO.File.Exists(path) || System.IO.File.Exists(path + ".bak");
+            bool exists = owner.SlotHasFiles(slot);
             string caption = $"슬롯 {slot} · " + (readable ? $"{data.year}년 {data.day}일 · {data.money:N0}원" :
                 exists ? "읽을 수 없는 저장" : "비어 있음");
             if (readable && DateTime.TryParse(data.savedAtUtc, out DateTime savedAt))
@@ -209,7 +209,7 @@ public sealed class GameSaveMenu : MonoBehaviour
         if (!owner.MenuVisible)
         {
             toast.text = owner.Notice;
-            toastUntil = Time.unscaledTime + 5;
+            toastUntil = Time.unscaledTime + ToastDuration;
             hud.SetActive(true);
         }
     }

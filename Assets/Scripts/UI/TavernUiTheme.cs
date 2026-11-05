@@ -13,6 +13,8 @@ public static class TavernUiTheme
     public static readonly Color Cream = new Color32(255, 232, 187, 255);
     public static readonly Color Gold = new Color32(244, 194, 116, 255);
     public static readonly Color Shade = new Color32(33, 22, 29, 235);
+    internal static readonly Color SlotPaper = new Color32(250, 224, 179, 255);
+    internal static readonly Color PanelPaper = new Color32(237, 207, 157, 255);
 
     private static Sprite parchment, dark, button, inset, emblem, garnish, cornerHerbs;
 
@@ -31,7 +33,20 @@ public static class TavernUiTheme
     {
         if (scene.path != ScenePath) return;
 
-        foreach (GameObject root in scene.GetRootGameObjects())
+        var roots = scene.GetRootGameObjects();
+        PlayerStatsWindow stats = null;
+        RecipeBookUI recipes = null;
+        InventoryManager inventory = null;
+        foreach (var root in roots)
+        {
+            if (stats == null) stats = root.GetComponentInChildren<PlayerStatsWindow>(true);
+            if (recipes == null) recipes = root.GetComponentInChildren<RecipeBookUI>(true);
+            if (inventory == null) inventory = root.GetComponentInChildren<InventoryManager>(true);
+        }
+        bool hasJournal = stats != null && recipes != null && inventory != null;
+        if (hasJournal) JournalMenu.Attach(stats, recipes, inventory);
+
+        foreach (GameObject root in roots)
         {
             foreach (var scaler in root.GetComponentsInChildren<CanvasScaler>(true))
                 ConfigureCanvas(scaler);
@@ -53,9 +68,12 @@ public static class TavernUiTheme
                         break;
                     case "RecipeBookHint":
                         LayoutShortcut(rect, 88);
+                        if (hasJournal && rect.TryGetComponent(out Text hint))
+                            hint.text = "E  메뉴";
                         break;
                     case "StatsHint":
-                        LayoutShortcut(rect, 124);
+                        if (hasJournal) rect.gameObject.SetActive(false);
+                        else LayoutShortcut(rect, 124);
                         break;
                     case "StoreManagementPanel":
                         SkinDark(rect.GetComponent<Image>());
@@ -262,6 +280,21 @@ public static class TavernUiTheme
             return false;
         image.type = Image.Type.Tiled;
         return true;
+    }
+
+    // A solid inset keeps all four edges visible even when the canvas is scaled down.
+    internal static void SkinSolidInset(Image background, Color fill)
+    {
+        if (background == null) return;
+        background.sprite = null;
+        background.overrideSprite = null;
+        background.type = Image.Type.Simple;
+        background.color = new Color32(108, 70, 46, 255);
+
+        var paper = AddLedgerImage(background.rectTransform, "PaperSurface");
+        StretchInset(paper.rectTransform, 3);
+        paper.transform.SetAsFirstSibling();
+        paper.color = fill;
     }
 
     public static bool SkinInset(Image image) => Active && Apply(image,
