@@ -179,7 +179,6 @@ public class SliceUI : MonoBehaviour, IInteractable
                     out Item inventoryResult,
                     out CookingRecipe inventoryRecipe))
             {
-                SetStatus("손질할 재료가 없습니다");
                 return false;
             }
 
@@ -208,6 +207,12 @@ public class SliceUI : MonoBehaviour, IInteractable
         if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
         {
             SetStatus(RecipeBookManager.GetLockedMessage(requiredRecipe));
+            return false;
+        }
+
+        if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, out string missing))
+        {
+            SetStatus(missing);
             return false;
         }
 
@@ -243,10 +248,12 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (inventoryManager == null)
         {
+            SetStatus($"손질할 재료가 없습니다");
             return false;
         }
 
         CookingRecipe firstLockedRecipe = null;
+        string missingIngredients = null;
 
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
@@ -271,6 +278,12 @@ public class SliceUI : MonoBehaviour, IInteractable
                 continue;
             }
 
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, sliceResult, out string missing))
+            {
+                missingIngredients ??= missing;
+                continue;
+            }
+
             sourcePriceAdjustment = slot.priceAdjustment;
             inventoryManager.RemoveItem(slot.item, slot.dishGrade, slot.priceAdjustment);
             ingredientItem = slot.item;
@@ -280,11 +293,9 @@ public class SliceUI : MonoBehaviour, IInteractable
             return true;
         }
 
-        if (firstLockedRecipe != null)
-        {
-            SetStatus(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
-        }
-
+        SetStatus(missingIngredients ?? (firstLockedRecipe != null
+            ? RecipeBookManager.GetLockedMessage(firstLockedRecipe)
+            : $"손질할 재료가 없습니다"));
         return false;
     }
 
@@ -301,9 +312,10 @@ public class SliceUI : MonoBehaviour, IInteractable
                 Manager.Instance != null && Manager.Instance.player != null)
                 Manager.Instance.player.GetComponent<PlayerProgression>()?.OnCookingSucceeded();
         }
-        if (!TryReturnItem(pendingResult, preparedGrade, sourcePriceAdjustment))
+        if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, pendingResult, preparedGrade,
+                sourcePriceAdjustment, TryReturnItem, out string message))
         {
-            SetStatus("결과 아이템을 받을 공간이 없습니다. 공간을 만든 뒤 E키로 꺼내세요");
+            SetStatus(message);
             return;
         }
 
@@ -320,11 +332,11 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void CancelAndClose()
     {
-        if (isCooking && sourceItem != null && !TryReturnItem(
-                resultPrepared ? pendingResult : sourceItem,
-                resultPrepared ? preparedGrade : sourceDishGrade, sourcePriceAdjustment))
+        if (isCooking && sourceItem != null && !CookingRecipeIngredients.TryCollect(
+                inventoryManager, resultPrepared ? pendingRecipe : null, resultPrepared ? pendingResult : sourceItem,
+                resultPrepared ? preparedGrade : sourceDishGrade, sourcePriceAdjustment, TryReturnItem, out string message))
         {
-            SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+            SetStatus(message);
             return;
         }
 

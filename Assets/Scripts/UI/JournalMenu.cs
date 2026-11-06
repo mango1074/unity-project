@@ -141,6 +141,14 @@ public sealed class JournalMenu : MonoBehaviour
         EventSystem.current?.SetSelectedGameObject(null);
     }
 
+#if UNITY_EDITOR
+    public void RefreshEncyclopediaForTesting()
+    {
+        if (isOpen && currentPage == Page.Encyclopedia)
+            encyclopedia.SetVisible(true);
+    }
+#endif
+
     private void OnDisable() => Close();
 
     private bool IsCurrentPageVisible() => currentPage switch
@@ -195,10 +203,19 @@ public sealed class JournalMenu : MonoBehaviour
 
         var title = statsWindow.GetComponentInChildren<Text>(true);
         var font = title != null ? title.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        encyclopedia = new EncyclopediaView(statsWindow.parent.parent, commonSize, font, Close);
+        // Keep every page backdrop above both gameplay HUD widgets.
+        var journalRoot = statsWindow.parent.parent;
+        recipeWindow.parent.SetParent(journalRoot, false);
+        inventory.JournalPanel.SetParent(journalRoot, false);
+        encyclopedia = new EncyclopediaView(journalRoot, commonSize, font, Close);
         inventoryView = new InventoryJournalView(inventory, commonSize, font, Close);
-        saveView = new SaveJournalView(statsWindow.parent.parent, commonSize, font, this);
+        saveView = new SaveJournalView(journalRoot, commonSize, font, this);
 
+        if (TooltipUI.Instance != null)
+        {
+            TooltipUI.Instance.transform.SetParent(journalRoot, false);
+            TooltipUI.Instance.transform.SetAsLastSibling();
+        }
     }
 
     private static void CenterWindow(RectTransform window, Vector2 size)

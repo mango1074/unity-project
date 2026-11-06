@@ -57,11 +57,16 @@ public sealed partial class NpcDialogueUI
 
     private void UpdateCounter(NpcTalker npc)
     {
-        bool builder = npc.Conversation.counterRole == NpcCounterRole.StoreBuilder;
-        counterHeading.text = builder ? "가게 증축 상담소" : "조리 도구 공방";
-        counterSign.text = builder ? "증축 · 테이블 · 설비" : "손질 · 가열 · 조리";
+        var (heading, sign, props) = npc.Conversation.counterRole switch
+        {
+            NpcCounterRole.StoreBuilder => ("가게 증축 상담소", "증축 · 테이블 · 설비", "BuilderProps"),
+            NpcCounterRole.Blacksmith => ("마을 대장간", "모자 · 작업복 · 장비", "ForgeProps"),
+            _ => ("조리 도구 공방", "손질 · 가열 · 조리", "KitchenProps")
+        };
+        counterHeading.text = heading;
+        counterSign.text = sign;
         counterMoney.text = MoneyManager.Instance != null ? $"소지금 {MoneyManager.Instance.CurrentMoney:N0}원" : "어서 오세요";
-        counterProps.sprite = Resources.Load<Sprite>(builder ? "Dialogue/Counter/BuilderProps" : "Dialogue/Counter/KitchenProps");
+        counterProps.sprite = Resources.Load<Sprite>("Dialogue/Counter/" + props);
         // Use the same full-body sprite as the NPC in the world.
         var renderer = npc.GetComponent<SpriteRenderer>();
         if (renderer != null && renderer.sprite != null) portrait.sprite = renderer.sprite;

@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemType: 2
   itemId: 1043
-  itemName: "\uCC44\uC18C \uBCF6\uC74C"
-  description: "\uCC44 \uC36C \uC591\uBC30\uCD94\uB97C \uBE60\uB974\uAC8C \uC775\uD78C
-    \uAC74\uAC15\uD55C \uC694\uB9AC."
-  icon: {fileID: 21300000, guid: 3a3c875b3ff2ba1c27e4e79f3648de34, type: 3}
+  itemName: "\uB9C8\uC218 \uCC44\uC18C \uBCF6\uC74C"
+  description: "\uC190\uC9C8\uD55C \uC591\uBC30\uCD94\uC640 \uB2E8\uB2E8\uD55C \uB9C8\uC218\uC0B4\uC744
+    \uD568\uAED8 \uBCF6\uC544 \uB9CC\uB4E0 \uB530\uB73B\uD55C \uD55C \uC811\uC2DC."
+  icon: {fileID: 21300000, guid: 499c325b768473d43a2322958e52575e, type: 3}
   effectType: 1
   price: 270
   heal: 0
@@ -25,4 +25,19 @@ MonoBehaviour:
   heatProfile: 0
   equipmentSlot: 0
   defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
   processResults: []

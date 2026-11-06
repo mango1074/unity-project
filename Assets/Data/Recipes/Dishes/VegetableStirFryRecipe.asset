@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: VegetableStirFryRecipe
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: dish_3641bd40c31c1b94e844ad308f54e4ec
-  displayName: "\uCC44\uC18C \uBCF6\uC74C"
-  description: "\uCC44\uC18C \uBCF6\uC74C \uC870\uB9AC\uBC95\uC785\uB2C8\uB2E4. \uD45C\uC2DC\uB41C
-    \uC7AC\uB8CC\uB97C \uC900\uBE44\uD558\uACE0 \uC544\uB798 \uC21C\uC11C\uB85C \uC870\uB9AC\uD558\uC138\uC694."
-  icon: {fileID: 21300000, guid: 3a3c875b3ff2ba1c27e4e79f3648de34, type: 3}
+  displayName: "\uB9C8\uC218 \uCC44\uC18C \uBCF6\uC74C"
+  description: "\uC190\uC9C8\uD55C \uC591\uBC30\uCD94\uC640 \uB2E8\uB2E8\uD55C \uB9C8\uC218\uC0B4\uC744
+    \uD568\uAED8 \uBCF6\uC544 \uB9CC\uB4E0 \uB530\uB73B\uD55C \uD55C \uC811\uC2DC."
+  icon: {fileID: 21300000, guid: 499c325b768473d43a2322958e52575e, type: 3}
   resultItem: {fileID: 11400000, guid: 3641bd40c31c1b94e844ad308f54e4ec, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 53c20af26c9e2cd4db4eead60afc86d2, type: 2}
     amount: 1
   steps:
   - inputItem: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
@@ -28,4 +30,4 @@ MonoBehaviour:
   - inputItem: {fileID: 11400000, guid: f0b7a53b27f14604b877d4ec468961e7, type: 2}
     processType: 3
     outputItem: {fileID: 11400000, guid: 3641bd40c31c1b94e844ad308f54e4ec, type: 2}
-  unlockedByDefault: 0
+  unlockedByDefault: 1

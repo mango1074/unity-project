@@ -196,7 +196,8 @@ internal sealed class EncyclopediaView
             var item = entry.item;
             if (item == null) continue;
             bool inCategory = category == Category.Equipment ? item.itemType == ItemType.Equipment
-                : category == Category.Dishes ? item.itemType == ItemType.Dish
+                : category == Category.Dishes ? item.itemType == ItemType.Dish &&
+                    (RecipeBookManager.Instance == null || RecipeBookManager.Instance.IsListedDish(item))
                 : (item.itemType == ItemType.Ingredient || item.itemType == ItemType.PreparedIngredient) &&
                   IsMonsterIngredient(item) == (category == Category.MonsterIngredients);
             if (inCategory && ids.Add(item.itemId)) items.Add(item);

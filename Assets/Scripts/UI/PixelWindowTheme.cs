@@ -55,10 +55,11 @@ public sealed class PixelWindowTheme : MonoBehaviour
     public void Apply()
     {
         Skin(GetComponent<Image>(), false, true);
+        var progressionPage = kind == WindowKind.Stats ? transform.Find("StatProgressionPage") : null;
         foreach (var image in GetComponentsInChildren<Image>(true))
         {
             string n = image.name;
-            if (image.transform == transform) continue;
+            if (image.transform == transform || (progressionPage != null && image.transform.IsChildOf(progressionPage))) continue;
             if (image.GetComponent<Button>() != null)
                 SkinButton(image.GetComponent<Button>());
             else if (n == "Header")
@@ -96,6 +97,7 @@ public sealed class PixelWindowTheme : MonoBehaviour
         }
         foreach (var text in GetComponentsInChildren<Text>(true))
         {
+            if (progressionPage != null && text.transform.IsChildOf(progressionPage)) continue;
             text.color = text.transform.parent.name == "Header" ||
                 (kind == WindowKind.Stats && (text.name == "Title" || text.name == "Eyebrow")) ? Cream : Ink;
             var shadow = text.GetComponent<Shadow>();

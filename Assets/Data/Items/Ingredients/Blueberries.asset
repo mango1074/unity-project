@@ -34,8 +34,14 @@ MonoBehaviour:
     criticalMultiplier: 0
     moveSpeed: 0
     attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
   processResults:
-  - processType: 4
+  - processType: 1
     resultItem: {fileID: 11400000, guid: 021ab183b1b4f48418b9a9ee46645025, type: 2}
     requiredRecipe: {fileID: 11400000, guid: a42718edd277f9d489ad9052b0c1e3b3, type: 2}
     workload:

@@ -366,6 +366,12 @@ internal sealed class StatJournalOverview
         return rect;
     }
 
+    internal static Sprite GetIcon(int index)
+    {
+        LoadIcons();
+        return icons[index];
+    }
+
     private static void LoadIcons()
     {
         if (icons != null) return;

@@ -199,6 +199,14 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
             if (upgrade != null) upgrade.Open();
             return;
         }
+        if (choice.action == NpcDialogueAction.OpenBlacksmith)
+        {
+            var blacksmith = source.GetComponent<BlacksmithUI>();
+            var dialogueFont = source.DialogueFont;
+            Close();
+            if (blacksmith != null) blacksmith.Open(dialogueFont);
+            return;
+        }
         ShowNode(choice.targetNode);
     }
 

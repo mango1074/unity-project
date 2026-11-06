@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: GreenSaladRecipe
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: foodpack_greensalad
-  displayName: "\uC591\uBC30\uCD94 \uC0D0\uB7EC\uB4DC"
-  description: "\uC591\uBC30\uCD94 1\uAC1C\uB97C \uC544\uB798 \uC21C\uC11C\uB85C
-    \uC870\uB9AC\uD569\uB2C8\uB2E4. \uC900\uBE44\uC7AC\uB8CC\uC5D0 \uD3EC\uD568\uB41C
-    \uBD80\uC7AC\uB8CC\uB294 \uBCC4\uB3C4\uB85C \uC18C\uBAA8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
-  icon: {fileID: 21300000, guid: 4bf439f400449b6b6c2dbee208c9cd8d, type: 3}
+  displayName: "\uBC24\uBE5B \uBC84\uC12F \uC0D0\uB7EC\uB4DC"
+  description: "\uC587\uAC8C \uC36C \uC591\uBC30\uCD94\uC5D0 \uD5A5\uAE0B\uD55C \uBC24\uBE5B
+    \uBC84\uC12F\uC744 \uACC1\uB4E4\uC778 \uC0D0\uB7EC\uB4DC."
+  icon: {fileID: 21300000, guid: 36d2539d68514c5409ee8999ccdc3f28, type: 3}
   resultItem: {fileID: 11400000, guid: cfc86afb8dc99b642b4763d0c81a65d9, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
     amount: 1
   steps:
   - inputItem: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
@@ -29,4 +30,4 @@ MonoBehaviour:
   - inputItem: {fileID: 11400000, guid: f0b7a53b27f14604b877d4ec468961e7, type: 2}
     processType: 0
     outputItem: {fileID: 11400000, guid: cfc86afb8dc99b642b4763d0c81a65d9, type: 2}
-  unlockedByDefault: 0
+  unlockedByDefault: 1

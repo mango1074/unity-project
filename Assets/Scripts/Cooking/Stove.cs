@@ -205,6 +205,12 @@ public class Stove : MonoBehaviour, IInteractable
             return false;
         }
 
+        if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, out string missing))
+        {
+            stoveHUD?.ShowMessage(missing);
+            return false;
+        }
+
         if (!playerFoodHolder.TryTakeItem(out ingredientInStove, out ingredientDishGrade, out ingredientPriceAdjustment))
         {
             stoveHUD?.ShowMessage("재료를 가져오지 못했습니다");
@@ -225,6 +231,7 @@ public class Stove : MonoBehaviour, IInteractable
         }
 
         CookingRecipe firstLockedRecipe = null;
+        string missingIngredients = null;
 
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
@@ -249,6 +256,12 @@ public class Stove : MonoBehaviour, IInteractable
                 continue;
             }
 
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, stoveResult, out string missing))
+            {
+                missingIngredients ??= missing;
+                continue;
+            }
+
             ingredientInStove = slot.item;
             ingredientDishGrade = slot.dishGrade;
             pendingResult = stoveResult;
@@ -258,13 +271,9 @@ public class Stove : MonoBehaviour, IInteractable
             return true;
         }
 
-        if (firstLockedRecipe != null)
-        {
-            stoveHUD?.ShowMessage(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
-            return false;
-        }
-
-        stoveHUD?.ShowMessage("가열할 재료가 없습니다");
+        stoveHUD?.ShowMessage(missingIngredients ?? (firstLockedRecipe != null
+            ? RecipeBookManager.GetLockedMessage(firstLockedRecipe)
+            : $"가열할 재료가 없습니다"));
         return false;
     }
 
@@ -301,9 +310,10 @@ public class Stove : MonoBehaviour, IInteractable
         Item outputItem = pendingResult;
         DishGrade outputGrade = cookedResultGrade;
 
-        if (!TryReturnItem(outputItem, outputGrade, cookedPriceAdjustment))
+        if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, outputItem, outputGrade,
+                cookedPriceAdjustment, TryReturnItem, out string message))
         {
-            stoveHUD?.ShowMessage("결과 아이템을 받을 수 없습니다");
+            stoveHUD?.ShowMessage(message);
             return;
         }
 
@@ -321,9 +331,10 @@ public class Stove : MonoBehaviour, IInteractable
                 ? cookedResultGrade
                 : ingredientDishGrade;
 
-            if (!TryReturnItem(itemToReturn, gradeToReturn, heatEnded ? cookedPriceAdjustment : ingredientPriceAdjustment))
+            if (!CookingRecipeIngredients.TryCollect(inventoryManager, heatEnded ? pendingRecipe : null, itemToReturn,
+                    gradeToReturn, heatEnded ? cookedPriceAdjustment : ingredientPriceAdjustment, TryReturnItem, out string message))
             {
-                stoveHUD?.ShowMessage("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+                stoveHUD?.ShowMessage(message);
                 return;
             }
         }

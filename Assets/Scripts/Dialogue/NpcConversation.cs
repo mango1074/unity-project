@@ -3,9 +3,9 @@ using UnityEngine;
 
 public enum NpcDialoguePresentation { Standard, LedgerOrder, Counter }
 
-public enum NpcDialogueAction { Continue, Close, OpenManagement, OpenToolUpgrade }
+public enum NpcDialogueAction { Continue, Close, OpenManagement, OpenToolUpgrade, OpenBlacksmith }
 
-public enum NpcCounterRole { StoreBuilder, KitchenSmith }
+public enum NpcCounterRole { StoreBuilder, KitchenSmith, Blacksmith }
 
 [Serializable]
 public sealed class NpcDialogueChoice

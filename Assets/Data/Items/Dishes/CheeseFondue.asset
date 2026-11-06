@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemType: 2
   itemId: 1044
-  itemName: "\uCE58\uC988 \uD401\uB4A4"
-  description: "\uCE58\uC988\uB97C \uBD80\uB4DC\uB7FD\uAC8C \uB179\uC778 \uB530\uB73B\uD55C
-    \uC694\uB9AC."
-  icon: {fileID: 21300000, guid: d1fb80125d2b7927fb7dff75f16ce012, type: 3}
+  itemName: "\uB9C8\uC218 \uCE58\uC988 \uD401\uB4A4"
+  description: "\uB179\uC778 \uCE58\uC988\uC5D0 \uC775\uD78C \uB9C8\uC218\uC0B4\uC744
+    \uACC1\uB4E4\uC5EC \uBA39\uB294 \uD401\uB4A4."
+  icon: {fileID: 21300000, guid: 8384aa31223b9d044874dc4797dc7f79, type: 3}
   effectType: 1
   price: 330
   heal: 0
@@ -25,4 +25,19 @@ MonoBehaviour:
   heatProfile: 0
   equipmentSlot: 0
   defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
   processResults: []

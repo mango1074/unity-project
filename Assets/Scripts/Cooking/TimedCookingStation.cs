@@ -166,7 +166,6 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 out Item resultItem,
                 out CookingRecipe recipe))
         {
-            SetStatus($"{stationName}에서 조리할 재료가 없습니다");
             return false;
         }
 
@@ -223,16 +222,24 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 return false;
             }
 
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, out string missing))
+            {
+                SetStatus(missing);
+                return false;
+            }
+
             recipe = requiredRecipe;
             return playerFoodHolder.TryTakeItem(out ingredient, out ingredientGrade, out ingredientPriceAdjustment);
         }
 
         if (inventoryManager == null)
         {
+            SetStatus($"{stationName}에서 조리할 재료가 없습니다");
             return false;
         }
 
         CookingRecipe firstLockedRecipe = null;
+        string missingIngredients = null;
 
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
@@ -257,6 +264,12 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 continue;
             }
 
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, inventoryResult, out string missing))
+            {
+                missingIngredients ??= missing;
+                continue;
+            }
+
             ingredient = slot.item;
             ingredientGrade = slot.dishGrade;
             resultItem = inventoryResult;
@@ -266,11 +279,9 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             return true;
         }
 
-        if (firstLockedRecipe != null)
-        {
-            SetStatus(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
-        }
-
+        SetStatus(missingIngredients ?? (firstLockedRecipe != null
+            ? RecipeBookManager.GetLockedMessage(firstLockedRecipe)
+            : $"{stationName}에서 조리할 재료가 없습니다"));
         return false;
     }
 
@@ -373,9 +384,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         Item outputItem = pendingResult;
         DishGrade outputGrade = cookedResultGrade;
 
-        if (!TryReturnItem(outputItem, outputGrade, cookedPriceAdjustment))
+        if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, outputItem, outputGrade,
+                cookedPriceAdjustment, TryReturnItem, out string message))
         {
-            SetStatus("결과 아이템을 받을 공간이 없습니다");
+            SetStatus(message);
             return;
         }
 
@@ -394,9 +406,10 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 ? cookedResultGrade
                 : ingredientDishGrade;
 
-            if (!TryReturnItem(itemToReturn, gradeToReturn, isCookingComplete ? cookedPriceAdjustment : ingredientPriceAdjustment))
+            if (!CookingRecipeIngredients.TryCollect(inventoryManager, isCookingComplete ? pendingRecipe : null, itemToReturn,
+                    gradeToReturn, isCookingComplete ? cookedPriceAdjustment : ingredientPriceAdjustment, TryReturnItem, out string message))
             {
-                SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+                SetStatus(message);
                 return;
             }
         }

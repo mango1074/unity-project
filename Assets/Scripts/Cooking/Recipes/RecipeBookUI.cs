@@ -442,8 +442,15 @@ public class RecipeBookUI : MonoBehaviour
                     .Append(". ")
                     .Append(GetProcessName(step.ProcessType))
                     .Append("\n    ")
-                    .Append(inputName)
-                    .Append(" → ")
+                    .Append(inputName);
+                if (step.OutputItem == recipe.ResultItem)
+                    for (int j = 1; j < recipe.Ingredients.Length; j++)
+                    {
+                        var extra = recipe.Ingredients[j];
+                        if (extra?.Item != null)
+                            stepsBuilder.Append(" + ").Append(extra.Item.itemName).Append(" x").Append(extra.Amount);
+                    }
+                stepsBuilder.Append(" → ")
                     .Append(outputName)
                     .AppendLine().AppendLine();
             }
