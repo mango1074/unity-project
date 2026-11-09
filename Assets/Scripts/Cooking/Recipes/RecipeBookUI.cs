@@ -33,9 +33,105 @@ public class RecipeBookUI : MonoBehaviour
     [SerializeField] private Color lockedIconColor = new Color(0.15f, 0.15f, 0.15f, 0.8f);
 
     private bool ownsInteractionLock;
+    private JournalMenu journal;
+    private bool journalLayoutReady;
+    private RectTransform detailIconFrame;
+    private LayoutElement detailHeadingLayout;
     private CookingRecipe selectedRecipe;
     private readonly System.Collections.Generic.Dictionary<CookingRecipe, Button> entries =
         new System.Collections.Generic.Dictionary<CookingRecipe, Button>();
+
+    internal bool CanShowInJournal => isActiveAndEnabled && panel != null && bookWindow != null;
+    internal bool IsOpen => panel != null && panel.activeSelf;
+    internal RectTransform JournalWindow => bookWindow;
+
+    internal void AttachJournal(JournalMenu owner)
+    {
+        journal = owner;
+        var footer = bookWindow != null ? bookWindow.Find("Footer")?.GetComponent<Text>() : null;
+        if (footer != null) footer.text = "마우스 휠 스크롤   ·   Esc 닫기   ·   게임 일시정지";
+        var label = closeButton != null ? closeButton.GetComponentInChildren<Text>(true) : null;
+        if (label != null) label.text = "닫기";
+    }
+
+    internal void SetJournalVisible(bool visible)
+    {
+        if (panel == null) return;
+        panel.SetActive(visible);
+        if (!visible) return;
+        if (!journalLayoutReady) PrepareJournalLayout();
+        FitWindow();
+        RefreshList();
+    }
+
+    private void PrepareJournalLayout()
+    {
+        journalLayoutReady = true;
+        var list = bookWindow.Find("RecipeScrollView") as RectTransform;
+        var details = detailScroll != null ? (RectTransform)detailScroll.transform : null;
+        AlignJournalColumn(list, "ListTitle", 24, 336);
+        AlignJournalColumn(details, "DetailsTitle", 384, 672);
+
+        if (closeButton != null && closeButton.transform is RectTransform close)
+        {
+            close.anchorMin = close.anchorMax = close.pivot = new Vector2(1, 0.5f);
+            close.anchoredPosition = new Vector2(-15, 0);
+            close.sizeDelta = new Vector2(83, 36);
+        }
+        if (bookWindow.Find("Footer")?.GetComponent<Text>() is Text footer)
+            footer.alignment = TextAnchor.MiddleLeft;
+
+        if (detailName == null || detailScroll == null || detailScroll.content == null) return;
+        var detailLayout = detailScroll.content.GetComponent<VerticalLayoutGroup>();
+        if (detailLayout != null)
+        {
+            detailLayout.padding = new RectOffset(20, 20, 14, 20);
+            detailLayout.spacing = 16;
+        }
+
+        detailHeadingLayout = detailName.transform.parent.GetComponent<LayoutElement>();
+        detailIconFrame = detailIcon != null ? detailIcon.rectTransform.parent as RectTransform : null;
+        if (detailIconFrame != null)
+        {
+            detailIconFrame.anchorMin = detailIconFrame.anchorMax = new Vector2(1, 0.5f);
+            detailIconFrame.pivot = new Vector2(1, 0.5f);
+            detailIconFrame.anchoredPosition = Vector2.zero;
+            detailIconFrame.sizeDelta = new Vector2(72, 72);
+            TavernUiTheme.SkinSolidInset(detailIconFrame.GetComponent<Image>(), TavernUiTheme.SlotPaper);
+        }
+
+        detailName.alignment = TextAnchor.MiddleLeft;
+        detailName.horizontalOverflow = HorizontalWrapMode.Wrap;
+        detailName.rectTransform.anchorMin = Vector2.zero;
+        detailName.rectTransform.anchorMax = Vector2.one;
+    }
+
+    private void AlignJournalColumn(RectTransform view, string titleName, float x, float width)
+    {
+        if (view == null) return;
+        view.anchoredPosition = new Vector2(x, view.anchoredPosition.y);
+        view.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+        TavernUiTheme.SkinSolidInset(view.GetComponent<Image>(), TavernUiTheme.PanelPaper);
+
+        var frame = bookWindow.Find(titleName + "Wood") as RectTransform;
+        var label = bookWindow.Find(titleName) as RectTransform;
+        if (frame == null || label == null) return;
+        float inset = label.anchoredPosition.x - frame.anchoredPosition.x;
+        frame.anchoredPosition = new Vector2(x, frame.anchoredPosition.y);
+        frame.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+        label.anchoredPosition = new Vector2(x + inset, label.anchoredPosition.y);
+        label.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width - inset - 8);
+    }
+
+    private void SetJournalDetailHeading(bool showIcon)
+    {
+        if (!journalLayoutReady || detailName == null) return;
+        showIcon = showIcon && detailIconFrame != null;
+        if (detailIconFrame != null) detailIconFrame.gameObject.SetActive(showIcon);
+        if (detailHeadingLayout != null) detailHeadingLayout.preferredHeight = showIcon ? 82 : 48;
+        detailName.rectTransform.offsetMin = Vector2.zero;
+        detailName.rectTransform.offsetMax = new Vector2(showIcon ? -90 : 0, 0);
+    }
 
     private void Awake()
     {
@@ -79,6 +175,7 @@ public class RecipeBookUI : MonoBehaviour
             recipeBookManager.RecipeBookChanged -= HandleRecipeBookChanged;
         }
 
+        if (journal != null) journal.Close();
         SetInteractionLock(false);
     }
 
@@ -87,7 +184,7 @@ public class RecipeBookUI : MonoBehaviour
         if (panel != null && panel.activeSelf)
             FitWindow();
 
-        if (Keyboard.current == null)
+        if (journal != null || Keyboard.current == null)
         {
             return;
         }
@@ -116,6 +213,11 @@ public class RecipeBookUI : MonoBehaviour
 
     public void Open()
     {
+        if (journal != null)
+        {
+            journal.Open(JournalMenu.Page.Recipes);
+            return;
+        }
         if (panel == null)
         {
             return;
@@ -134,6 +236,11 @@ public class RecipeBookUI : MonoBehaviour
 
     public void Close()
     {
+        if (journal != null)
+        {
+            journal.Close();
+            return;
+        }
         if (panel != null)
         {
             panel.SetActive(false);
@@ -279,6 +386,7 @@ public class RecipeBookUI : MonoBehaviour
             detailIcon.preserveAspect = true;
             detailIcon.enabled = recipe.Icon != null;
         }
+        SetJournalDetailHeading(recipe.Icon != null);
 
         if (detailName != null)
         {
@@ -334,8 +442,15 @@ public class RecipeBookUI : MonoBehaviour
                     .Append(". ")
                     .Append(GetProcessName(step.ProcessType))
                     .Append("\n    ")
-                    .Append(inputName)
-                    .Append(" → ")
+                    .Append(inputName);
+                if (step.OutputItem == recipe.ResultItem)
+                    for (int j = 1; j < recipe.Ingredients.Length; j++)
+                    {
+                        var extra = recipe.Ingredients[j];
+                        if (extra?.Item != null)
+                            stepsBuilder.Append(" + ").Append(extra.Item.itemName).Append(" x").Append(extra.Amount);
+                    }
+                stepsBuilder.Append(" → ")
                     .Append(outputName)
                     .AppendLine().AppendLine();
             }
@@ -354,6 +469,7 @@ public class RecipeBookUI : MonoBehaviour
 
     private void ShowLockedDetails()
     {
+        SetJournalDetailHeading(false);
         if (detailIcon != null)
         {
             detailIcon.sprite = null;
@@ -432,6 +548,11 @@ public class RecipeBookUI : MonoBehaviour
         if (bookWindow == null || panel == null) return;
         RectTransform panelRect = panel.transform as RectTransform;
         if (panelRect == null || panelRect.rect.width <= 0f || panelRect.rect.height <= 0f) return;
+        if (journal != null)
+        {
+            JournalMenu.FitPage(bookWindow, panelRect);
+            return;
+        }
         float scale = Mathf.Min(1f,
             (panelRect.rect.width - 32f) / bookWindow.sizeDelta.x,
             (panelRect.rect.height - 32f) / bookWindow.sizeDelta.y);

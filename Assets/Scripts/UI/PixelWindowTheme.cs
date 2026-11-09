@@ -23,6 +23,10 @@ public sealed class PixelWindowTheme : MonoBehaviour
 
     public void Skin(Image image, bool button = false, bool frame = false)
     {
+        if (frame ? TavernUiTheme.SkinPanel(image) :
+            button ? TavernUiTheme.SkinButtonImage(image) : TavernUiTheme.SkinInset(image))
+            return;
+
         image.sprite = frame ? windowSprite : button ? buttonSprite : insetSprite;
         image.type = Image.Type.Sliced;
         image.pixelsPerUnitMultiplier = 1f;
@@ -31,6 +35,11 @@ public sealed class PixelWindowTheme : MonoBehaviour
 
     public void SkinButton(Button button)
     {
+        if (TavernUiTheme.Active)
+        {
+            TavernUiTheme.SkinButton(button);
+            return;
+        }
         Skin(button.image, true);
         var colors = button.colors;
         colors.normalColor = Color.white;
@@ -46,10 +55,11 @@ public sealed class PixelWindowTheme : MonoBehaviour
     public void Apply()
     {
         Skin(GetComponent<Image>(), false, true);
+        var progressionPage = kind == WindowKind.Stats ? transform.Find("StatProgressionPage") : null;
         foreach (var image in GetComponentsInChildren<Image>(true))
         {
             string n = image.name;
-            if (image.transform == transform) continue;
+            if (image.transform == transform || (progressionPage != null && image.transform.IsChildOf(progressionPage))) continue;
             if (image.GetComponent<Button>() != null)
                 SkinButton(image.GetComponent<Button>());
             else if (n == "Header")
@@ -87,6 +97,7 @@ public sealed class PixelWindowTheme : MonoBehaviour
         }
         foreach (var text in GetComponentsInChildren<Text>(true))
         {
+            if (progressionPage != null && text.transform.IsChildOf(progressionPage)) continue;
             text.color = text.transform.parent.name == "Header" ||
                 (kind == WindowKind.Stats && (text.name == "Title" || text.name == "Eyebrow")) ? Cream : Ink;
             var shadow = text.GetComponent<Shadow>();
@@ -100,5 +111,8 @@ public sealed class PixelWindowTheme : MonoBehaviour
                 outline.effectDistance = new Vector2(1, -1);
             }
         }
+
+        if (kind == WindowKind.Stats || kind == WindowKind.RecipeBook)
+            TavernUiTheme.SkinLedger((RectTransform)transform);
     }
 }

@@ -128,6 +128,7 @@ public class Boss1 : Enemy
         // 중심 오프셋을 보정하여 경고 중앙과 실제 공격 중심을 일치시킨다.
         DelayContactDamage(Mathf.Max(0.1f, skillRecoveryTime));
         Reappear(landingPosition);
+        GroundSlamEffect.Play(landingCenter, LandingSize);
         DamagePlayerInBox(landingCenter, LandingSize);
     }
 

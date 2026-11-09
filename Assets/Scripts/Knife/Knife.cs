@@ -56,7 +56,7 @@ public class Knife : MonoBehaviour
         if (collision.CompareTag("Player")
         ||collision.CompareTag("Knife")
         ||collision.CompareTag("PlayerAttack")
-        ||collision.CompareTag("EnemySpawnTrigger"))
+        ||collision.gameObject.layer == LayerMask.NameToLayer("EnemySpawnTrigger"))
             return;
         else if (collision.CompareTag("PlayerInteraction"))
         { 

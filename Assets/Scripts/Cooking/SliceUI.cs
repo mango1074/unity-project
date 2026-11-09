@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -19,8 +19,6 @@ public class SliceUI : MonoBehaviour, IInteractable
     [SerializeField] private GameObject sliceEffectPrefab;
     [SerializeField] private RectTransform sliceEffectArea;
     [SerializeField] private float interactDistance = 2f;
-    [SerializeField] private float progressPerPress = 0.05f;
-    [SerializeField] private float progressDecaySpeed = 0.15f;
     [SerializeField] private float sliceEffectLifetime = 0.2f;
     [SerializeField] private Vector2 sliceEffectRandomRange = new Vector2(80f, 40f);
     [SerializeField] private Vector2 sliceEffectScaleRange = new Vector2(0.8f, 1.2f);
@@ -30,6 +28,10 @@ public class SliceUI : MonoBehaviour, IInteractable
     [SerializeField] private Color middleProgressColor = new Color(1f, 0.75f, 0.2f);
     [SerializeField] private Color highProgressColor = new Color(0.25f, 0.85f, 0.35f);
 
+    private CookingStationVfx cookingVfx;
+    private CookingToolMotion cookingMotion;
+    private CookingWorkload activeWorkload;
+    private int completedSlices;
     private bool isUIOpen;
     private bool isCooking;
     private bool isShowingCompleteMessage;
@@ -44,6 +46,8 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void Awake()
     {
+        cookingVfx = CookingStationVfx.Attach(this, ItemProcessType.Slice, foodImage);
+        cookingMotion = CookingToolMotion.Attach(this, ItemProcessType.Slice, foodImage);
         ResetProgress();
         UpdateFoodImage(null, Color.white);
         HideUI();
@@ -51,7 +55,7 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void Update()
     {
-        if (!isUIOpen || isShowingCompleteMessage || Keyboard.current == null)
+        if (!isUIOpen || isShowingCompleteMessage || Keyboard.current == null || Time.timeScale <= 0f)
         {
             return;
         }
@@ -68,7 +72,6 @@ public class SliceUI : MonoBehaviour, IInteractable
             return;
         }
 
-        DecayCookingProgress();
     }
 
     public void Interact()
@@ -101,26 +104,30 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void AddCookingProgress()
     {
-        if (!isCooking && !TryStartCooking())
-        {
-            return;
-        }
-
-        cookingProgress += progressPerPress * (1f + GetUpgradeLevel() * 0.2f);
+        if (resultPrepared) { CompleteCooking(); return; }
+        if (cookingMotion != null && cookingMotion.IsActing) return;
+        if (!isCooking && !TryStartCooking()) return;
+        completedSlices++;
+        cookingProgress = Mathf.Clamp01((float)completedSlices / activeWorkload.SliceActions);
+        cookingMotion?.Chop();
         PlaySliceEffect();
         UpdateProgressUI();
-
-        if (cookingProgress >= 1f)
+        if (completedSlices >= activeWorkload.SliceActions)
         {
             CompleteCooking();
             return;
         }
-
-        SetStatus($"손질중... {Mathf.FloorToInt(cookingProgress * 100f)}%");
+        SetStatus($"손질 {completedSlices} / {activeWorkload.SliceActions}회");
     }
 
     private void PlaySliceEffect()
     {
+        if (cookingVfx != null && cookingVfx.HasFrames)
+        {
+            cookingVfx.PlayOnce();
+            return;
+        }
+
         if (sliceEffectPrefab == null || sliceEffectArea == null)
         {
             return;
@@ -152,18 +159,6 @@ public class SliceUI : MonoBehaviour, IInteractable
         }
     }
 
-    private void DecayCookingProgress()
-    {
-        if (!isCooking || resultPrepared || cookingProgress <= 0f)
-        {
-            return;
-        }
-
-        cookingProgress -= progressDecaySpeed * (1f - GetUpgradeLevel() * 0.1f) * Time.deltaTime;
-        cookingProgress = Mathf.Max(0f, cookingProgress);
-        UpdateProgressUI();
-        SetStatus($"손질중... {Mathf.RoundToInt(cookingProgress * 100f)}%");
-    }
 
 
     private bool TryStartCooking()
@@ -184,7 +179,6 @@ public class SliceUI : MonoBehaviour, IInteractable
                     out Item inventoryResult,
                     out CookingRecipe inventoryRecipe))
             {
-                SetStatus("손질할 재료가 없습니다");
                 return false;
             }
 
@@ -193,6 +187,9 @@ public class SliceUI : MonoBehaviour, IInteractable
             pendingResult = inventoryResult;
             pendingRecipe = inventoryRecipe;
             isCooking = true;
+        activeWorkload = CookingWorkload.Resolve(sourceItem, ItemProcessType.Slice, this);
+        completedSlices = 0;
+        cookingMotion?.Begin(sourceItem);
             UpdateFoodImage(sourceItem, Color.white);
             SetStatus("손질 시작! E키를 눌러 손질!");
             return true;
@@ -213,6 +210,12 @@ public class SliceUI : MonoBehaviour, IInteractable
             return false;
         }
 
+        if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, out string missing))
+        {
+            SetStatus(missing);
+            return false;
+        }
+
         if (!playerFoodHolder.TryTakeItem(out Item consumedItem, out DishGrade consumedGrade, out sourcePriceAdjustment))
         {
             SetStatus("재료를 가져오지 못했습니다");
@@ -224,6 +227,9 @@ public class SliceUI : MonoBehaviour, IInteractable
         pendingResult = resultItem;
         pendingRecipe = requiredRecipe;
         isCooking = true;
+        activeWorkload = CookingWorkload.Resolve(sourceItem, ItemProcessType.Slice, this);
+        completedSlices = 0;
+        cookingMotion?.Begin(sourceItem);
         UpdateFoodImage(sourceItem, Color.white);
         SetStatus("손질 시작! E키를 눌러 손질!");
         return true;
@@ -242,10 +248,12 @@ public class SliceUI : MonoBehaviour, IInteractable
 
         if (inventoryManager == null)
         {
+            SetStatus($"손질할 재료가 없습니다");
             return false;
         }
 
         CookingRecipe firstLockedRecipe = null;
+        string missingIngredients = null;
 
         for (int i = 0; i < inventoryManager.items.Count; i++)
         {
@@ -270,6 +278,12 @@ public class SliceUI : MonoBehaviour, IInteractable
                 continue;
             }
 
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, sliceResult, out string missing))
+            {
+                missingIngredients ??= missing;
+                continue;
+            }
+
             sourcePriceAdjustment = slot.priceAdjustment;
             inventoryManager.RemoveItem(slot.item, slot.dishGrade, slot.priceAdjustment);
             ingredientItem = slot.item;
@@ -279,11 +293,9 @@ public class SliceUI : MonoBehaviour, IInteractable
             return true;
         }
 
-        if (firstLockedRecipe != null)
-        {
-            SetStatus(RecipeBookManager.GetLockedMessage(firstLockedRecipe));
-        }
-
+        SetStatus(missingIngredients ?? (firstLockedRecipe != null
+            ? RecipeBookManager.GetLockedMessage(firstLockedRecipe)
+            : $"손질할 재료가 없습니다"));
         return false;
     }
 
@@ -300,9 +312,10 @@ public class SliceUI : MonoBehaviour, IInteractable
                 Manager.Instance != null && Manager.Instance.player != null)
                 Manager.Instance.player.GetComponent<PlayerProgression>()?.OnCookingSucceeded();
         }
-        if (!TryReturnItem(pendingResult, preparedGrade, sourcePriceAdjustment))
+        if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, pendingResult, preparedGrade,
+                sourcePriceAdjustment, TryReturnItem, out string message))
         {
-            SetStatus("결과 아이템을 받을 공간이 없습니다. 공간을 만든 뒤 E키로 꺼내세요");
+            SetStatus(message);
             return;
         }
 
@@ -319,11 +332,11 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void CancelAndClose()
     {
-        if (isCooking && sourceItem != null && !TryReturnItem(
-                resultPrepared ? pendingResult : sourceItem,
-                resultPrepared ? preparedGrade : sourceDishGrade, sourcePriceAdjustment))
+        if (isCooking && sourceItem != null && !CookingRecipeIngredients.TryCollect(
+                inventoryManager, resultPrepared ? pendingRecipe : null, resultPrepared ? pendingResult : sourceItem,
+                resultPrepared ? preparedGrade : sourceDishGrade, sourcePriceAdjustment, TryReturnItem, out string message))
         {
-            SetStatus("재료를 돌려줄 공간이 없어 닫을 수 없습니다");
+            SetStatus(message);
             return;
         }
 
@@ -385,6 +398,9 @@ public class SliceUI : MonoBehaviour, IInteractable
     private void ShowUI()
     {
         isUIOpen = true;
+        if (cookingUI != null)
+            foreach (var label in cookingUI.GetComponentsInChildren<Text>(true))
+                if (label.name == "HintText") label.text = "E키를 한 번씩 눌러 재료를 손질하세요";
 
         if (Manager.Instance != null)
         {
@@ -401,6 +417,8 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void HideUI()
     {
+        cookingVfx?.Stop();
+        cookingMotion?.ResetMotion();
         isUIOpen = false;
 
         if (Manager.Instance != null)
@@ -428,6 +446,8 @@ public class SliceUI : MonoBehaviour, IInteractable
 
     private void ResetProgress()
     {
+        completedSlices = 0;
+        cookingMotion?.ResetMotion();
         sourcePriceAdjustment = 0;
         resultPrepared = false;
         preparedGrade = DishGrade.None;
@@ -490,3 +510,4 @@ public class SliceUI : MonoBehaviour, IInteractable
         interactCollider.isTrigger = true;
     }
 }
+

@@ -18,7 +18,7 @@ MonoBehaviour:
     \uC544\uB798 \uC21C\uC11C\uB85C \uC870\uB9AC\uD569\uB2C8\uB2E4. \uC900\uBE44\uC7AC\uB8CC\uC5D0
     \uD3EC\uD568\uB41C \uBD80\uC7AC\uB8CC\uB294 \uBCC4\uB3C4\uB85C \uC18C\uBAA8\uD558\uC9C0
     \uC54A\uC2B5\uB2C8\uB2E4."
-  icon: {fileID: 21300196, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  icon: {fileID: 21300000, guid: 006d07930101d659de0a1d02086dde3c, type: 3}
   resultItem: {fileID: 11400000, guid: 0171d7945b234084ca849ad36362aa40, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: cdb510bce31332543aa121aaf9e2bf30, type: 2}

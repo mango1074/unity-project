@@ -7,6 +7,7 @@ public class ItemProcessResult
     public Item resultItem;
     [Tooltip("이 가공 결과를 만들기 위해 필요한 레시피입니다. 비워 두면 항상 만들 수 있습니다.")]
     public CookingRecipe requiredRecipe;
+    public CookingProcessSettings workload = new CookingProcessSettings();
 }
 
 [CreateAssetMenu(fileName = "New Item", menuName = "Inventory/Item")]
@@ -39,9 +40,19 @@ public class Item : ScriptableObject
     public float defenceBonus;
     [Tooltip("추가 장비 능력치입니다. 방어력은 기존 Defence Bonus와 합산됩니다.")]
     public StatValues equipmentBonus;
+    public EquipmentUtilityBonus equipmentUtility;
 
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;
+
+    public CookingProcessSettings GetCookingSettings(ItemProcessType process)
+    {
+        if (processResults != null)
+            foreach (var result in processResults)
+                if (result != null && result.processType == process)
+                    return result.workload ?? new CookingProcessSettings();
+        return new CookingProcessSettings();
+    }
 
     public bool TryGetProcessResult(ItemProcessType processType, out Item resultItem)
     {
@@ -76,3 +87,4 @@ public class Item : ScriptableObject
         return false;
     }
 }
+

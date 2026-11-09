@@ -73,7 +73,9 @@ public class PlayerAttack : MonoBehaviour
             foreach (GameObject area in attackArea)
                 if (area != null) area.SetActive(false);
         if (Manager.Instance != null) Manager.Instance.isAttacking = false;
-        if (animator != null) animator.ResetTrigger("DoAttack");
+        // 종료/스크립트 재로드 중에는 Animator가 이미 해제되었을 수 있다.
+        if (animator != null && animator.isActiveAndEnabled && animator.isInitialized)
+            animator.ResetTrigger("DoAttack");
     }
 
     private void OnDisable() => CancelAttack();

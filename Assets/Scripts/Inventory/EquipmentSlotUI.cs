@@ -7,8 +7,17 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
     [SerializeField] private Image itemIcon;
     [SerializeField] private EquipmentSlotType slotType;
 
+    internal EquipmentSlotType SlotType => slotType;
+
     private Item currentItem;
     private bool isHovering;
+
+    private void Awake()
+    {
+        var background = GetComponent<Image>();
+        if (background != itemIcon)
+            TavernUiTheme.SkinInset(background);
+    }
 
     public void Setup(Item item)
     {
@@ -58,6 +67,6 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
         Vector3 topRight = corners[2];
 
         Vector3 offset = new Vector3(-65, 40, 0);
-        TooltipUI.Instance.Show(currentItem.description, topRight + offset);
+        TooltipUI.Instance.Show(EquipmentPresentation.Tooltip(currentItem), topRight + offset);
     }
 }

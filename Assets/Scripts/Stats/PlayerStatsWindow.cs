@@ -25,10 +25,42 @@ public class PlayerStatsWindow : MonoBehaviour
     private PlayerFoodConsumer consumer;
     private PlayerProgression progression;
     private StatProgressionView progressionView;
+    private StatJournalOverview journalOverview;
     private Manager lockOwner;
+    private JournalMenu journal;
+    private bool ownsPause;
+    private float previousTimeScale;
     private float nextRefresh;
     private float healthBarWidth;
     public bool IsOpen => panel != null && panel.activeSelf;
+
+    internal bool CanShowInJournal => isActiveAndEnabled && stats != null && panel != null && window != null;
+    internal RectTransform JournalWindow => window;
+
+    internal void AttachJournal(JournalMenu owner)
+    {
+        journal = owner;
+        var footer = window != null ? window.Find("Footer")?.GetComponent<Text>() : null;
+        if (footer != null) footer.text = "Esc 닫기   ·   메뉴를 연 동안 게임 일시정지";
+        var label = closeButton != null ? closeButton.GetComponentInChildren<Text>(true) : null;
+        if (label != null) label.text = "닫기 [Esc]";
+    }
+
+    internal void SetJournalVisible(bool visible)
+    {
+        if (visible) ShowPanel();
+        else
+        {
+            journalOverview?.ClearHover();
+            if (panel != null) panel.SetActive(false);
+        }
+    }
+
+    internal void CancelPlayerActions()
+    {
+        stats.GetComponentInChildren<PlayerAttack>()?.CancelAttack();
+        stats.GetComponentInChildren<KnifeShoot>()?.CancelAim();
+    }
 
     private void Awake()
     {
@@ -67,14 +99,18 @@ public class PlayerStatsWindow : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current != null)
+        if (journal == null && Keyboard.current != null)
         {
             if (IsOpen && Keyboard.current.escapeKey.wasPressedThisFrame) Close();
             else if (Keyboard.current.lKey.wasPressedThisFrame && !IsTyping()) Toggle();
         }
-        if (!IsOpen) return;
+        if (!IsOpen)
+        {
+            if (ownsPause) Close();
+            return;
+        }
         FitWindow();
-        // 음식의 남은 시간은 값 변경 이벤트 없이도 흐르므로 주기적으로 갱신합니다.
+        // 게임 시간이 정지해도 UI는 계속 갱신합니다.
         if (Time.unscaledTime >= nextRefresh)
         {
             Refresh();
@@ -97,24 +133,54 @@ public class PlayerStatsWindow : MonoBehaviour
 
     public void Open()
     {
+        if (journal != null)
+        {
+            journal.Open(JournalMenu.Page.Stats);
+            return;
+        }
         if (!isActiveAndEnabled || stats == null || panel == null || IsOpen) return;
+        if (ownsPause) Close();
         // 조리/레시피북 등 다른 창이 가진 입력 잠금을 빼앗지 않습니다.
         var manager = Manager.Instance;
         if (manager != null && manager.isInteracting) return;
         lockOwner = manager;
         if (lockOwner != null) lockOwner.isInteracting = true;
-        stats.GetComponentInChildren<PlayerAttack>()?.CancelAttack();
-        stats.GetComponentInChildren<KnifeShoot>()?.CancelAim();
+        CancelPlayerActions();
+        previousTimeScale = Time.timeScale;
+        ownsPause = true;
+        Time.timeScale = 0f;
+        ShowPanel();
+    }
+
+    private void ShowPanel()
+    {
+        if (journal != null && journalOverview == null && healthText != null)
+        {
+            journalOverview = new StatJournalOverview(window, healthText.font);
+            progressionView?.AttachJournalOverview(journalOverview.Body);
+        }
+
         panel.SetActive(true);
         progressionView?.Hide();
         FitWindow();
         Refresh();
-        if (foodScroll != null) foodScroll.verticalNormalizedPosition = 1;
+        if (journalOverview != null) journalOverview.ResetFoodScroll();
+        else if (foodScroll != null) foodScroll.verticalNormalizedPosition = 1;
     }
 
     public void Close()
     {
+        if (journal != null)
+        {
+            journal.Close();
+            return;
+        }
         if (panel != null) panel.SetActive(false);
+        if (ownsPause)
+        {
+            Time.timeScale = previousTimeScale;
+            ownsPause = false;
+        }
         if (lockOwner != null) lockOwner.isInteracting = false;
         lockOwner = null;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
@@ -125,6 +191,13 @@ public class PlayerStatsWindow : MonoBehaviour
     public void Refresh()
     {
         if (!IsOpen || stats == null) return;
+        if (journalOverview != null)
+        {
+            journalOverview.Refresh(stats, health, equipment, consumer);
+            progressionView?.Refresh();
+            return;
+        }
+
         StatValues v = stats.Current;
         if (healthText != null)
             healthText.text = health != null
@@ -199,6 +272,11 @@ public class PlayerStatsWindow : MonoBehaviour
         if (window == null || panel == null) return;
         var available = panel.transform as RectTransform;
         if (available == null || available.rect.width <= 0 || available.rect.height <= 0) return;
+        if (journal != null)
+        {
+            JournalMenu.FitPage(window, available);
+            return;
+        }
         float scale = Mathf.Min(1, (available.rect.width - 24) / window.sizeDelta.x,
             (available.rect.height - 24) / window.sizeDelta.y);
         window.localScale = Vector3.one * Mathf.Max(0.05f, scale);

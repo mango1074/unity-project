@@ -8,6 +8,7 @@ public sealed class SaveAssetCatalog : ScriptableObject
     [Serializable]
     public struct Entry { public string id; public Item item; }
     [SerializeField] private Entry[] entries = Array.Empty<Entry>();
+    internal IReadOnlyList<Entry> Entries => entries;
     private Dictionary<string, Item> byId;
     private Dictionary<Item, string> byItem;
 

@@ -7,6 +7,12 @@ public class CookingToolUpgradeNPC : MonoBehaviour, IInteractable
 
     public void Interact()
     {
+        var talker = GetComponent<NpcTalker>();
+        if (talker != null && talker.Conversation != null && talker.Conversation.presentation == NpcDialoguePresentation.Counter)
+        {
+            talker.Interact();
+            return;
+        }
         if (upgradeUI == null) upgradeUI = FindAnyObjectByType<CookingToolUpgradeUI>();
         upgradeUI?.Toggle();
     }

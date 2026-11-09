@@ -18,7 +18,7 @@ MonoBehaviour:
   description: "\uB2E8\uB2E8\uD55C \uB3CC\uAECD\uC9C8 \uC548\uC5D0 \uD770 \uC18D\uC0B4\uC774
     \uB4E0 \uC9D1\uAC8C\uBC1C. \uB0C4\uBE44\uC5D0 \uCC0C\uAC70\uB098 \uC190\uC9C8\uD55C
     \uB4A4 \uC218\uD504\uB85C \uB053\uC77C \uC218 \uC788\uB2E4."
-  icon: {fileID: 21300000, guid: c9180bd3960a6b44d860b2c878c75c9d, type: 3}
+  icon: {fileID: 21300000, guid: 58d55777a221a48c20814e1338adba29, type: 3}
   effectType: 1
   price: 130
   heal: 0
@@ -39,6 +39,16 @@ MonoBehaviour:
   - processType: 4
     resultItem: {fileID: 11400000, guid: f2c9cc8586ff2c340b0552d6de4e0fed, type: 2}
     requiredRecipe: {fileID: 11400000, guid: 622819364c849c94eb4d954d09be63b1, type: 2}
+    workload:
+      sliceActions: 10
+      durationSeconds: 18
+      flipActions: 1
+      waterFillSeconds: 1.5
   - processType: 0
     resultItem: {fileID: 11400000, guid: 680f962c223706440a54e04c7aa024c8, type: 2}
     requiredRecipe: {fileID: 0}
+    workload:
+      sliceActions: 26
+      durationSeconds: 8
+      flipActions: 1
+      waterFillSeconds: 1.1

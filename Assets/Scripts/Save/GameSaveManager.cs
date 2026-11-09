@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(-10000)]
 [DisallowMultipleComponent]
-public sealed class GameSaveManager : MonoBehaviour
+public sealed partial class GameSaveManager : MonoBehaviour
 {
     public const int SlotCount = 3;
     public static GameSaveManager Instance { get; private set; }
@@ -23,6 +23,8 @@ public sealed class GameSaveManager : MonoBehaviour
     private bool hasSession, busy, startedOnce, menuVisible = true;
     private float previousTimeScale = 1;
     private string notice = "새 게임을 시작하거나 저장한 게임을 이어서 할 수 있어요.";
+    public DiscoveryJournal Discoveries { get; } = new DiscoveryJournal();
+    internal SaveAssetCatalog Catalog => itemCatalog;
     public bool MenuVisible => menuVisible;
     public bool IsBusy => busy;
     public bool HasSession => hasSession;
@@ -36,6 +38,12 @@ public sealed class GameSaveManager : MonoBehaviour
         if (slot != 1) name = System.IO.Path.GetFileNameWithoutExtension(name) + "-slot-" + slot + System.IO.Path.GetExtension(name);
         return System.IO.Path.Combine(Application.persistentDataPath, "Saves",
             Application.isEditor && separateEditorSaves ? "Editor" : "Game", name);
+    }
+
+    internal bool SlotHasFiles(int slot)
+    {
+        string path = GetSlotPath(slot);
+        return System.IO.File.Exists(path) || System.IO.File.Exists(path + ".bak");
     }
 
     public bool TryReadSlot(int slot, out GameSaveData data, out string message)
@@ -76,6 +84,7 @@ public sealed class GameSaveManager : MonoBehaviour
 
     private void Update()
     {
+        if (NpcDialogueUI.BlocksWorldInput || StorageChestUI.BlocksWorldInput) return;
         if (busy || menu == null || Keyboard.current == null) return;
         var keyboard = Keyboard.current;
         if (menuVisible)
@@ -117,9 +126,9 @@ public sealed class GameSaveManager : MonoBehaviour
         menu.ShowPause();
     }
 
-    private void SetMenuVisible(bool value)
+    private void SetMenuVisible(bool value, float? resumeTimeScale = null)
     {
-        if (value && !menuVisible) previousTimeScale = Time.timeScale;
+        if (value && !menuVisible) previousTimeScale = resumeTimeScale ?? Time.timeScale;
         menuVisible = value;
         Time.timeScale = value ? 0 : previousTimeScale;
         if (Manager.Instance != null) Manager.Instance.isInteracting = value;
@@ -143,26 +152,55 @@ public sealed class GameSaveManager : MonoBehaviour
             SetMenuVisible(false);
             return;
         }
-        StartCoroutine(ReloadGame(null));
+        if (CanReloadGameplayScene()) StartCoroutine(ReloadGame(null));
     }
 
-    public void LoadGame(int slot)
+    public void LoadGame(int slot) => TryLoadGame(slot);
+
+    internal bool TryLoadFromJournal(int slot, JournalMenu journal)
     {
-        if (busy) return;
+        if (!CanUseJournalSlot(journal)) return false;
+        return TryLoadGame(slot, journal.ResumeTimeScale);
+    }
+
+    private bool TryLoadGame(int slot, float? resumeTimeScale = null)
+    {
+        if (busy) return false;
         if (!TryReadSlot(slot, out GameSaveData data, out string message))
-        { SetNotice("불러오기 실패: " + message); return; }
+        {
+            SetNotice("불러오기 실패: " + message);
+            return false;
+        }
+        if (!CanReloadGameplayScene()) return false;
         SetNotice(message);
-        StartCoroutine(ReloadGame(data, message, slot));
+        StartCoroutine(ReloadGame(data, message, slot, resumeTimeScale));
+        return true;
     }
 
     public bool SaveGame() => SaveGame(CurrentSlot);
 
-    public bool SaveGame(int slot)
+    public bool SaveGame(int slot) => SaveGame(slot, null);
+
+    internal bool SaveFromJournal(int slot, JournalMenu journal) =>
+        CanUseJournalSlot(journal) && SaveGame(slot, journal);
+
+    private bool CanUseJournalSlot(JournalMenu journal)
+    {
+        if (busy) SetNotice("이미 저장 또는 불러오기를 처리하고 있어요.");
+        else if (!hasSession) SetNotice("게임을 시작한 뒤 저장하거나 불러올 수 있어요.");
+        else if (menuVisible || journal == null || !journal.OwnsSavePage)
+            SetNotice("세이브 · 로드 탭을 다시 열고 시도해 주세요.");
+        else return true;
+        return false;
+    }
+
+    private bool SaveGame(int slot, JournalMenu journal)
     {
         if (slot < 1 || slot > SlotCount) { SetNotice("슬롯 번호가 올바르지 않습니다."); return false; }
         if (busy || !hasSession) { SetNotice("게임을 시작한 뒤 저장할 수 있어요."); return false; }
         if (Manager.Instance == null || Manager.Instance.player == null ||
-            (!menuVisible && Manager.Instance.isInteracting) || Manager.Instance.isAttacking || Manager.Instance.isKnifeStuck ||
+            (!menuVisible && Manager.Instance.isInteracting && (journal == null || !journal.OwnsSavePage)) ||
+            Manager.Instance.isAttacking || Manager.Instance.isKnifeStuck ||
             Manager.Instance.Vitality == null || Manager.Instance.Vitality.IsDead ||
             (DailyReportManager.Instance != null && DailyReportManager.Instance.IsClosingOrShowing))
         { SetNotice("조리·상호작용·전투·마감 정산을 끝낸 뒤 저장해 주세요."); return false; }
@@ -184,13 +222,18 @@ public sealed class GameSaveManager : MonoBehaviour
         menu?.RefreshNotice();
     }
 
-    private IEnumerator ReloadGame(GameSaveData data, string loadMessage = null, int slot = 1)
+    private bool CanReloadGameplayScene()
     {
-        if (!Application.CanStreamedLevelBeLoaded(gameplayScene))
-        { SetNotice("정은기 씬을 Build Profiles의 Scene List에 추가해 주세요."); yield break; }
+        if (Application.CanStreamedLevelBeLoaded(gameplayScene)) return true;
+        SetNotice("정은기 씬을 Build Profiles의 Scene List에 추가해 주세요.");
+        return false;
+    }
+
+    private IEnumerator ReloadGame(GameSaveData data, string loadMessage = null, int slot = 1, float? resumeTimeScale = null)
+    {
         busy = true;
         startedOnce = true;
-        SetMenuVisible(true);
+        SetMenuVisible(true, resumeTimeScale);
         menu.ShowLoading();
         var operation = SceneManager.LoadSceneAsync(gameplayScene, LoadSceneMode.Single);
         operation.allowSceneActivation = false;
@@ -200,6 +243,7 @@ public sealed class GameSaveManager : MonoBehaviour
         if (TimeManager.Instance != null) Destroy(TimeManager.Instance.gameObject);
         if (StoreRatingManager.Instance != null) Destroy(StoreRatingManager.Instance.gameObject);
         yield return null;
+        if (data == null) Discoveries.Restore(null);
         operation.allowSceneActivation = true;
         while (!operation.isDone) yield return null;
         yield return null;
@@ -240,6 +284,7 @@ public sealed class GameSaveManager : MonoBehaviour
             savedAtUtc = DateTime.UtcNow.ToString("O"), scenePath = gameplayScene,
             money = MoneyManager.Instance.CurrentMoney, stage = expansion.CurrentStage,
             tables = expansion.PurchasedTableCount, tools = expansion.PurchasedCookingToolCount,
+            expansionProgress = expansion.CaptureExpansionProgress(),
             upgradeLevels = new int[expansion.CookingToolCount], playerPosition = progression.transform.position,
             health = Manager.Instance.Vitality.Current, progression = progression.CaptureProgression(),
             skills = progression.Skills.CaptureState(), equipment = new string[4],
@@ -249,6 +294,8 @@ public sealed class GameSaveManager : MonoBehaviour
             ratingHistory = StoreRatingManager.Instance.CaptureHistory(),
             dailyReport = DailyReportManager.Instance != null ? DailyReportManager.Instance.CaptureState() : new DailyReportSaveData()
         };
+        data.chests = CaptureStorageChests();
+        Discoveries.Capture(data);
         for (int i = 0; i < data.upgradeLevels.Length; i++) data.upgradeLevels[i] = CookingToolUpgradeManager.Instance.GetLevel(i);
         for (int i = 0; i < 4; i++) data.equipment[i] = itemCatalog.GetId(EquipmentManager.Instance.GetEquipped((EquipmentSlotType)i));
         foreach (InventorySlot slot in inventory.items)
@@ -285,6 +332,7 @@ public sealed class GameSaveManager : MonoBehaviour
 
     private void Restore(GameSaveData data)
     {
+        Discoveries.Restore(data);
         var expansion = StoreExpansionManager.Instance;
         expansion.RestoreState(data.stage, data.tables, data.tools);
         CookingToolUpgradeManager.Instance.RestoreLevels(data.upgradeLevels);
@@ -298,8 +346,14 @@ public sealed class GameSaveManager : MonoBehaviour
         for (int i = 0; i < 4; i++) equipped[i] = itemCatalog.Resolve(data.equipment[i]);
         EquipmentManager.Instance.RestoreEquipment(equipped);
         inventory.items.Clear();
-        foreach (SavedItem entry in data.inventory) inventory.items.Add(new InventorySlot
-        { item = itemCatalog.Resolve(entry.id), count = entry.count, dishGrade = entry.grade, priceAdjustment = entry.adjustment });
+        foreach (SavedItem entry in data.inventory)
+        {
+            var item = itemCatalog.Resolve(entry.id);
+            inventory.items.Add(new InventorySlot
+            { item = item, count = entry.count, dishGrade = entry.grade, priceAdjustment = entry.adjustment });
+            Discoveries.Discover(item);
+        }
+        RestoreStorageChests(data.chests);
         holder.TryTakeItem(out _);
         holder.TryTakeFood(out _);
         if (data.heldItem != null && data.heldItem.hasItem) holder.TryHoldItem(itemCatalog.Resolve(data.heldItem.id), data.heldItem.grade, data.heldItem.adjustment);
@@ -315,6 +369,7 @@ public sealed class GameSaveManager : MonoBehaviour
         StoreRatingManager.Instance.RestoreHistory(data.ratingHistory);
         // 개장 이벤트가 정산 정보를 초기화하므로 날짜/시간을 먼저, 당일 실적을 나중에 복원합니다.
         TimeManager.Instance.LoadTime(data.minute, data.hour, data.day, data.month, (Season)data.season, data.year);
+        expansion.RestoreExpansionProgress(data.expansionProgress);
         TimeManager.Instance.SetPaused(false);
         DailyReportManager.Instance?.RestoreState(data.dailyReport);
         foreach (TableSlot table in expansion.GetAvailableTableSlots())
@@ -348,15 +403,17 @@ public sealed class GameSaveManager : MonoBehaviour
         Require(itemCatalog != null && inventory != null && StoreExpansionManager.Instance != null, "저장 시스템이 준비되지 않았습니다.");
         Require(data != null && data.version == 1 && data.scenePath == gameplayScene, "다른 씬 또는 지원하지 않는 저장 버전입니다.");
         Require(data.money >= 0 && StoreExpansionManager.Instance.CanRestoreState(data.stage, data.tables, data.tools), "가게 저장 정보가 올바르지 않습니다.");
+        Require(StoreExpansionManager.Instance.CanRestoreExpansionProgress(data.expansionProgress, data.stage,
+            data.year, data.season, data.month, data.day), "증축 납품 또는 공사 정보가 올바르지 않습니다.");
         Require(data.upgradeLevels != null && data.upgradeLevels.Length == StoreExpansionManager.Instance.CookingToolCount, "조리 도구 목록이 변경되었습니다.");
         for (int i = 0; i < data.upgradeLevels.Length; i++)
             Require(data.upgradeLevels[i] >= 0 && data.upgradeLevels[i] <= 3 && (i < data.tools || data.upgradeLevels[i] == 0), "도구 강화 정보가 올바르지 않습니다.");
         Require(Finite(data.playerPosition.x) && Finite(data.playerPosition.y) && Finite(data.playerPosition.z) && Finite(data.health) && data.health > 0, "플레이어 저장 정보가 올바르지 않습니다.");
         var p = data.progression;
-        Require(p != null && p.availablePoints >= 0 && p.consecutiveFailures >= 0 && p.invested != null && p.invested.Length == 6 && p.choices != null && p.choices.Length == 30, "스탯 정보가 올바르지 않습니다.");
-        for (int s = 0; s < 6; s++)
+        Require(p != null && p.availablePoints >= 0 && p.consecutiveFailures >= 0 && p.HasSupportedLayout, "스탯 정보가 올바르지 않습니다.");
+        for (int s = 0; s < p.invested.Length; s++)
         {
-            Require(p.invested[s] >= 0 && p.invested[s] <= 50, "스탯 투자 상한을 초과했습니다.");
+            Require(p.invested[s] >= 0 && p.invested[s] <= PlayerProgression.MaxStatPoints, "스탯 투자 상한을 초과했습니다.");
             for (int tier = 0; tier < 5; tier++)
             {
                 int choice = p.choices[s * 5 + tier];
@@ -371,6 +428,7 @@ public sealed class GameSaveManager : MonoBehaviour
             skills.expansionCredit >= 0 && skills.expansionCredit <= 1000 && skills.upgradeCredit >= 0 && skills.upgradeCredit <= 1000 && skills.expansionInvestment >= 0 &&
             skills.repeatCount >= 0 && skills.cookingCount >= 0 && skills.tablePurchases >= 0 && skills.saleCount >= 0, "스킬 누적 기록이 올바르지 않습니다.");
         Require(data.inventory != null && data.inventory.Count <= inventory.MaxSlotCount && data.equipment != null && data.equipment.Length == 4, "인벤토리 정보가 올바르지 않습니다.");
+        ValidateStorageChests(data.chests);
         foreach (SavedItem entry in data.inventory) ValidateItem(entry);
         if (data.heldItem != null && data.heldItem.hasItem) { ValidateItem(data.heldItem); Require(data.heldItem.count == 1, "손에 든 아이템 수량이 올바르지 않습니다."); }
         for (int i = 0; i < 4; i++)
@@ -426,3 +484,7 @@ public sealed class GameSaveManager : MonoBehaviour
     [ContextMenu("Save/Load Game (Play Mode)")]
     private void LoadFromInspector() { if (Application.isPlaying) menu?.ConfirmLoad(); }
 }
+
+
+
+

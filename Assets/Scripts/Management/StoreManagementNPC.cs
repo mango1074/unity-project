@@ -7,6 +7,12 @@ public class StoreManagementNPC : MonoBehaviour, IInteractable
 
     public void Interact()
     {
+        var talker = GetComponent<NpcTalker>();
+        if (talker != null && talker.Conversation != null && talker.Conversation.presentation == NpcDialoguePresentation.Counter)
+        {
+            talker.Interact();
+            return;
+        }
         if (managementUI == null)
         {
             managementUI = FindAnyObjectByType<StoreManagementUI>();

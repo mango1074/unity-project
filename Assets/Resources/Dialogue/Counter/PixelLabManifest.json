@@ -1,0 +1,26 @@
+[
+  {
+    "file": "CounterFront.png",
+    "jobId": "5ac71a17-cb05-436f-a163-7b2afaaff946",
+    "width": 240,
+    "height": 40,
+    "source": "PixelLab MCP create_image_pixen",
+    "seed": 62010
+  },
+  {
+    "file": "BuilderProps.png",
+    "jobId": "73148a21-4616-4c25-a5c3-518bc10f3b37",
+    "width": 48,
+    "height": 32,
+    "source": "PixelLab MCP create_image_pixen",
+    "seed": 62011
+  },
+  {
+    "file": "KitchenProps.png",
+    "jobId": "f26bf2bd-6531-4e26-835a-099b7341f82a",
+    "width": 48,
+    "height": 32,
+    "source": "PixelLab MCP create_image_pixen",
+    "seed": 62012
+  }
+]

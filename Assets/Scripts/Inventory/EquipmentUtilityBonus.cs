@@ -1,0 +1,62 @@
+using System;
+using System.Text;
+using UnityEngine;
+
+[Serializable]
+public struct EquipmentUtilityBonus
+{
+    [Range(0, 0.5f)] public float gatheringSpeed;
+    [Range(0, 0.25f)] public float gatheringYield;
+    [Range(0, 0.12f)] public float cookingWindow;
+    [Range(0, 20)] public float heatTolerance;
+    [Range(0, 0.5f)] public float monsterYieldChance;
+
+    public static EquipmentUtilityBonus operator +(EquipmentUtilityBonus a, EquipmentUtilityBonus b) =>
+        new EquipmentUtilityBonus { gatheringSpeed = a.gatheringSpeed + b.gatheringSpeed,
+            gatheringYield = a.gatheringYield + b.gatheringYield, cookingWindow = a.cookingWindow + b.cookingWindow,
+            heatTolerance = a.heatTolerance + b.heatTolerance, monsterYieldChance = a.monsterYieldChance + b.monsterYieldChance };
+
+    public EquipmentUtilityBonus Clamped() => new EquipmentUtilityBonus {
+        gatheringSpeed = Mathf.Clamp(gatheringSpeed, 0, 0.5f), gatheringYield = Mathf.Clamp(gatheringYield, 0, 0.25f),
+        cookingWindow = Mathf.Clamp(cookingWindow, 0, 0.12f), heatTolerance = Mathf.Clamp(heatTolerance, 0, 20),
+        monsterYieldChance = Mathf.Clamp(monsterYieldChance, 0, 0.5f) };
+}
+
+public static class EquipmentPresentation
+{
+    public static readonly EquipmentSlotType[] DisplaySlots = {
+        EquipmentSlotType.Head, EquipmentSlotType.Chest, EquipmentSlotType.Feet, EquipmentSlotType.Accessory };
+
+    public static string SlotName(EquipmentSlotType slot) => slot switch {
+        EquipmentSlotType.Head => "모자", EquipmentSlotType.Chest => "작업복",
+        EquipmentSlotType.Feet => "신발", _ => "장신구" };
+
+    public static string Describe(Item item)
+    {
+        if (item == null) return "";
+        var text = new StringBuilder();
+        text.Append(SlotName(item.equipmentSlot)).AppendLine(" · 착용 중 적용");
+        if (!string.IsNullOrWhiteSpace(item.description)) text.AppendLine(item.description).AppendLine();
+        var b = item.equipmentBonus;
+        Add(text, "최대 체력", b.maxHealth); Add(text, "근접 공격력", b.meleeDamage);
+        Add(text, "투척 공격력", b.throwDamage); Add(text, "방어력", b.defence + item.defenceBonus, "%p");
+        Add(text, "치명타 확률", b.criticalChance, "%p"); Add(text, "치명타 배율", b.criticalMultiplier);
+        Add(text, "이동 속도", b.moveSpeed); Add(text, "공격 간격", b.attackInterval, "초");
+        var u = item.equipmentUtility.Clamped();
+        Add(text, "채집 속도", u.gatheringSpeed * 100, "%");
+        Add(text, "채집 추가 수확률", u.gatheringYield * 100, "%p");
+        Add(text, "조리 판정 여유", u.cookingWindow * 100, "%p (양쪽)");
+        Add(text, "가열 온도 여유", u.heatTolerance, "도 (양쪽)");
+        if (u.monsterYieldChance > 0)
+            text.Append("몬스터 재료 드롭 성공 시 ").Append((u.monsterYieldChance * 100).ToString("0.#")).AppendLine("% 확률로 1개 추가");
+        return text.ToString().TrimEnd();
+    }
+
+    public static string Tooltip(Item item) => item != null && item.itemType == ItemType.Equipment
+        ? item.itemName + "\n" + Describe(item) : item != null ? item.description : "";
+
+    private static void Add(StringBuilder text, string name, float value, string unit = "")
+    {
+        if (!Mathf.Approximately(value, 0)) text.Append(name).Append(' ').Append(value.ToString("+0.##;-0.##")).AppendLine(unit);
+    }
+}

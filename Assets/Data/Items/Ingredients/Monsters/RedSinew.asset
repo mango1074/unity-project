@@ -19,7 +19,7 @@ MonoBehaviour:
     \uD798\uC904\uC0B4. \uB3C4\uB9C8\uC5D0\uC11C \uC190\uC9C8\uD558\uBA74 \uD504\uB77C\uC774\uD32C
     \uBCF6\uC74C\uACFC \uC2A4\uD1A0\uBE0C \uAF2C\uCE58\uB97C \uB9CC\uB4E4 \uC218
     \uC788\uB2E4."
-  icon: {fileID: 21300000, guid: 27274ca8571394e44913b7f609658aa7, type: 3}
+  icon: {fileID: 21300000, guid: e174d6e3907421b15781ea8953e4262b, type: 3}
   effectType: 1
   price: 130
   heal: 0
@@ -40,3 +40,8 @@ MonoBehaviour:
   - processType: 0
     resultItem: {fileID: 11400000, guid: 03333b7c10539e74db77afe4c9fa4db3, type: 2}
     requiredRecipe: {fileID: 0}
+    workload:
+      sliceActions: 25
+      durationSeconds: 8
+      flipActions: 1
+      waterFillSeconds: 1.1

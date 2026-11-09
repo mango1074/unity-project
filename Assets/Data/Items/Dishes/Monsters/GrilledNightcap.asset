@@ -18,7 +18,7 @@ MonoBehaviour:
   description: "\uBC24\uBE5B \uBC84\uC12F\uC744 \uB178\uB987\uD558\uAC8C \uAD6C\uC6B4
     \uC694\uB9AC. \uCCB4\uB825 15 \uD68C\uBCF5, 60\uCD08 \uB3D9\uC548 \uD22C\uCC99
     \uACF5\uACA9\uB825 +1."
-  icon: {fileID: 21300000, guid: b16c7864abd56534fbdfe50ac2231c00, type: 3}
+  icon: {fileID: 21300000, guid: e80f0b36b89311912cca42b323bbea14, type: 3}
   effectType: 1
   price: 260
   heal: 0

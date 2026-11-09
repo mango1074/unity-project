@@ -73,6 +73,7 @@ public class RecipeBookManager : MonoBehaviour
 
     public bool IsUnlocked(CookingRecipe recipe)
     {
+        if (!IsListedRecipe(recipe)) return false;
 #if UNITY_EDITOR
         if (recipe != null && testUnlockedRecipeIds.Contains(recipe.RecipeId))
         {
@@ -404,6 +405,18 @@ public class RecipeBookManager : MonoBehaviour
         RecipeBookChanged?.Invoke();
     }
 
+    private bool IsListedRecipe(CookingRecipe recipe) =>
+        recipe != null && recipeDatabase != null &&
+        recipeDatabase.TryGetRecipe(recipe.RecipeId, out var listed) && listed == recipe;
+
+    internal bool IsListedDish(Item item)
+    {
+        if (recipeDatabase == null) return true;
+        foreach (var recipe in recipeDatabase.Recipes)
+            if (recipe != null && recipe.ResultItem == item) return true;
+        return false;
+    }
+
     public static bool IsRecipeAvailable(CookingRecipe recipe)
     {
         return recipe == null || (Instance != null && Instance.IsUnlocked(recipe));
@@ -411,6 +424,8 @@ public class RecipeBookManager : MonoBehaviour
 
     public static string GetLockedMessage(CookingRecipe recipe)
     {
+        if (recipe != null && Instance != null && !Instance.IsListedRecipe(recipe))
+            return "현재 조리 목록에서 제외된 요리입니다";
         string recipeName = recipe != null ? recipe.DisplayName : "해당 요리";
         return $"{recipeName} 레시피가 필요합니다";
     }

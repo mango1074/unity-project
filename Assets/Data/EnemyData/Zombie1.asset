@@ -34,3 +34,5 @@ MonoBehaviour:
     chancePercent: 50
   - item: {fileID: 11400000, guid: e9a8bc60c06351d4bb6b008957bad2e7, type: 2}
     chancePercent: 35
+  - item: {fileID: 11400000, guid: 48de2f1f90d8d16409db2a38add59861, type: 2}
+    chancePercent: 50

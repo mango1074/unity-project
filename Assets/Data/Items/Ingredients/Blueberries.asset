@@ -17,7 +17,7 @@ MonoBehaviour:
   itemName: "\uBE14\uB8E8\uBCA0\uB9AC"
   description: "\uB0C4\uBE44\uC5D0\uC11C \uB053\uC5EC \uBCA0\uB9AC\uCC28\uB97C \uB9CC\uB4E4
     \uC218 \uC788\uB294 \uC5F4\uB9E4\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21300036, guid: af6b7d8d4f763be419caf5fd85ce0659, type: 3}
+  icon: {fileID: 21300000, guid: c2b796d86e4cc61719881824e2d6ca20, type: 3}
   effectType: 0
   price: 45
   heal: 0
@@ -25,8 +25,27 @@ MonoBehaviour:
   heatProfile: 0
   equipmentSlot: 0
   defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
   processResults:
-  - processType: 4
+  - processType: 1
     resultItem: {fileID: 11400000, guid: 021ab183b1b4f48418b9a9ee46645025, type: 2}
     requiredRecipe: {fileID: 11400000, guid: a42718edd277f9d489ad9052b0c1e3b3, type: 2}
-  quality: 3
+    workload:
+      sliceActions: 10
+      durationSeconds: 6
+      flipActions: 1
+      waterFillSeconds: 1

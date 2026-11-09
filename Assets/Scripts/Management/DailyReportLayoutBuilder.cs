@@ -38,6 +38,11 @@ public static class DailyReportLayoutBuilder
         window.pivot = new Vector2(0.5f, 0.5f);
         window.anchoredPosition = Vector2.zero;
         window.sizeDelta = new Vector2(640f, 440f);
+        if (Application.isPlaying)
+        {
+            TavernUiTheme.SkinPanel(window.GetComponent<Image>());
+            TavernUiTheme.AddCornerHerbs(window);
+        }
 
         RectTransform header = CreateImage("Header", window, Brown);
         header.anchorMin = new Vector2(0f, 1f);
@@ -50,6 +55,10 @@ public static class DailyReportLayoutBuilder
             "TitleText", header, font, 32f, Paper, TextAlignmentOptions.Center);
         Stretch(title.rectTransform);
         title.text = "마감";
+        if (Application.isPlaying)
+        {
+            TavernUiTheme.SkinDark(header.GetComponent<Image>());
+        }
 
         TextMeshProUGUI revenue = CreateRow("RevenueText", window, font, -108f);
         TextMeshProUGUI customer = CreateRow("CustomerText", window, font, -160f);
@@ -74,6 +83,7 @@ public static class DailyReportLayoutBuilder
             "Label", buttonRect, font, 26f, Paper, TextAlignmentOptions.Center);
         Stretch(buttonLabel.rectTransform);
         buttonLabel.text = "확인";
+        if (Application.isPlaying) TavernUiTheme.SkinButton(confirmButton);
 
         panel.gameObject.SetActive(false);
 
@@ -199,6 +209,7 @@ public static class DailyReportLayoutBuilder
         scaler.matchWidthOrHeight = 0.5f;
 
         Debug.Log("[DailyReport] 씬에 Canvas가 없어 새로 만들었습니다.", canvasObject);
+        if (Application.isPlaying) TavernUiTheme.ConfigureCanvas(scaler);
         return canvas;
     }
 

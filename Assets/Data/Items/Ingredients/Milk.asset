@@ -17,7 +17,7 @@ MonoBehaviour:
   itemName: "\uC6B0\uC720"
   description: "\uBD80\uB4DC\uB7EC\uC6B4 \uC6B0\uC720. \uB530\uB73B\uD558\uAC8C \uB370\uC6CC
     \uB9C8\uC2E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-  icon: {fileID: 21300000, guid: 84ee1fe08c6d9f74ab393c3591e25e08, type: 3}
+  icon: {fileID: 21300000, guid: 2e35fa9c5026aa3fab7c22b149d31830, type: 3}
   effectType: 0
   price: 40
   heal: 0
@@ -25,8 +25,21 @@ MonoBehaviour:
   heatProfile: 3
   equipmentSlot: 0
   defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
   processResults:
   - processType: 4
     resultItem: {fileID: 11400000, guid: fa833029e8b50f143a5549b980d4140a, type: 2}
     requiredRecipe: {fileID: 11400000, guid: 38285ade31bc9ad4a9cb8186a806ca7e, type: 2}
-  quality: 3
+    workload:
+      sliceActions: 10
+      durationSeconds: 6
+      flipActions: 1
+      waterFillSeconds: 1
