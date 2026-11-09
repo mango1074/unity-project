@@ -26,6 +26,7 @@ public sealed class StorageChestUI : MonoBehaviour
     private Button heldButton;
     private float previousTimeScale, nextRefresh;
     private bool previousInteraction;
+    private System.Action refreshSlotTooltip;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { Instance = null; blockedUntilFrame = -1; }
@@ -127,6 +128,7 @@ public sealed class StorageChestUI : MonoBehaviour
         for (int i = 0; i < chestSlots.Count; i++) FillSlot(chestSlots[i], i < source.Items.Count ? source.Items[i] : null);
         heldButton.interactable = holder != null && holder.HeldItem != null;
         heldLabel.text = heldButton.interactable ? $"손에 든 {holder.HeldItem.itemName} 보관" : "손에 든 아이템 보관";
+        refreshSlotTooltip?.Invoke();
     }
 
     private static void FillSlot(SlotView view, InventorySlot slot)
@@ -146,6 +148,14 @@ public sealed class StorageChestUI : MonoBehaviour
         }
     }
 
+    private void ShowSlotTooltip(bool stored, int index, RectTransform anchor)
+    {
+        if (!IsOpen || source == null) return;
+        var list = stored ? source.Items : inventory.items;
+        var slot = index >= 0 && index < list.Count ? list[index] : null;
+        TooltipUI.Instance?.Show(slot?.item, anchor, slot?.dishGrade ?? DishGrade.None, slot?.priceAdjustment ?? 0);
+    }
+
     private void ShowSlotInfo(bool stored, int index)
     {
         if (!IsOpen || source == null) return;
@@ -154,7 +164,9 @@ public sealed class StorageChestUI : MonoBehaviour
         var slot = list[index];
         string grade = slot.item.itemType == ItemType.Dish ? " · " + DishGradeUtility.GetName(DishGradeUtility.NormalizeForItem(slot.item, slot.dishGrade)) : string.Empty;
         string adjustment = slot.priceAdjustment == 0 ? string.Empty : $" · 추가 가격 {slot.priceAdjustment:+0;-0}원";
-        status.text = $"{slot.item.itemName}{grade} · {slot.count:N0}개{adjustment}\n클릭: 1개 { (stored ? "꺼내기" : "보관") }   ·   Shift+클릭: 묶음 전체";
+        string controls = stored ? "좌클릭: 1개 꺼내기   ·   우클릭: 묶음 전체 꺼내기"
+            : "좌클릭: 1개 보관   ·   Shift+클릭: 묶음 전체 보관";
+        status.text = $"{slot.item.itemName}{grade} · {slot.count:N0}개{adjustment}\n{controls}";
     }
 
     public void CloseIfSource(StorageChest chest) { if (source == chest) Close(); }
@@ -163,6 +175,8 @@ public sealed class StorageChestUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        refreshSlotTooltip = null;
+        TooltipUI.Instance?.Hide();
         blockedUntilFrame = Time.frameCount + 1;
         if (source != null) { source.Changed -= Refresh; source.SetOpenedVisual(false); }
         if (canvasRoot != null) canvasRoot.SetActive(false);
@@ -237,7 +251,30 @@ public sealed class StorageChestUI : MonoBehaviour
             views.Add(new SlotView { icon = icon, count = count, grade = grade });
             var hover = cell.gameObject.AddComponent<EventTrigger>();
             var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            entry.callback.AddListener(_ => ShowSlotInfo(stored, index)); hover.triggers.Add(entry);
+            entry.callback.AddListener(_ =>
+            {
+                ShowSlotInfo(stored, index);
+                refreshSlotTooltip = () => ShowSlotTooltip(stored, index, cell.rectTransform);
+                refreshSlotTooltip();
+            });
+            hover.triggers.Add(entry);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ =>
+            {
+                refreshSlotTooltip = null;
+                TooltipUI.Instance?.Hide(cell.rectTransform);
+            });
+            hover.triggers.Add(exit);
+            if (stored)
+            {
+                var withdrawStack = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+                withdrawStack.callback.AddListener(data =>
+                {
+                    if (data is PointerEventData pointer && pointer.button == PointerEventData.InputButton.Right)
+                        MoveChestSlot(index, true);
+                });
+                hover.triggers.Add(withdrawStack);
+            }
         }
         return used;
     }

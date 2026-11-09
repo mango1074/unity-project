@@ -23,6 +23,8 @@ public class Item : ScriptableObject
     public string description;
 
     public Sprite icon;
+    [SerializeField] private CookingRecipe recipeToUnlock;
+    public CookingRecipe RecipeToUnlock => recipeToUnlock;
 
     [Header("Item Effect")]
     public ItemEffectType effectType;

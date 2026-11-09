@@ -9,7 +9,6 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     [SerializeField] private TMP_Text countText;
 
     private InventoryManager inventoryManager;
-    private PlayerFoodHolder playerFoodHolder;
     private Item currentItem;
     private DishGrade currentDishGrade;
     private int currentPriceAdjustment;
@@ -47,7 +46,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
             // 빈 슬롯이 됐는데 마우스가 그 위에 있다면 툴팁도 꺼주기ㅣ
             if (isHovering)
-                TooltipUI.Instance.Hide();
+                TooltipUI.Instance?.Hide((RectTransform)transform);
 
             return;
         }
@@ -75,59 +74,40 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         ShowTooltip();
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    public void OnPointerExit(PointerEventData eventData) => ClearHover();
+
+    private void OnDisable() => ClearHover();
+
+    private void ClearHover()
     {
         isHovering = false;
-        TooltipUI.Instance.Hide();
+        TooltipUI.Instance?.Hide((RectTransform)transform);
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (currentItem == null || inventoryManager == null)
+        if (inventoryManager == null)
             return;
 
         if (eventData.button == PointerEventData.InputButton.Left)
         {
-            if (playerFoodHolder == null)
-            {
-                playerFoodHolder = Manager.Instance != null && Manager.Instance.player != null
-                    ? Manager.Instance.player.GetComponentInChildren<PlayerFoodHolder>()
-                    : FindAnyObjectByType<PlayerFoodHolder>();
-            }
-
-            inventoryManager.TryExchangeHeldItem(playerFoodHolder, currentItem, currentDishGrade, currentPriceAdjustment);
+            var playerFoodHolder = inventoryManager.ItemHolder;
+            if (playerFoodHolder == null) return;
+            bool sameStack = playerFoodHolder.HeldItem == currentItem &&
+                playerFoodHolder.HeldDishGrade == currentDishGrade &&
+                playerFoodHolder.HeldPriceAdjustment == currentPriceAdjustment;
+            if (currentItem == null || sameStack)
+                playerFoodHolder.TryPutHeldItemInInventory(inventoryManager);
+            else
+                inventoryManager.TryExchangeHeldItem(playerFoodHolder, currentItem, currentDishGrade, currentPriceAdjustment);
         }
         else if (eventData.button == PointerEventData.InputButton.Right &&
-                 currentItem.itemType == ItemType.Equipment && EquipmentManager.Instance != null)
+                 currentItem != null && currentItem.itemType == ItemType.Equipment && EquipmentManager.Instance != null)
         {
             EquipmentManager.Instance.Equip(currentItem);
         }
     }
 
-    private void ShowTooltip()
-    {
-        RectTransform rt = GetComponent<RectTransform>();
-
-        Vector3[] corners = new Vector3[4];
-        rt.GetWorldCorners(corners);
-        Vector3 topRight = corners[2];
-
-        Vector3 offset = new Vector3(-65, 40, 0);
-        string tooltip = EquipmentPresentation.Tooltip(currentItem) + "\n좌클릭: 손에 들기 / 들고 있는 아이템 교체";
-        if (currentItem.itemType == ItemType.Equipment)
-            tooltip += "\n우클릭: 장착";
-
-        if (currentDishGrade != DishGrade.None)
-        {
-            tooltip +=
-                $"\n등급: {DishGradeUtility.GetName(currentDishGrade)} " +
-                DishGradeUtility.GetStars(currentDishGrade);
-        }
-
-        tooltip += $"\n가격: {DishGradeUtility.FormatPrice(currentItem, currentDishGrade, currentPriceAdjustment)}원";
-        if (currentPriceAdjustment != 0)
-            tooltip += $"\n최종 판매가: {DishGradeUtility.CalculatePrice(currentItem, currentDishGrade, currentPriceAdjustment):N0}원";
-
-        TooltipUI.Instance.Show(tooltip, topRight + offset);
-    }
+private void ShowTooltip() =>
+        TooltipUI.Instance?.Show(currentItem, (RectTransform)transform, currentDishGrade, currentPriceAdjustment);
 }

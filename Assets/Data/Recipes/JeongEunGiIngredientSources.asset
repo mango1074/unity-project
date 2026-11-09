@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4634f4c5f9abdfb4999180db9656c105, type: 3}
+  m_Name: JeongEunGiIngredientSources
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeIngredientSources
+  gathering:
+  - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
+    location: "\uB9C8\uC744 \xB7 \uC0AC\uACFC\uB098\uBB34 \uCC44\uC9D1"
+  drops:
+  - enemy: {fileID: 11400000, guid: 86b19bc301039694db56bd173f2a2162, type: 2}
+    location: "\uC880\uBE44 \uB3D9\uAD74 \xB7 \uC880\uBE44"
+  - enemy: {fileID: 11400000, guid: 86b19bc301039694db56bd173f2a2162, type: 2}
+    location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uC77C\uBC18 \uBAAC\uC2A4\uD130"
+  - enemy: {fileID: 11400000, guid: cee2209e9b8140b43a0f5c3ded9b3ac7, type: 2}
+    location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uBC29\uD328 \uBAAC\uC2A4\uD130"
+  - enemy: {fileID: 11400000, guid: efbef0470484e9b4a81a6b35aca6371d, type: 2}
+    location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uC790\uD3ED \uBAAC\uC2A4\uD130"
+  - enemy: {fileID: 11400000, guid: 18b7188933c54f84c85db11abaa57d2b, type: 2}
+    location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uCE7C \uB4E0 \uBAAC\uC2A4\uD130"
+  - enemy: {fileID: 11400000, guid: d8f2d848ebaf31b40b344544526876e4, type: 2}
+    location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uBCF4\uC2A4"

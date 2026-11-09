@@ -30,6 +30,7 @@ internal sealed class InventoryJournalView
         TavernUiTheme.SkinJournalBackdrop(overlay);
 
         Window = MakeRect(panel, "InventoryWindow", 0, 0, size.x, size.y);
+        TooltipUI.Instance?.DockToInventory(Window);
         Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(0.5f, 0.5f);
         TavernUiTheme.SkinDark(Window.gameObject.AddComponent<Image>());
         var paper = MakeRect(Window, "LedgerPaper", 14, 14, size.x - 28, size.y - 28);
@@ -104,8 +105,8 @@ internal sealed class InventoryJournalView
 
         var help = MakeRect(Window, "Controls", 40, 562, size.x - 80, 83);
         TavernUiTheme.SkinSolidInset(help.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
-        Label(help, "Pickup", "좌클릭  손에 들기·교체   ·   우클릭  장비 착용", 18, 5, 950, 35, 18, TavernUiTheme.Ink, font);
-        Label(help, "Unequip", "장착 슬롯 좌클릭  장비 해제   ·   Esc  닫기", 18, 40, 950, 33, 17, TavernUiTheme.Ink, font);
+        Label(help, "Pickup", "좌클릭  손에 들기·교체   ·   같은 묶음이나 빈 칸 좌클릭  내려놓기", 18, 5, 950, 35, 18, TavernUiTheme.Ink, font);
+        Label(help, "Unequip", "장비를 들고 맞는 칸 클릭  장착·교체   ·   빈손으로 클릭  해제   ·   Esc  닫기", 18, 40, 950, 33, 17, TavernUiTheme.Ink, font);
     }
 
     internal void SetVisible(bool visible)
@@ -135,7 +136,7 @@ internal sealed class InventoryJournalView
     {
         if (!IsOpen) return;
         if (panel.rect.width > 0 && panel.rect.height > 0)
-            JournalMenu.FitPage(Window, panel);
+            JournalMenu.FitPage(Window, panel, TooltipUI.Instance != null ? TooltipUI.InventoryDockWidth : 0f);
 
         var wallet = MoneyManager.Instance;
         int balance = wallet != null ? wallet.CurrentMoney : 0;

@@ -95,17 +95,7 @@ public partial class StoreExpansionManager : MonoBehaviour
             message = "이미 증축 공사 중입니다. 다음 게임 날짜에 완료됩니다.";
             return false;
         }
-        if (IsMaxStage)
-        {
-            message = "이미 최대 확장 단계입니다.";
-            return false;
-        }
-        int nextStage = currentStage + 1;
-        if (storeRoot == null || stagePrefabs[nextStage - 1] == null)
-        {
-            message = "다음 단계의 가게 배치를 찾을 수 없습니다.";
-            return false;
-        }
+        if (!TryGetNextStage(out int nextStage, out message)) return false;
         var contract = NextContract;
         var clock = TimeManager.Instance;
         if (contract != null)
@@ -134,6 +124,23 @@ public partial class StoreExpansionManager : MonoBehaviour
             message = $"가게가 {currentStage}단계로 확장되었습니다.";
         }
         StateChanged?.Invoke();
+        return true;
+    }
+
+    private bool TryGetNextStage(out int nextStage, out string message)
+    {
+        nextStage = currentStage + 1;
+        if (IsMaxStage)
+        {
+            message = "이미 최대 확장 단계입니다.";
+            return false;
+        }
+        if (storeRoot == null || stagePrefabs[nextStage - 1] == null)
+        {
+            message = "다음 단계의 가게 배치를 찾을 수 없습니다.";
+            return false;
+        }
+        message = string.Empty;
         return true;
     }
 
@@ -196,12 +203,53 @@ public partial class StoreExpansionManager : MonoBehaviour
         }
 
         PlayerProgression.Current?.Skills?.PurchaseCompleted(tool.Price, StorePurchaseKind.CookingTool);
-        purchasedCookingToolCount++;
-        ApplyPurchasedCookingTools();
         message = $"{tool.DisplayName} 구매 완료!";
-        StateChanged?.Invoke();
+        UnlockNextCookingTool();
         return true;
     }
+
+    private void UnlockNextCookingTool()
+    {
+        purchasedCookingToolCount++;
+        ApplyPurchasedCookingTools();
+        StateChanged?.Invoke();
+    }
+
+#if UNITY_EDITOR
+    public bool TryExpandImmediatelyForTest(out string message)
+    {
+        if (!CanRunStoreTest(out message) || !TryGetNextStage(out int nextStage, out message)) return false;
+        LoadStageForTest(nextStage);
+        message = $"테스트 증축 완료 · 가게 {currentStage}단계";
+        return true;
+    }
+
+    public bool TryPurchaseToolImmediatelyForTest(out string message)
+    {
+        if (!CanRunStoreTest(out message)) return false;
+        if (!TryGetNextCookingTool(out var tool))
+        {
+            message = "구매할 수 있는 다음 조리 도구가 없습니다.";
+            return false;
+        }
+        if (tool.ToolRoot == null)
+        {
+            message = $"{tool.DisplayName} 배치가 연결되지 않았습니다.";
+            return false;
+        }
+
+        UnlockNextCookingTool();
+        message = $"테스트 구매 완료 · {tool.DisplayName}";
+        return true;
+    }
+
+    private bool CanRunStoreTest(out string message)
+    {
+        bool ready = Application.isPlaying && isActiveAndEnabled && Instance == this;
+        message = ready ? string.Empty : "Play 모드에서 활성 가게 관리자를 선택하세요.";
+        return ready;
+    }
+#endif
 
     public bool TryGetNextCookingToolInfo(
         out string displayName,

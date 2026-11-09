@@ -12,6 +12,7 @@ public class RecipeBookManager : MonoBehaviour
     {
         public List<string> unlockedRecipeIds = new List<string>();
         public List<RecipeMasterySaveData> recipeMasteries = new List<RecipeMasterySaveData>();
+        public string trackedRecipeId;
     }
 
     [Serializable]
@@ -25,12 +26,14 @@ public class RecipeBookManager : MonoBehaviour
     public static RecipeBookManager Instance { get; private set; }
 
     [SerializeField] private RecipeDatabase recipeDatabase;
+    [SerializeField] private bool requireRecipeUnlockItems;
     [SerializeField] private string saveFileName = "recipe-book.json";
     [SerializeField] private bool saveAutomatically = true;
     [Min(0.1f)]
     [SerializeField] private float masteryGainPerDish = 5f;
 
     private readonly HashSet<string> unlockedRecipeIds = new HashSet<string>();
+    private string trackedRecipeId;
 #if UNITY_EDITOR
     [SerializeField, HideInInspector] private bool resetMasteryOnPlay;
     private bool testMasterySessionActive;
@@ -48,6 +51,18 @@ public class RecipeBookManager : MonoBehaviour
     public event Action RecipeBookChanged;
 
     public RecipeDatabase Database => recipeDatabase;
+    internal bool RequiresRecipeUnlockItems => requireRecipeUnlockItems;
+    public CookingRecipe TrackedRecipe => recipeDatabase != null &&
+        recipeDatabase.TryGetRecipe(trackedRecipeId, out var recipe) && IsUnlocked(recipe) ? recipe : null;
+    private string SavedTrackedRecipeId => unlockedRecipeIds.Contains(trackedRecipeId) ? trackedRecipeId : null;
+
+    internal void ToggleTrackedRecipe(CookingRecipe recipe)
+    {
+        if (!IsUnlocked(recipe)) return;
+        trackedRecipeId = trackedRecipeId == recipe.RecipeId ? null : recipe.RecipeId;
+        if (saveAutomatically) Save();
+    }
+
     public string SavePath => Path.Combine(Application.persistentDataPath, saveFileName);
 
     private void Awake()
@@ -137,7 +152,7 @@ public class RecipeBookManager : MonoBehaviour
 
     public bool UnlockRecipe(CookingRecipe recipe)
     {
-        if (recipe == null || !recipe.IsValid || !unlockedRecipeIds.Add(recipe.RecipeId))
+        if (!IsListedRecipe(recipe) || !recipe.IsValid || !unlockedRecipeIds.Add(recipe.RecipeId))
         {
             return false;
         }
@@ -274,7 +289,8 @@ public class RecipeBookManager : MonoBehaviour
             RecipeBookSaveData data = new RecipeBookSaveData
             {
                 unlockedRecipeIds = new List<string>(unlockedRecipeIds),
-                recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values)
+                recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values),
+                trackedRecipeId = SavedTrackedRecipeId
             };
 #if UNITY_EDITOR
             if (testMasterySessionActive)
@@ -306,6 +322,7 @@ public class RecipeBookManager : MonoBehaviour
 
     private void LoadFromDisk()
     {
+        trackedRecipeId = null;
         unlockedRecipeIds.Clear();
         masteryByRecipeId.Clear();
 
@@ -323,6 +340,7 @@ public class RecipeBookManager : MonoBehaviour
                 return;
             }
 
+            trackedRecipeId = data.trackedRecipeId;
             for (int i = 0; i < data.unlockedRecipeIds.Count; i++)
             {
                 string recipeId = data.unlockedRecipeIds[i];
@@ -363,7 +381,8 @@ public class RecipeBookManager : MonoBehaviour
         var data = new RecipeBookSaveData
         {
             unlockedRecipeIds = new List<string>(unlockedRecipeIds),
-            recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values)
+            recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values),
+            trackedRecipeId = SavedTrackedRecipeId
         };
 #if UNITY_EDITOR
         if (testMasterySessionActive) data.recipeMasteries = savedMasteriesBeforeTest;
@@ -388,6 +407,7 @@ public class RecipeBookManager : MonoBehaviour
 
     public void RestoreSaveJson(string json)
     {
+        trackedRecipeId = null;
         unlockedRecipeIds.Clear();
         masteryByRecipeId.Clear();
 #if UNITY_EDITOR
@@ -398,6 +418,7 @@ public class RecipeBookManager : MonoBehaviour
         if (!string.IsNullOrEmpty(json))
         {
             var data = JsonUtility.FromJson<RecipeBookSaveData>(json);
+            trackedRecipeId = data.trackedRecipeId;
             foreach (string id in data.unlockedRecipeIds) unlockedRecipeIds.Add(id);
             foreach (var entry in data.recipeMasteries) masteryByRecipeId[entry.recipeId] = entry;
         }
@@ -432,6 +453,7 @@ public class RecipeBookManager : MonoBehaviour
 
     private void AddDefaultRecipes()
     {
+        if (requireRecipeUnlockItems) return;
         if (recipeDatabase == null)
         {
             Debug.LogWarning("Recipe Database가 연결되지 않았습니다.", this);

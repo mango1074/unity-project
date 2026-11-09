@@ -9,6 +9,7 @@ public class RecipeBookUI : MonoBehaviour
     [Header("Data")]
     [SerializeField] private RecipeBookManager recipeBookManager;
     [SerializeField] private RecipeDatabase recipeDatabase;
+    [SerializeField] private RecipeIngredientSources ingredientSources;
 
     [Header("Window")]
     [SerializeField] private GameObject panel;
@@ -38,6 +39,8 @@ public class RecipeBookUI : MonoBehaviour
     private RectTransform detailIconFrame;
     private LayoutElement detailHeadingLayout;
     private CookingRecipe selectedRecipe;
+    private RecipeMaterialTracker materialTracker;
+    private float nextMaterialRefresh;
     private readonly System.Collections.Generic.Dictionary<CookingRecipe, Button> entries =
         new System.Collections.Generic.Dictionary<CookingRecipe, Button>();
 
@@ -152,6 +155,14 @@ public class RecipeBookUI : MonoBehaviour
             entryTemplate.gameObject.SetActive(false);
         }
 
+        if (recipeBookManager != null && detailIngredients != null)
+        {
+            if (detailMastery != null && detailMastery.transform.parent == detailIngredients.transform.parent)
+                detailIngredients.transform.SetSiblingIndex(detailMastery.transform.GetSiblingIndex());
+            materialTracker = new RecipeMaterialTracker(recipeBookManager, ingredientSources, detailIngredients,
+                GetComponentInParent<Canvas>());
+        }
+
         closeButton?.onClick.AddListener(Close);
 
         if (panel != null)
@@ -176,11 +187,20 @@ public class RecipeBookUI : MonoBehaviour
         }
 
         if (journal != null) journal.Close();
+        materialTracker?.HideHud();
         SetInteractionLock(false);
     }
 
+    private void OnDestroy() => materialTracker?.Dispose();
+
     private void Update()
     {
+        if (materialTracker != null && Time.unscaledTime >= nextMaterialRefresh)
+        {
+            materialTracker.Refresh(IsOpen);
+            nextMaterialRefresh = Time.unscaledTime + 0.2f;
+        }
+
         if (panel != null && panel.activeSelf)
             FitWindow();
 
@@ -402,26 +422,7 @@ public class RecipeBookUI : MonoBehaviour
 
         UpdateMasteryDetails(recipe);
 
-        if (detailIngredients != null)
-        {
-            StringBuilder ingredientsBuilder = new StringBuilder("필요 재료\n");
-
-            for (int i = 0; i < recipe.Ingredients.Length; i++)
-            {
-                RecipeIngredient ingredient = recipe.Ingredients[i];
-
-                if (ingredient != null && ingredient.Item != null)
-                {
-                    ingredientsBuilder.Append("• ")
-                        .Append(ingredient.Item.itemName)
-                        .Append(" x")
-                        .Append(ingredient.Amount)
-                        .AppendLine();
-                }
-            }
-
-            detailIngredients.text = ingredientsBuilder.ToString();
-        }
+        materialTracker?.ShowDetails(recipe);
 
         if (detailSteps != null)
         {
@@ -469,6 +470,7 @@ public class RecipeBookUI : MonoBehaviour
 
     private void ShowLockedDetails()
     {
+        materialTracker?.ShowDetails(null);
         SetJournalDetailHeading(false);
         if (detailIcon != null)
         {
@@ -483,7 +485,9 @@ public class RecipeBookUI : MonoBehaviour
 
         if (detailDescription != null)
         {
-            detailDescription.text = "레시피를 획득하면 재료와 조리 순서를 확인할 수 있습니다.";
+            detailDescription.text = recipeBookManager != null && recipeBookManager.RequiresRecipeUnlockItems
+                ? "레시피 두루마리를 손에 들고 F를 눌러 배우세요. 집 앞 레시피 상자에서 두루마리를 꺼낼 수 있어요."
+                : "레시피를 획득하면 재료와 조리 순서를 확인할 수 있습니다.";
         }
 
         if (detailMastery != null)

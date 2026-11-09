@@ -115,8 +115,8 @@ internal sealed class StatJournalOverview
                 var equipment = EquipmentManager.Instance;
                 var item = equipment != null ? equipment.GetEquipped(EquipmentPresentation.DisplaySlots[gearIndex]) : null;
                 if (inside && item != null)
-                    TooltipUI.Instance?.Show(EquipmentPresentation.Tooltip(item), card.position);
-                else TooltipUI.Instance?.Hide();
+                    TooltipUI.Instance?.Show(item, card);
+                else TooltipUI.Instance?.Hide(card);
             };
         }
 

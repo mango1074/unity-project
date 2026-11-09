@@ -33,15 +33,13 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
         if (currentItem != null)
             ShowTooltip();
         else
-            TooltipUI.Instance.Hide();
+            TooltipUI.Instance?.Hide((RectTransform)transform);
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (currentItem == null || eventData.button != PointerEventData.InputButton.Left)
-            return;
-
-        EquipmentManager.Instance.Unequip(slotType);
+        if (eventData.button == PointerEventData.InputButton.Left)
+            EquipmentManager.Instance?.ClickSlot(slotType);
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -52,21 +50,15 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnte
             ShowTooltip();
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    public void OnPointerExit(PointerEventData eventData) => ClearHover();
+
+    private void OnDisable() => ClearHover();
+
+    private void ClearHover()
     {
         isHovering = false;
-        TooltipUI.Instance.Hide();
+        TooltipUI.Instance?.Hide((RectTransform)transform);
     }
 
-    private void ShowTooltip()
-    {
-        RectTransform rt = GetComponent<RectTransform>();
-
-        Vector3[] corners = new Vector3[4];
-        rt.GetWorldCorners(corners);
-        Vector3 topRight = corners[2];
-
-        Vector3 offset = new Vector3(-65, 40, 0);
-        TooltipUI.Instance.Show(EquipmentPresentation.Tooltip(currentItem), topRight + offset);
-    }
+    private void ShowTooltip() => TooltipUI.Instance?.Show(currentItem, (RectTransform)transform);
 }

@@ -14,6 +14,7 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
     [SerializeField] private List<InventorySlot> items = new List<InventorySlot>();
 
     [SerializeField] private Item[] starterEquipment = new Item[0];
+    [SerializeField] private StartingInventoryItem[] starterItems = Array.Empty<StartingInventoryItem>();
     private bool starterEquipmentGranted;
     public bool StarterEquipmentGranted => starterEquipmentGranted;
 
@@ -30,7 +31,7 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
         EnsureStarterEquipment();
     }
 
-    // Grant once per save. Old saves receive the new equipment without replacing stored items.
+    // Grant starting contents once per save, including chests added after that save.
     // A full chest defers the entire grant until enough space is freed.
     public void RestoreStarterEquipmentState(bool granted)
     {
@@ -49,6 +50,12 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
             if (item == null) continue;
             if (!ItemStackTransfer.CanAdd(staged, Capacity, item, DishGrade.None, 0, 1, out _)) return;
             ItemStackTransfer.AddChecked(staged, item, DishGrade.None, 0, 1);
+        }
+        foreach (var entry in starterItems)
+        {
+            if (entry?.item == null || entry.count <= 0) continue;
+            if (!ItemStackTransfer.CanAdd(staged, Capacity, entry.item, entry.dishGrade, 0, entry.count, out _)) return;
+            ItemStackTransfer.AddChecked(staged, entry.item, entry.dishGrade, 0, entry.count);
         }
         items = staged;
         starterEquipmentGranted = true;

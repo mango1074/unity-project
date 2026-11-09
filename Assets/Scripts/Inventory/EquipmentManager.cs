@@ -54,12 +54,7 @@ public class EquipmentManager : MonoBehaviour
 
     public void Equip(Item item)
     {
-        if (!isActiveAndEnabled || item == null || item.itemType != ItemType.Equipment || inventoryManager == null ||
-            (Manager.Instance != null && Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead))
-            return;
-
-        int slotIndex = (int)item.equipmentSlot;
-        if (slotIndex < 0 || slotIndex >= equippedItems.Length) return;
+        if (!CanEquip(item, out int slotIndex)) return;
         InventorySlot ownedSlot = inventoryManager.items.Find(s => s != null && s.item == item && s.count > 0);
         if (ownedSlot == null) return; // 소유하지 않은 아이템을 장착하는 것을 막습니다.
         Item previousItem = equippedItems[slotIndex];
@@ -71,12 +66,45 @@ public class EquipmentManager : MonoBehaviour
 
         inventoryManager.RemoveItem(item);
 
-        if (previousItem != null)
+        if (previousItem != null) inventoryManager.AddItem(previousItem);
+        SetEquippedItem(slotIndex, item);
+    }
+
+    internal void ClickSlot(EquipmentSlotType slot)
+    {
+        var holder = inventoryManager != null ? inventoryManager.ItemHolder : null;
+        if (holder == null || !holder.HasItem)
         {
-            if (playerStats == null && Manager.Instance != null) Manager.Instance.defence -= previousItem.defenceBonus;
-            inventoryManager.AddItem(previousItem);
+            Unequip(slot);
+            return;
         }
 
+        var item = holder.HeldItem;
+        if (!CanEquip(item, out int slotIndex) || slotIndex != (int)slot) return;
+        var previous = equippedItems[slotIndex];
+        if (previous == item || !holder.TryTakeItem(out var taken, out var grade, out var adjustment)) return;
+        if (previous != null && !holder.TryHoldItem(previous))
+        {
+            holder.TryHoldItem(taken, grade, adjustment);
+            return;
+        }
+
+        SetEquippedItem(slotIndex, taken);
+    }
+
+    private bool CanEquip(Item item, out int slotIndex)
+    {
+        slotIndex = item != null ? (int)item.equipmentSlot : -1;
+        return isActiveAndEnabled && inventoryManager != null && item != null && item.itemType == ItemType.Equipment &&
+            slotIndex >= 0 && slotIndex < equippedItems.Length &&
+            (Manager.Instance == null || Manager.Instance.Vitality == null || !Manager.Instance.Vitality.IsDead);
+    }
+
+    private void SetEquippedItem(int slotIndex, Item item)
+    {
+        var previous = equippedItems[slotIndex];
+        if (playerStats == null && Manager.Instance != null && previous != null)
+            Manager.Instance.defence -= previous.defenceBonus;
         equippedItems[slotIndex] = item;
         GameSaveManager.Instance?.Discoveries.Discover(item);
         if (playerStats != null) UpdateStatModifier(slotIndex);

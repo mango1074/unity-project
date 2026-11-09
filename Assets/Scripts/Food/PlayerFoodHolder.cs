@@ -111,12 +111,12 @@ public class PlayerFoodHolder : MonoBehaviour
             return false;
         }
 
-        if (!inventoryManager.TryAddItem(heldItem, heldDishGrade, heldPriceAdjustment))
+        var items = inventoryManager.items;
+        if (!ItemStackTransfer.CanAdd(items, inventoryManager.MaxSlotCount, heldItem, heldDishGrade, heldPriceAdjustment, 1, out _))
             return false;
-        heldItem = null;
-        heldDishGrade = DishGrade.None;
-        heldPriceAdjustment = 0;
-        UpdateHeldFoodVisual();
+        if (!TryTakeItem(out var item, out var grade, out var adjustment)) return false;
+        ItemStackTransfer.AddChecked(items, item, grade, adjustment, 1);
+        inventoryManager.NotifyItemsChanged();
         return true;
     }
 

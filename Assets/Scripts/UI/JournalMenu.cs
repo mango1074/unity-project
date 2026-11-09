@@ -225,13 +225,15 @@ public sealed class JournalMenu : MonoBehaviour
         window.sizeDelta = size;
     }
 
-    internal static void FitPage(RectTransform window, RectTransform viewport)
+    internal static void FitPage(RectTransform window, RectTransform viewport, float reserveLeft = 0f)
     {
-        float scale = Mathf.Min(1f, (viewport.rect.width - SideClearance) / window.sizeDelta.x,
+        float scale = Mathf.Min(1f, (viewport.rect.width - SideClearance - reserveLeft) / window.sizeDelta.x,
             (viewport.rect.height - TabClearance) / window.sizeDelta.y);
         scale = Mathf.Max(0.05f, scale);
         window.localScale = Vector3.one * scale;
-        window.anchoredPosition = Vector2.down * ((TabHeight + TabGap) * scale / 2f);
+        float sideSpace = (viewport.rect.width - window.sizeDelta.x * scale) / 2f;
+        float shift = reserveLeft > 0f ? Mathf.Max(0f, reserveLeft - sideSpace) : 0f;
+        window.anchoredPosition = new Vector2(shift, -(TabHeight + TabGap) * scale / 2f);
     }
 
     private void BuildTabs(RectTransform window)

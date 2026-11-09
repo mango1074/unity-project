@@ -25,14 +25,46 @@ public class PlayerFoodConsumer : MonoBehaviour
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         if (selected != null && (selected.GetComponent<TMPro.TMP_InputField>() != null ||
             selected.GetComponent<UnityEngine.UI.InputField>() != null)) return;
-        TryEatHeldFood();
+        if (holder != null && holder.HeldItem != null && holder.HeldItem.RecipeToUnlock != null)
+            TryLearnHeldRecipe();
+        else
+            TryEatHeldFood();
     }
+
+    public bool TryLearnHeldRecipe()
+    {
+        var recipe = holder != null && holder.HeldItem != null ? holder.HeldItem.RecipeToUnlock : null;
+        if (recipe == null || health.IsDead || Time.timeScale <= 0f || GameSaveManager.BlocksGameplayInput) return false;
+        var manager = Manager.Instance;
+        if (manager != null && (!manager.CanAct || manager.isAttacking)) return false;
+
+        var book = RecipeBookManager.Instance;
+        if (book == null) return false;
+        if (book.IsUnlocked(recipe))
+        {
+            GameSaveManager.Instance?.SetNotice($"이미 배운 레시피예요 · {recipe.DisplayName}");
+            return false;
+        }
+
+        if (!holder.TryTakeItem(out var item, out var grade, out var adjustment)) return false;
+        if (!book.UnlockRecipe(recipe))
+        {
+            holder.TryHoldItem(item, grade, adjustment);
+            return false;
+        }
+
+        GameSaveManager.Instance?.SetNotice($"레시피 획득 · {recipe.DisplayName}");
+        return true;
+    }
+
+    internal FoodBuffData FindFoodEffect(Item item) => item == null || foods == null ? null :
+        System.Array.Find(foods, effect => effect != null && effect.food == item);
 
     public bool TryEatHeldFood()
     {
         if (health.IsDead || holder == null || holder.HeldItem == null || foods == null) return false;
         if (Manager.Instance != null && (Manager.Instance.isInteracting || Manager.Instance.isAttacking)) return false;
-        FoodBuffData effect = System.Array.Find(foods, f => f != null && f.food == holder.HeldItem);
+        FoodBuffData effect = FindFoodEffect(holder.HeldItem);
         if (effect == null) return false; // 등록하지 않은 재료나 요리는 실수로 소모하지 않습니다.
         if (!holder.TryTakeItem(out Item food, out _)) return false;
         stats.SetModifier("Food:" + food.itemId, effect.bonus, Mathf.Max(1, effect.duration));

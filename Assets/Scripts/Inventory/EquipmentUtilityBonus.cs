@@ -37,11 +37,16 @@ public static class EquipmentPresentation
         var text = new StringBuilder();
         text.Append(SlotName(item.equipmentSlot)).AppendLine(" · 착용 중 적용");
         if (!string.IsNullOrWhiteSpace(item.description)) text.AppendLine(item.description).AppendLine();
-        var b = item.equipmentBonus;
-        Add(text, "최대 체력", b.maxHealth); Add(text, "근접 공격력", b.meleeDamage);
-        Add(text, "투척 공격력", b.throwDamage); Add(text, "방어력", b.defence + item.defenceBonus, "%p");
-        Add(text, "치명타 확률", b.criticalChance, "%p"); Add(text, "치명타 배율", b.criticalMultiplier);
-        Add(text, "이동 속도", b.moveSpeed); Add(text, "공격 간격", b.attackInterval, "초");
+        text.Append(DescribeEffects(item));
+        return text.ToString().TrimEnd();
+    }
+
+    internal static string DescribeEffects(Item item)
+    {
+        var text = new StringBuilder();
+        var bonus = item.equipmentBonus;
+        bonus.defence += item.defenceBonus;
+        AppendStatEffects(text, bonus);
         var u = item.equipmentUtility.Clamped();
         Add(text, "채집 속도", u.gatheringSpeed * 100, "%");
         Add(text, "채집 추가 수확률", u.gatheringYield * 100, "%p");
@@ -54,6 +59,18 @@ public static class EquipmentPresentation
 
     public static string Tooltip(Item item) => item != null && item.itemType == ItemType.Equipment
         ? item.itemName + "\n" + Describe(item) : item != null ? item.description : "";
+
+    internal static void AppendStatEffects(StringBuilder text, StatValues bonus)
+    {
+        Add(text, "최대 체력", bonus.maxHealth);
+        Add(text, "근접 공격력", bonus.meleeDamage);
+        Add(text, "투척 공격력", bonus.throwDamage);
+        Add(text, "방어력", bonus.defence, "%p");
+        Add(text, "치명타 확률", bonus.criticalChance, "%p");
+        Add(text, "치명타 배율", bonus.criticalMultiplier);
+        Add(text, "이동 속도", bonus.moveSpeed);
+        Add(text, "공격 간격", bonus.attackInterval, "초");
+    }
 
     private static void Add(StringBuilder text, string name, float value, string unit = "")
     {

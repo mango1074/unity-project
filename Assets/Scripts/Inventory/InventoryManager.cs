@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 [System.Serializable]
 public class StartingInventoryItem
@@ -27,6 +28,21 @@ public class InventoryManager : MonoBehaviour
     internal bool CanShowInJournal => isActiveAndEnabled && JournalPanel != null && JournalContent != null;
     internal bool IsJournalVisible => inventoryPanel != null && inventoryPanel.activeSelf;
     private bool usesJournal;
+    private PlayerFoodHolder itemHolder;
+    private Image heldItemCursor;
+
+    internal PlayerFoodHolder ItemHolder
+    {
+        get
+        {
+            if (itemHolder == null)
+            {
+                var player = Manager.Instance != null ? Manager.Instance.player : null;
+                itemHolder = player != null ? player.GetComponentInChildren<PlayerFoodHolder>() : FindAnyObjectByType<PlayerFoodHolder>();
+            }
+            return itemHolder;
+        }
+    }
 
     internal void NotifyItemsChanged() => RefreshInventoryUI();
 
@@ -289,6 +305,42 @@ public class InventoryManager : MonoBehaviour
                 RefreshInventoryUI();
         }
 
+    }
+
+    private void LateUpdate()
+    {
+        var panel = JournalPanel;
+        var mouse = Mouse.current;
+        var icon = panel != null && panel.gameObject.activeInHierarchy && mouse != null
+            ? ItemHolder?.HeldItem?.icon : null;
+        var canvas = icon != null ? panel.GetComponentInParent<Canvas>()?.rootCanvas : null;
+        var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        if (canvas == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(panel,
+                mouse.position.ReadValue(), camera, out var pointer))
+        {
+            if (heldItemCursor != null) heldItemCursor.enabled = false;
+            return;
+        }
+
+        if (heldItemCursor == null)
+        {
+            var cursor = new GameObject("HeldItemCursor", typeof(RectTransform), typeof(Image));
+            cursor.transform.SetParent(panel, false);
+            heldItemCursor = cursor.GetComponent<Image>();
+            heldItemCursor.preserveAspect = true;
+            heldItemCursor.raycastTarget = false;
+            heldItemCursor.rectTransform.pivot = new Vector2(0, 1);
+            heldItemCursor.rectTransform.sizeDelta = new Vector2(52, 52);
+        }
+
+        heldItemCursor.sprite = icon;
+        heldItemCursor.rectTransform.localPosition = pointer + new Vector2(-6f, 6f);
+        heldItemCursor.enabled = true;
+    }
+
+    private void OnDisable()
+    {
+        if (heldItemCursor != null) heldItemCursor.enabled = false;
     }
 
     private void RefreshInventoryUI()
