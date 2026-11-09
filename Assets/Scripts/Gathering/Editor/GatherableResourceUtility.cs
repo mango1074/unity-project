@@ -4,31 +4,87 @@ using UnityEngine;
 public static class GatherableResourceUtility
 {
     private const string AppleItemPath = "Assets/Data/Items/Ingredients/Apple.asset";
+    private const string EggItemPath = "Assets/Data/Items/Ingredients/Egg.asset";
+    private const string FishItemPath = "Assets/Data/Items/Ingredients/Fish.asset";
+    private const string NestSpritePath = "Assets/Gif/Super_Retro_Collection/Resources/Characters/Animals/bird_additionnal_16x20.png";
+    private const string NestSpriteName = "bird_additionnal_16x20_9";
 
     [MenuItem("Tools/Gathering/사과나무 채집 지점 만들기")]
     public static void CreateAppleTree()
     {
+        Select(CreateAppleTreeAt(GetSceneViewPivot()));
+    }
+
+    [MenuItem("Tools/Gathering/달걀 둥지 채집 지점 만들기")]
+    public static void CreateEggNest()
+    {
+        Select(CreateEggNestAt(GetSceneViewPivot()));
+    }
+
+    [MenuItem("Tools/Gathering/낚시터 채집 지점 만들기")]
+    public static void CreateFishingSpot()
+    {
+        Select(CreateFishingSpotAt(GetSceneViewPivot()));
+    }
+
+    public static GameObject CreateAppleTreeAt(Vector3 position)
+    {
+        Vector2[] fruitPositions = { new Vector2(-0.35f, 0.75f), new Vector2(0.3f, 0.95f), new Vector2(0.05f, 0.4f) };
+        return CreateGatherable("AppleTree (Gatherable)", "사과나무", AppleItemPath, 1, 3, 2f, position,
+            new Vector2(1.5f, 2f), new Vector2(0f, 0.5f), "Fruits", fruitPositions, 0.5f, new Vector2(0f, 1.7f));
+    }
+
+    // 둥지 그림은 항상 보이고, 달걀 아이콘만 채집하면 꺼진다.
+    public static GameObject CreateEggNestAt(Vector3 position)
+    {
+        Vector2[] eggPositions = { new Vector2(-0.12f, 0.05f), new Vector2(0.14f, 0.1f) };
+        GameObject root = CreateGatherable("EggNest (Gatherable)", "닭장 둥지", EggItemPath, 1, 2, 2f, position,
+            new Vector2(1f, 1f), Vector2.zero, "Eggs", eggPositions, 0.35f, new Vector2(0f, 0.8f));
+        if (root == null)
+        {
+            return null;
+        }
+
+        Sprite nest = LoadSprite(NestSpritePath, NestSpriteName);
+        if (nest != null)
+        {
+            var nestObject = new GameObject("Nest");
+            nestObject.transform.SetParent(root.transform, false);
+            var renderer = nestObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = nest;
+            renderer.sortingOrder = 2;
+        }
+        return root;
+    }
+
+    // 물 위에 두는 지점. 물고기 아이콘이 보이면 낚을 수 있다.
+    public static GameObject CreateFishingSpotAt(Vector3 position)
+    {
+        Vector2[] fishPositions = { Vector2.zero };
+        return CreateGatherable("FishingSpot (Gatherable)", "낚시터", FishItemPath, 1, 1, 4f, position,
+            new Vector2(1f, 1f), Vector2.zero, "Fish", fishPositions, 0.5f, new Vector2(0f, 0.9f));
+    }
+
+    private static GameObject CreateGatherable(string objectName, string resourceName, string itemPath, int minCount, int maxCount,
+        float gatherSeconds, Vector3 position, Vector2 areaSize, Vector2 areaOffset, string visualsName, Vector2[] iconPositions,
+        float iconScale, Vector2 barOffset)
+    {
         if (Application.isPlaying)
         {
             Debug.LogError("[GatherableResource] 편집 모드에서 실행하세요.");
-            return;
+            return null;
         }
 
-        Item apple = AssetDatabase.LoadAssetAtPath<Item>(AppleItemPath);
-        if (apple == null)
+        Item item = AssetDatabase.LoadAssetAtPath<Item>(itemPath);
+        if (item == null)
         {
-            Debug.LogError("[GatherableResource] " + AppleItemPath + " 를 찾지 못했습니다.");
-            return;
+            Debug.LogError("[GatherableResource] " + itemPath + " 를 찾지 못했습니다.");
+            return null;
         }
 
-        var root = new GameObject("AppleTree (Gatherable)");
-        Undo.RegisterCreatedObjectUndo(root, "Create Apple Tree");
-
-        if (SceneView.lastActiveSceneView != null)
-        {
-            Vector3 pivot = SceneView.lastActiveSceneView.pivot;
-            root.transform.position = new Vector3(pivot.x, pivot.y, 0f);
-        }
+        var root = new GameObject(objectName);
+        Undo.RegisterCreatedObjectUndo(root, "Create " + objectName);
+        root.transform.position = position;
 
         int interactableLayer = LayerMask.NameToLayer("Interactable");
         if (interactableLayer >= 0)
@@ -42,41 +98,72 @@ public static class GatherableResourceUtility
 
         var area = root.AddComponent<BoxCollider2D>();
         area.isTrigger = true;
-        area.size = new Vector2(1.5f, 2f);
-        area.offset = new Vector2(0f, 0.5f);
+        area.size = areaSize;
+        area.offset = areaOffset;
 
-        var fruits = new GameObject("Fruits");
-        fruits.transform.SetParent(root.transform, false);
-        Vector2[] fruitPositions = { new Vector2(-0.35f, 0.75f), new Vector2(0.3f, 0.95f), new Vector2(0.05f, 0.4f) };
-        foreach (Vector2 position in fruitPositions)
+        var visualsRoot = new GameObject(visualsName);
+        visualsRoot.transform.SetParent(root.transform, false);
+        foreach (Vector2 iconPosition in iconPositions)
         {
-            var fruit = new GameObject("Apple");
-            fruit.transform.SetParent(fruits.transform, false);
-            fruit.transform.localPosition = position;
-            fruit.transform.localScale = Vector3.one * 0.5f;
-            var renderer = fruit.AddComponent<SpriteRenderer>();
-            renderer.sprite = apple.icon;
+            var icon = new GameObject(item.name);
+            icon.transform.SetParent(visualsRoot.transform, false);
+            icon.transform.localPosition = iconPosition;
+            icon.transform.localScale = Vector3.one * iconScale;
+            var renderer = icon.AddComponent<SpriteRenderer>();
+            renderer.sprite = item.icon;
             renderer.sortingOrder = 20;
         }
 
         var resource = root.AddComponent<GatherableResource>();
         var serialized = new SerializedObject(resource);
-        serialized.FindProperty("resourceName").stringValue = "사과나무";
+        serialized.FindProperty("resourceName").stringValue = resourceName;
+        serialized.FindProperty("gatherSeconds").floatValue = gatherSeconds;
 
         SerializedProperty yields = serialized.FindProperty("yields");
         yields.arraySize = 1;
-        SerializedProperty appleYield = yields.GetArrayElementAtIndex(0);
-        appleYield.FindPropertyRelative("item").objectReferenceValue = apple;
-        appleYield.FindPropertyRelative("minCount").intValue = 1;
-        appleYield.FindPropertyRelative("maxCount").intValue = 3;
+        SerializedProperty yield = yields.GetArrayElementAtIndex(0);
+        yield.FindPropertyRelative("item").objectReferenceValue = item;
+        yield.FindPropertyRelative("minCount").intValue = minCount;
+        yield.FindPropertyRelative("maxCount").intValue = maxCount;
 
         SerializedProperty visuals = serialized.FindProperty("availableVisuals");
         visuals.arraySize = 1;
-        visuals.GetArrayElementAtIndex(0).objectReferenceValue = fruits;
+        visuals.GetArrayElementAtIndex(0).objectReferenceValue = visualsRoot;
 
-        serialized.FindProperty("barOffset").vector2Value = new Vector2(0f, 1.7f);
+        serialized.FindProperty("barOffset").vector2Value = barOffset;
         serialized.ApplyModifiedPropertiesWithoutUndo();
+        return root;
+    }
 
+    private static Sprite LoadSprite(string path, string spriteName)
+    {
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+        {
+            if (asset is Sprite sprite && sprite.name == spriteName)
+            {
+                return sprite;
+            }
+        }
+        Debug.LogWarning("[GatherableResource] " + path + " 에서 " + spriteName + " 스프라이트를 찾지 못했습니다.");
+        return null;
+    }
+
+    private static Vector3 GetSceneViewPivot()
+    {
+        if (SceneView.lastActiveSceneView == null)
+        {
+            return Vector3.zero;
+        }
+        Vector3 pivot = SceneView.lastActiveSceneView.pivot;
+        return new Vector3(pivot.x, pivot.y, 0f);
+    }
+
+    private static void Select(GameObject root)
+    {
+        if (root == null)
+        {
+            return;
+        }
         Selection.activeGameObject = root;
         EditorGUIUtility.PingObject(root);
     }
