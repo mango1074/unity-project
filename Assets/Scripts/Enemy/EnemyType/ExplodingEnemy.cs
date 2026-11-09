@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 /// 플레이어 감지 → 추적 → 이동하면서 4x4 경고 → 몸체 접촉 또는 시간 만료 시 자폭.
-/// 기존 Enemy의 피격, 사망, 아이템 드롭과 스포너 처치 집계를 그대로 사용한다.
+/// 플레이어가 처치하면 기존 드롭을 사용하고, 자폭하면 아이템 없이 사망 처리한다.
 public class ExplodingEnemy : Enemy
 {
     [Header("Self Destruct (4 x 4)")]
@@ -38,7 +38,7 @@ public class ExplodingEnemy : Enemy
         // 몸체에 닿았다면 InteractionArea의 크기/오프셋과 관계없이 한 번만 피해를 준다.
         if (touchedPlayer && !hit) DealDamageToPlayer(AttackDamage);
         ExplosionBurstEffect.Play(explosionCenter, ExplosionSize, gameObject);
-        SelfDestruct();
+        SelfDestruct(dropItems: false);
         yield break;
     }
 }

@@ -72,6 +72,7 @@ public class Enemy : MonoBehaviour
     protected float Health => health;
     // 사망 페이드가 끝나기 전에도 전투 관리자가 처치 여부를 확인할 수 있다.
     public bool IsDead => isDying;
+    public EnemyData Data => enemyData;
     public float CurrentHealth => health;
     public float MaximumHealth => maxHealth;
     protected float MaxHealth => maxHealth;
@@ -451,15 +452,15 @@ public class Enemy : MonoBehaviour
     /// <summary>피격 애니메이션이나 보스 페이즈 판정을 추가할 때 오버라이드한다.</summary>
     protected virtual void OnDamaged(float receivedDamage, bool isCritical) { }
 
-    /// 자폭도 일반 사망과 동일한 처치 집계, 드롭, 콜라이더 해제, 페이드를 사용한다.
-    protected void SelfDestruct()
+    /// 자폭도 일반 사망 처리를 사용하되, 아이템 드롭 여부는 호출할 때 정한다.
+    protected void SelfDestruct(bool dropItems = true)
     {
         if (isDying) return;
         health = 0f;
-        Die();
+        Die(dropItems);
     }
 
-    private void Die()
+    private void Die(bool dropItems = true)
     {
         if (isDying)
             return;
@@ -482,7 +483,7 @@ public class Enemy : MonoBehaviour
             knife.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic;
         }
 
-        DropItemsOnDeath();
+        if (dropItems) DropItemsOnDeath();
         OnDeath();
         deathCoroutine = StartCoroutine(DeathFadeRoutine());
     }

@@ -17,6 +17,8 @@ public class Boss1 : Enemy
     [SerializeField, Min(0.01f)] private float bladeDepth = 1.2f;
 
     [Header("Vanish Cross Skill")]
+    [Tooltip("피격 판정을 끈 뒤 위로 떠올라 사라지는 데 걸리는 시간")]
+    [SerializeField, Min(0.05f)] private float vanishRiseTime = 0.35f;
     [Tooltip("소환 후 첫 스킬까지, 이후 스킬 종료부터 다음 스킬까지의 대기 시간(초)")]
     [SerializeField, Min(0.1f)] private float skillInterval = 10f;
     [SerializeField, Min(0.1f)] private float skillWarningTime = 1f;
@@ -30,6 +32,7 @@ public class Boss1 : Enemy
     [SerializeField, Min(0.1f)] private float landingWarningTime = 1f;
     [Tooltip("공격 모션을 시작하고 바닥에 닿기까지의 시간. 착지 순간 피해가 발생합니다.")]
     [SerializeField, Min(0.05f)] private float landingDropTime = 0.25f;
+    [Tooltip("사라질 때 올라가는 높이와 착지할 때 내려오는 높이")]
     [SerializeField, Min(0f)] private float landingHeight = 2.5f;
 
     private const float SkillLength = 9f;
@@ -60,6 +63,7 @@ public class Boss1 : Enemy
     }
 
     protected override bool WantsPriorityAttack => encounterActive && Time.time >= nextSkillAt;
+    protected override bool CanDealContactDamage => !isVanished;
 
     protected override IEnumerator AttackRoutine()
     {
@@ -90,13 +94,37 @@ public class Boss1 : Enemy
     {
         // 추적 중인 보스/플레이어 위치가 아닌 고정된 전투 구역 중심을 사용한다.
         Vector2 center = skillCenter;
-        Vanish();
+        yield return RiseAndVanishRoutine();
         yield return SkillWave(center, Vector2.right); // 9 x 3, 왼쪽 → 오른쪽
         if (skillBetweenWaves > 0f) yield return new WaitForSeconds(skillBetweenWaves);
         yield return SkillWave(center, Vector2.down);  // 3 x 9, 위 → 아래
         yield return LandingRoutine();
         if (skillRecoveryTime > 0f) yield return new WaitForSeconds(skillRecoveryTime);
         nextSkillAt = Time.time + Mathf.Max(0.1f, skillInterval);
+    }
+
+    private IEnumerator RiseAndVanishRoutine()
+    {
+        // 원래 위치/표시 상태를 저장하고, 상승 시작부터 피격과 접촉 피해를 막는다.
+        Vanish();
+        RestoreRenderers();
+        Rigidbody.linearVelocity = Vector2.zero;
+        float duration = Mathf.Max(0.05f, vanishRiseTime);
+        float height = Mathf.Max(0f, landingHeight);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            yield return null;
+            elapsed = Mathf.Min(duration, elapsed + Time.deltaTime);
+            float t = elapsed / duration;
+            // 착지의 역방향처럼 처음에는 빠르게 올라가고 위에서 감속한다.
+            SetBodyPosition(vanishedPosition + Vector2.up * (height * (1f - (1f - t) * (1f - t))));
+        }
+
+        for (int i = 0; i < hiddenRenderers.Length; i++)
+            if (hiddenRenderers[i] != null) hiddenRenderers[i].forceRenderingOff = true;
+        // 공중 좌표가 다음 패턴이나 풀 재사용의 기준 위치로 남지 않게 한다.
+        SetBodyPosition(vanishedPosition);
     }
 
     private IEnumerator LandingRoutine()

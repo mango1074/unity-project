@@ -12,7 +12,8 @@ public class EnemyTimeSpawner : MonoBehaviour
     {
         [Tooltip("전투 시작 후 흙 예고를 시작하는 시각(초). 적 등장은 지점의 예고 시간만큼 늦습니다.")]
         [Min(0f)] public float time;
-        public Enemy enemyPrefab;
+        public EnemySpawnSelection enemy = new EnemySpawnSelection();
+        [HideInInspector] public Enemy enemyPrefab; // 기존 씬 호환 / 실행 시 확정한 프리팹
         public EncounterSpawnPoint spawnPoint;
         [Min(1)] public int count = 1;
     }
@@ -21,8 +22,13 @@ public class EnemyTimeSpawner : MonoBehaviour
     [SerializeField] private List<SpawnEntry> schedule = new List<SpawnEntry>();
     [Header("Boss After All Normal Enemies Are Defeated")]
     [SerializeField] private EncounterSpawnPoint bossSpawnPoint;
+<<<<<<< Updated upstream
     [SerializeField] private Enemy bossPrefab;
     [SerializeField] private Enemy secondBossPrefab;
+=======
+    [SerializeField] private EnemySpawnSelection bossEnemy = new EnemySpawnSelection(EnemyKind.Boss);
+    [SerializeField, HideInInspector] private Enemy bossPrefab;
+>>>>>>> Stashed changes
     [SerializeField] private BossHealthHUD bossHealthHUD;
     [Tooltip("보스 광역 패턴의 중심. 비워두면 이 오브젝트의 BoxCollider2D 중심을 사용합니다.")]
     [SerializeField] private Transform bossSkillCenter;
@@ -38,7 +44,11 @@ public class EnemyTimeSpawner : MonoBehaviour
     private int nextEntry;
     private int pending;
     private Enemy boss;
+<<<<<<< Updated upstream
     private bool secondBossRequested;
+=======
+    private Enemy resolvedBossPrefab;
+>>>>>>> Stashed changes
     public EncounterState State => state;
     public float Elapsed => elapsed;
     public int PendingSpawns => pending;
@@ -71,17 +81,23 @@ public class EnemyTimeSpawner : MonoBehaviour
     public void BeginEncounter()
     {
         if (!isActiveAndEnabled || state != EncounterState.Ready) return;
+<<<<<<< Updated upstream
         if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(bossPrefab)
             || (secondBossPrefab != null && !bossSpawnPoint.CanSpawn(secondBossPrefab)))
+=======
+        resolvedBossPrefab = ResolvePrefab(bossEnemy, bossPrefab);
+        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(resolvedBossPrefab))
+>>>>>>> Stashed changes
         { Fail("보스 프리팹과 활성 소환 지점을 설정하세요."); return; }
         timeline.Clear();
         foreach (SpawnEntry entry in schedule)
         {
-            if (entry == null || entry.spawnPoint == null || !entry.spawnPoint.CanSpawn(entry.enemyPrefab)
+            Enemy prefab = entry != null ? ResolvePrefab(entry.enemy, entry.enemyPrefab) : null;
+            if (entry == null || entry.spawnPoint == null || !entry.spawnPoint.CanSpawn(prefab)
                 || entry.count < 1 || entry.time < 0f || float.IsNaN(entry.time) || float.IsInfinity(entry.time))
             { Fail("시간표의 시간, 적 프리팹, 활성 소환 지점, 수량을 확인하세요."); return; }
             // Inspector 순서는 그대로 두고 런타임 복사본만 시간순으로 정렬한다.
-            timeline.Add(new SpawnEntry { time = entry.time, enemyPrefab = entry.enemyPrefab,
+            timeline.Add(new SpawnEntry { time = entry.time, enemyPrefab = prefab,
                 spawnPoint = entry.spawnPoint, count = entry.count });
         }
         timeline.Sort((a, b) => a.time.CompareTo(b.time));
@@ -112,7 +128,7 @@ public class EnemyTimeSpawner : MonoBehaviour
         if (state == EncounterState.WaitingForClear && pending == 0 && LivingNormalEnemies == 0)
         {
             state = EncounterState.SpawningBoss; // 콜백/다음 프레임 전에 상태를 바꿔 중복 소환 방지.
-            RequestSpawn(bossSpawnPoint, bossPrefab, true);
+            RequestSpawn(bossSpawnPoint, resolvedBossPrefab, true);
         }
         if (state == EncounterState.BossActive && (boss == null || boss.IsDead))
         {
@@ -128,6 +144,14 @@ public class EnemyTimeSpawner : MonoBehaviour
             onCompleted.Invoke();
             if (caveWall != null) caveWall.SetActive(false);
         }
+    }
+
+    private Enemy ResolvePrefab(EnemySpawnSelection selection, Enemy legacyPrefab)
+    {
+        if (selection == null || selection.Data == null) return legacyPrefab;
+        PoolManager pool = Manager.Instance != null ? Manager.Instance.pool : null;
+        return pool != null && pool.TryGetEnemyPrefab(selection.Kind, selection.Data, out Enemy prefab)
+            ? prefab : null;
     }
 
     private void TickTimeline()

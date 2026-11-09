@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
   m_Name: Boss1
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 1
   EnemyId: 3
   EnemyName: "\uCE7C \uB4E0 \uC880\uBE44"
   EnemyDesc: 

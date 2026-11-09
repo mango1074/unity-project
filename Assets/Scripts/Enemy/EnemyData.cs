@@ -4,6 +4,7 @@ using UnityEngine;
 public class EnemyData : ScriptableObject
 {
     [Header("# Main Info")]
+    public EnemyKind kind;
     public int EnemyId;
     public string EnemyName;
     public string EnemyDesc;

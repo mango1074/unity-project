@@ -4,7 +4,9 @@ using UnityEngine;
 /// 시간제/구역형 스포너가 공유하는 흙 예고 -> 풀에서 적 꺼내기 처리.
 public class EnemySpawnSequence : MonoBehaviour
 {
-    [SerializeField, Min(0)] private int enemyPoolIndex = 3;
+    [SerializeField] private EnemySpawnSelection enemy = new EnemySpawnSelection();
+    // 아직 변환하지 않은 다른 씬의 설정도 기존과 동일하게 동작한다.
+    [SerializeField, HideInInspector] private int enemyPoolIndex = -1;
     [SerializeField, Min(0f)] private float emergenceDuration = 3f;
     [Tooltip("비워두면 스포너 위치. 이 위치는 적 루트의 위치입니다.")]
     [SerializeField] private Transform spawnPoint;
@@ -31,11 +33,18 @@ public class EnemySpawnSequence : MonoBehaviour
     {
         if (!isActiveAndEnabled || IsSpawning || HasLivingEnemy) return false;
         if (Manager.Instance == null || Manager.Instance.pool == null) return false;
-        var prefabs = Manager.Instance.pool.prefabs;
-        if (enemyPoolIndex < 0 || enemyPoolIndex >= prefabs.Length || prefabs[enemyPoolIndex] == null
-            || prefabs[enemyPoolIndex].GetComponent<Enemy>() == null)
+        PoolManager pool = Manager.Instance.pool;
+        EnemyData data = enemy != null ? enemy.Data : null;
+        EnemyKind kind = enemy != null ? enemy.Kind : EnemyKind.Enemy;
+        // 다른 씬의 프리팹 인스턴스에 남은 번호 오버라이드가 새 기본 선택보다 우선한다.
+        if (enemyPoolIndex >= 0)
         {
-            Debug.LogError("Enemy Pool Index에 Enemy 프리팹을 지정하세요.", this);
+            pool.TryGetEnemyData(enemyPoolIndex, out data);
+            if (data != null) kind = data.kind;
+        }
+        if (!pool.TryGetEnemyPrefab(kind, data, out _))
+        {
+            Debug.LogError("소환할 적의 종류와 이름을 선택하고, 해당 프리팹을 PoolManager에 등록하세요.", this);
             return false;
         }
         if (dirtEffectPrefab == null)
@@ -46,11 +55,11 @@ public class EnemySpawnSequence : MonoBehaviour
             return false;
         }
         IsSpawning = true;
-        routine = StartCoroutine(SpawnRoutine());
+        routine = StartCoroutine(SpawnRoutine(pool, kind, data));
         return true;
     }
 
-    private IEnumerator SpawnRoutine()
+    private IEnumerator SpawnRoutine(PoolManager pool, EnemyKind kind, EnemyData data)
     {
         // 예고 위치를 고정한다. 스포너가 움직여도 같은 흙 자리에서 등장한다.
         Vector3 position = spawnPoint != null ? spawnPoint.position : transform.position;
@@ -64,7 +73,13 @@ public class EnemySpawnSequence : MonoBehaviour
         }
         Destroy(effect.gameObject);
         effect = null;
-        spawnedEnemy = Manager.Instance.pool.Get(enemyPoolIndex).GetComponent<Enemy>();
+        spawnedEnemy = pool != null ? pool.GetEnemy(kind, data) : null;
+        if (spawnedEnemy == null)
+        {
+            IsSpawning = false;
+            routine = null;
+            yield break;
+        }
         spawnedEnemy.transform.SetParent(transform, true);
         spawnedEnemy.transform.position = position;
         var body = spawnedEnemy.GetComponent<Rigidbody2D>();
