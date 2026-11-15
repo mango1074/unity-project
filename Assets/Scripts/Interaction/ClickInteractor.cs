@@ -21,7 +21,8 @@ public class ClickInteractor : MonoBehaviour
 
     private void Update()
     {
-        if (NpcDialogueUI.BlocksWorldInput || NpcServicePause.BlocksWorldInput || StorageChestUI.BlocksWorldInput) return;
+        if (NpcDialogueUI.BlocksWorldInput || NpcServicePause.BlocksWorldInput || StorageChestUI.BlocksWorldInput ||
+            StoreExpansionManager.Instance?.PlacementMode?.IsOpen == true) return;
         if (Mouse.current == null || targetCamera == null)
         {
             return;

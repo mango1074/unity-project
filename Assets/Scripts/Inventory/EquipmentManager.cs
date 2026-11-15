@@ -64,10 +64,12 @@ public class EquipmentManager : MonoBehaviour
 
         if (previousItem != null && !CanReturnItem(previousItem, ownedSlot.count == 1 ? 1 : 0)) return;
 
-        inventoryManager.RemoveItem(item);
-
-        if (previousItem != null) inventoryManager.AddItem(previousItem);
+        ownedSlot.count--;
+        if (ownedSlot.count == 0) inventoryManager.items.Remove(ownedSlot);
+        if (previousItem != null)
+            ItemStackTransfer.AddChecked(inventoryManager.items, previousItem, DishGrade.None, 0, 1);
         SetEquippedItem(slotIndex, item);
+        inventoryManager.NotifyItemsChanged();
     }
 
     internal void ClickSlot(EquipmentSlotType slot)
@@ -135,19 +137,19 @@ public class EquipmentManager : MonoBehaviour
             return;
         if (!CanReturnItem(item, 0)) return;
 
+        ItemStackTransfer.AddChecked(inventoryManager.items, item, DishGrade.None, 0, 1);
         equippedItems[slotIndex] = null;
         if (playerStats != null) UpdateStatModifier(slotIndex);
         else if (Manager.Instance != null) Manager.Instance.defence -= item.defenceBonus;
-        inventoryManager.AddItem(item);
-
         RefreshSlotUI(slot);
+        inventoryManager.NotifyItemsChanged();
     }
 
     private bool CanReturnItem(Item item, int freedSlots)
     {
-        bool canStack = inventoryManager.items.Exists(s => s != null && s.item == item && s.count > 0);
-        if (canStack || inventoryManager.items.Count - freedSlots < inventoryManager.MaxSlotCount) return true;
-        Debug.Log("장비를 돌려받을 인벤토리 공간이 없습니다.", this);
+        if (ItemStackTransfer.CanAdd(inventoryManager.items, inventoryManager.MaxSlotCount + freedSlots,
+            item, DishGrade.None, 0, 1, out string message)) return true;
+        Debug.Log(message, this);
         return false;
     }
 

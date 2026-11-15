@@ -177,26 +177,34 @@ public sealed class PlayerSkillEffects
         battleRecoveryUntil = Time.time + 10;
     }
 
-    public DishGrade PrepareDish(CookingRecipe recipe, DishGrade rolledGrade, float mastery, int previousCookCount)
+    internal DishGrade PreviewDish(CookingRecipe recipe, DishGrade rolledGrade, float mastery, int previousCookCount)
+    {
+        string id = recipe.RecipeId;
+        int nextRepeat = previousRecipe == id ? repeatCount + 1 : 1;
+        int nextRotation = recipeRotation.Contains(id) ? 1 : recipeRotation.Count + 1;
+        DishGrade floor = DishGrade.Failed;
+        if (Has(PlayerSkill.QualitySafety) && (cookingCount + 1) % 3 == 0) floor = DishGrade.Low;
+        if (Has(PlayerSkill.FirstRecipe) && previousCookCount == 0) floor = DishGrade.Medium;
+        if ((Has(PlayerSkill.RepeatPractice) && nextRepeat % 3 == 0) ||
+            (Has(PlayerSkill.VarietyPractice) && nextRotation % 3 == 0) ||
+            (Has(PlayerSkill.MasterRecipe) && mastery >= 80) ||
+            (Has(PlayerSkill.LearnFromFailure) && previousLowGrade)) floor = DishGrade.High;
+        if ((Has(PlayerSkill.SignatureDish) && nextRepeat % 5 == 0) ||
+            (Has(PlayerSkill.TastingCourse) && nextRotation % 5 == 0)) floor = DishGrade.Best;
+        return (DishGrade)Mathf.Max((int)rolledGrade, (int)floor);
+    }
+
+    internal void RecordDish(CookingRecipe recipe, DishGrade grade)
     {
         string id = recipe.RecipeId;
         repeatCount = previousRecipe == id ? repeatCount + 1 : 1;
         if (recipeRotation.Contains(id)) recipeRotation.Clear();
         recipeRotation.Add(id);
         cookingCount++;
-        DishGrade floor = DishGrade.Failed;
-        if (Has(PlayerSkill.QualitySafety) && cookingCount % 3 == 0) floor = DishGrade.Low;
-        if (Has(PlayerSkill.FirstRecipe) && previousCookCount == 0) floor = DishGrade.Medium;
-        if ((Has(PlayerSkill.RepeatPractice) && repeatCount % 3 == 0) ||
-            (Has(PlayerSkill.VarietyPractice) && recipeRotation.Count % 3 == 0) ||
-            (Has(PlayerSkill.MasterRecipe) && mastery >= 80) ||
-            (Has(PlayerSkill.LearnFromFailure) && previousLowGrade)) floor = DishGrade.High;
-        if ((Has(PlayerSkill.SignatureDish) && repeatCount % 5 == 0) ||
-            (Has(PlayerSkill.TastingCourse) && recipeRotation.Count % 5 == 0)) floor = DishGrade.Best;
-        DishGrade grade = (DishGrade)Mathf.Max((int)rolledGrade, (int)floor);
         previousLowGrade = grade == DishGrade.Failed || grade == DishGrade.Low;
-        return grade;
     }
+
+    internal void RecordRecipe(CookingRecipe recipe) => previousRecipe = recipe.RecipeId;
 
     public float GetMasteryMultiplier(CookingRecipe recipe)
     {

@@ -21,6 +21,10 @@ public class DailyReportUI : MonoBehaviour
     public event Action Confirmed;
 
     private bool listeningToConfirmButton;
+    private StoreTrafficReportView trafficView;
+    private StoreRankRecapView rankRecapView;
+    private RectTransform trafficWindow;
+    private Vector2 trafficWindowSize;
 
     public bool IsShowing => panel != null && panel.activeSelf;
 
@@ -61,7 +65,7 @@ public class DailyReportUI : MonoBehaviour
         }
     }
 
-    public void Show(DailyReport report)
+    public void Show(DailyReport report, StoreRankRecap rankRecap = null)
     {
         EnsureBuilt();
 
@@ -93,11 +97,35 @@ public class DailyReportUI : MonoBehaviour
             ratingText.text = $"가게 평점　{FormatRating(report)}";
         }
 
+        ShowTraffic(report.Periods, rankRecap);
         if (panel != null)
         {
             panel.SetActive(true);
             panel.transform.SetAsLastSibling();
         }
+    }
+
+    private void ShowTraffic(StorePeriodReport[] periods, StoreRankRecap rankRecap)
+    {
+        if (panel == null || confirmButton == null) return;
+        if (trafficView == null)
+        {
+            if (periods == null || periods.Length == 0) return;
+            trafficWindow = panel.transform.Find("Window") as RectTransform;
+            if (trafficWindow == null) return;
+            trafficWindowSize = trafficWindow.sizeDelta;
+            var stats = FindAnyObjectByType<PlayerStatsWindow>(FindObjectsInactive.Include);
+            var sample = stats != null ? stats.GetComponentInChildren<Text>(true) : null;
+            Font font = sample != null && sample.font != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            trafficView = new StoreTrafficReportView(trafficWindow, font, 40, 312, trafficWindowSize.x - 80);
+            rankRecapView = new StoreRankRecapView(trafficWindow, font, trafficWindowSize.x - 80);
+        }
+        trafficWindow.sizeDelta = trafficWindowSize + Vector2.up * (rankRecap != null ? 297 : 158);
+        rankRecapView.Show(rankRecap);
+        trafficView.Show(periods);
+        Canvas.ForceUpdateCanvases();
+        if (panel.transform is RectTransform viewport && viewport.rect.width > 0 && viewport.rect.height > 0)
+            JournalMenu.FitPage(trafficWindow, viewport);
     }
 
     public void Confirm()
@@ -110,7 +138,7 @@ public class DailyReportUI : MonoBehaviour
         Confirmed?.Invoke();
     }
 
-    private static string FormatAverageGrade(DailyReport report)
+    internal static string FormatAverageGrade(DailyReport report)
     {
         if (!report.HasServedDish)
         {
@@ -121,7 +149,7 @@ public class DailyReportUI : MonoBehaviour
         return $"{grade.ToDisplayString()}　({report.AverageGrade:F1})";
     }
 
-    private static string FormatRating(DailyReport report)
+    internal static string FormatRating(DailyReport report)
     {
         float delta = report.RatingDelta;
         string deltaText = Mathf.Abs(delta) < 0.05f

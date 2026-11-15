@@ -185,11 +185,38 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
         if (!IsOpen || IsTyping || Time.unscaledTime < acceptInputAfter || index < 0 || index >= VisibleChoiceCount) return;
         var choice = CurrentNode.choices[index];
         if (choice.action == NpcDialogueAction.Close) { Close(); return; }
-        if (choice.action == NpcDialogueAction.OpenManagement)
+        if (choice.action == NpcDialogueAction.OpenStoreInterior)
+        {
+            var npc = source;
+            var editor = StoreExpansionManager.Instance?.PlacementMode;
+            if (editor == null)
+            {
+                hintLabel.text = "가게 배치 화면을 찾을 수 없습니다.";
+                return;
+            }
+            if (!editor.CanOpenFromManagement(out string reason))
+            {
+                hintLabel.text = reason;
+                return;
+            }
+            Close();
+            System.Action back = () =>
+            {
+                BlockWorldInputThroughNextFrame();
+                StartCoroutine(ReturnToStoreCounter(npc));
+            };
+            if (!editor.OpenFromManagement(back)) back();
+            return;
+        }
+        if (choice.action == NpcDialogueAction.OpenManagement || choice.action == NpcDialogueAction.OpenStoreSupplies)
         {
             var management = source.ManagementUI;
             Close();
-            if (management != null) management.Open();
+            if (management != null)
+            {
+                if (choice.action == NpcDialogueAction.OpenStoreSupplies) management.OpenSupplies();
+                else management.Open();
+            }
             return;
         }
         if (choice.action == NpcDialogueAction.OpenToolUpgrade)
@@ -208,6 +235,13 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
             return;
         }
         ShowNode(choice.targetNode);
+    }
+
+    private System.Collections.IEnumerator ReturnToStoreCounter(NpcTalker npc)
+    {
+        yield return null;
+        yield return null;
+        Begin(npc);
     }
 
     public void CloseIfSource(NpcTalker npc) { if (source == npc) Close(); }

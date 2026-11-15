@@ -938,6 +938,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 3
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -1991,6 +1994,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -99269,6 +99275,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -100076,6 +100085,7 @@ MonoBehaviour:
   player: {fileID: 1273679002}
   pool: {fileID: 337628175}
   knifeStuck: {fileID: 0}
+  disableDayNightOverlayForTesting: 0
 --- !u!4 &178916942
 Transform:
   m_ObjectHideFlags: 0
@@ -100676,6 +100686,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -103026,6 +103039,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 7
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -105757,6 +105773,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 5
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -140750,6 +140769,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -141906,6 +141928,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -143081,6 +143106,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 3
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -216278,6 +216306,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -257874,6 +257905,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -259386,6 +259420,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 3
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -259573,6 +259610,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 4
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -265186,6 +265226,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -267746,6 +267789,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -269442,6 +269488,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -272663,6 +272712,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -273238,6 +273290,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -291428,6 +291483,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 3
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -291493,6 +291551,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -303551,6 +303612,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 3
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -304330,6 +304394,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 1
   spawnPoint: {fileID: 0}
@@ -304894,6 +304961,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -416558,6 +416628,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d06f3a17c9fe29459d59eb0eb6a6561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawnSequence
+  enemy:
+    kind: 0
+    data: {fileID: 0}
   enemyPoolIndex: 6
   emergenceDuration: 3
   spawnPoint: {fileID: 0}
@@ -417249,6 +417322,83 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2107648400}
   m_CullTransparentMesh: 1
+--- !u!1001 &2127668118
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 47.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.19999999
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798720395579429687, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5816481441354900459, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: m_Name
+      value: Restaurant Chest - Cooking Test
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: storageId
+      value: restaurant-cooking-test
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: displayName
+      value: "\uC870\uB9AC \uD14C\uC2A4\uD2B8 \uC7AC\uB8CC \uC0C1\uC790"
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[0].item
+      value: 
+      objectReference: {fileID: 11400000, guid: d0f80ae91d07224428eea7d6a49f172b, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[0].count
+      value: 2147483647
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
 --- !u!1 &2129372456
 GameObject:
   m_ObjectHideFlags: 0
@@ -418332,54 +418482,93 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyTimeSpawner
   schedule:
   - time: 0
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000065}
     count: 1
   - time: 0
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000066}
     count: 1
   - time: 8
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000067}
     count: 1
   - time: 8
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000068}
     count: 1
   - time: 16
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 6842082107420963340, guid: 7ee106bc523fd8f499e32217880ba81f, type: 3}
     spawnPoint: {fileID: 8100000000000000065}
     count: 1
   - time: 16
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 6842082107420963340, guid: 7ee106bc523fd8f499e32217880ba81f, type: 3}
     spawnPoint: {fileID: 8100000000000000066}
     count: 1
   - time: 24
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 6842082107420963340, guid: 7ee106bc523fd8f499e32217880ba81f, type: 3}
     spawnPoint: {fileID: 8100000000000000067}
     count: 1
   - time: 24
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 6842082107420963340, guid: 7ee106bc523fd8f499e32217880ba81f, type: 3}
     spawnPoint: {fileID: 8100000000000000068}
     count: 1
   - time: 32
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000065}
     count: 1
   - time: 36
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000066}
     count: 1
   - time: 40
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000067}
     count: 1
   - time: 44
+    enemy:
+      kind: 0
+      data: {fileID: 0}
     enemyPrefab: {fileID: 2264500246026433219, guid: b6247fe502cb08741894aef41e7d1231, type: 3}
     spawnPoint: {fileID: 8100000000000000068}
     count: 1
   bossSpawnPoint: {fileID: 8100000000000000069}
+  bossEnemy:
+    kind: 1
+    data: {fileID: 0}
   bossPrefab: {fileID: 6842082107420963340, guid: 0b6f7fcb7056d054891412fc11b1a70e, type: 3}
   secondBossPrefab: {fileID: 6842082107420963340, guid: ff89e816b564e67409bcc4f7d073a7ed, type: 3}
   bossHealthHUD: {fileID: 8100000000000000047}
@@ -421827,3 +422016,4 @@ SceneRoots:
   - {fileID: 1731484836}
   - {fileID: 1959291824}
   - {fileID: 2014115534}
+  - {fileID: 2127668118}

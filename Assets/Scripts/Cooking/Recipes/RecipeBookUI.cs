@@ -40,6 +40,10 @@ public class RecipeBookUI : MonoBehaviour
     private LayoutElement detailHeadingLayout;
     private CookingRecipe selectedRecipe;
     private RecipeMaterialTracker materialTracker;
+    private DailyMenuView dailyMenuView;
+    private Text menuTabLabel, nextCookingStep;
+    private bool showingDailyMenu;
+    private readonly System.Collections.Generic.List<GameObject> hiddenDetails = new System.Collections.Generic.List<GameObject>();
     private float nextMaterialRefresh;
     private readonly System.Collections.Generic.Dictionary<CookingRecipe, Button> entries =
         new System.Collections.Generic.Dictionary<CookingRecipe, Button>();
@@ -61,7 +65,7 @@ public class RecipeBookUI : MonoBehaviour
     {
         if (panel == null) return;
         panel.SetActive(visible);
-        if (!visible) return;
+        if (!visible) { ShowDailyMenu(false); return; }
         if (!journalLayoutReady) PrepareJournalLayout();
         FitWindow();
         RefreshList();
@@ -107,6 +111,108 @@ public class RecipeBookUI : MonoBehaviour
         detailName.horizontalOverflow = HorizontalWrapMode.Wrap;
         detailName.rectTransform.anchorMin = Vector2.zero;
         detailName.rectTransform.anchorMax = Vector2.one;
+        var heading = detailName.transform.parent;
+        nextCookingStep = CreateQuickLabel(detailScroll.content, "NextCookingStep");
+        nextCookingStep.transform.SetSiblingIndex(heading.GetSiblingIndex() + 1);
+        var tracking = detailScroll.content.Find("RecipeTrackingControls");
+        if (tracking != null) tracking.SetSiblingIndex(nextCookingStep.transform.GetSiblingIndex() + 1);
+        if (detailIngredients != null && detailIngredients.transform.parent == detailScroll.content)
+            detailIngredients.transform.SetSiblingIndex((tracking != null ? tracking : nextCookingStep.transform).GetSiblingIndex() + 1);
+        if (detailSteps != null && detailSteps.transform.parent == detailScroll.content)
+            detailSteps.transform.SetSiblingIndex(detailIngredients != null
+                ? detailIngredients.transform.GetSiblingIndex() + 1 : nextCookingStep.transform.GetSiblingIndex() + 1);
+
+        if (StoreManager.Instance?.UsesDailyMenu == true) CreateDailyMenuTab();
+    }
+
+    private Text CreateQuickLabel(Transform parent, string objectName)
+    {
+        var obj = new GameObject(objectName, typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+        obj.transform.SetParent(parent, false);
+        obj.GetComponent<LayoutElement>().preferredHeight = 30;
+        var text = obj.GetComponent<Text>();
+        text.font = detailName.font;
+        text.fontSize = 19;
+        text.fontStyle = FontStyle.Bold;
+        text.color = TavernUiTheme.Ink;
+        text.alignment = TextAnchor.MiddleLeft;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private void CreateDailyMenuTab()
+    {
+        var header = bookWindow.Find("DetailsTitleWood") as RectTransform;
+        if (header == null) return;
+        var obj = new GameObject("DailyMenuTab", typeof(RectTransform), typeof(Image), typeof(Button));
+        var rect = (RectTransform)obj.transform;
+        rect.SetParent(header, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0.5f);
+        rect.sizeDelta = new Vector2(138, 28);
+        rect.anchoredPosition = new Vector2(-6, 0);
+        var button = obj.GetComponent<Button>();
+        button.targetGraphic = obj.GetComponent<Image>();
+        TavernUiTheme.SkinButton(button);
+        button.onClick.AddListener(() => ShowDailyMenu(!showingDailyMenu));
+        menuTabLabel = CreateQuickLabel(rect, "Label");
+        menuTabLabel.fontSize = 15;
+        menuTabLabel.alignment = TextAnchor.MiddleCenter;
+        menuTabLabel.rectTransform.anchorMin = Vector2.zero;
+        menuTabLabel.rectTransform.anchorMax = Vector2.one;
+        menuTabLabel.rectTransform.offsetMin = menuTabLabel.rectTransform.offsetMax = Vector2.zero;
+        menuTabLabel.text = "오늘의 메뉴";
+    }
+
+    private void ShowDailyMenu(bool show)
+    {
+        if (dailyMenuView == null || showingDailyMenu == show) return;
+        showingDailyMenu = show;
+        if (show)
+        {
+            hiddenDetails.Clear();
+            foreach (Transform child in detailScroll.content)
+                if (child != dailyMenuView.Root && child.gameObject.activeSelf)
+                {
+                    hiddenDetails.Add(child.gameObject);
+                    child.gameObject.SetActive(false);
+                }
+        }
+        else
+        {
+            foreach (var detail in hiddenDetails)
+                if (detail != null) detail.SetActive(true);
+            hiddenDetails.Clear();
+        }
+        dailyMenuView.Root.gameObject.SetActive(show);
+        if (menuTabLabel != null) menuTabLabel.text = show ? "레시피 상세" : "오늘의 메뉴";
+        if (show) dailyMenuView.ShowRecipe(selectedRecipe);
+        else ShowDetails(selectedRecipe);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(detailScroll.content);
+        detailScroll.verticalNormalizedPosition = 1f;
+    }
+
+    private void UpdateNextCookingStep(CookingRecipe recipe)
+    {
+        if (nextCookingStep == null) return;
+        var inventory = FindAnyObjectByType<InventoryManager>();
+        var held = inventory?.ItemHolder?.HeldItem;
+        CookingRecipeStep next = null;
+        for (int i = recipe.Steps.Length - 1; i >= 0; i--)
+        {
+            var step = recipe.Steps[i];
+            if (step?.InputItem == null) continue;
+            next = step;
+            if (held == step.InputItem || inventory?.items.Exists(slot => slot?.item == step.InputItem && slot.count > 0) == true)
+                break;
+        }
+        if (next == null) { nextCookingStep.text = ""; return; }
+        string tool = next.ProcessType == ItemProcessType.Slice ? "도마" :
+            next.ProcessType == ItemProcessType.Stove ? "화로" : GetProcessName(next.ProcessType);
+        bool installed = false;
+        foreach (var station in CookingRecipeIngredients.ActiveStations())
+            if (station.JobProcess == next.ProcessType) { installed = true; break; }
+        nextCookingStep.text = $"다음 조리 · {tool}   {next.InputItem.itemName}" +
+            (!installed && StoreManager.Instance?.UsesDailyMenu == true ? "   ·   도구 설치 필요" : "");
     }
 
     private void AlignJournalColumn(RectTransform view, string titleName, float x, float width)
@@ -254,6 +360,12 @@ public class RecipeBookUI : MonoBehaviour
         RefreshList();
     }
 
+    internal void OpenRecipe(CookingRecipe recipe)
+    {
+        Open();
+        if (IsOpen) ShowDetails(recipe);
+    }
+
     public void Close()
     {
         if (journal != null)
@@ -271,6 +383,14 @@ public class RecipeBookUI : MonoBehaviour
 
     public void RefreshList()
     {
+        var store = StoreManager.Instance;
+        if (dailyMenuView == null && store != null && store.UsesDailyMenu && detailName != null
+            && detailScroll != null && detailScroll.content != null)
+        {
+            dailyMenuView = new DailyMenuView(store, detailScroll.content, detailName.font);
+            dailyMenuView.Root.gameObject.SetActive(menuTabLabel == null);
+        }
+
         if (contentRoot == null || entryTemplate == null || recipeDatabase == null)
         {
             return;
@@ -391,6 +511,12 @@ public class RecipeBookUI : MonoBehaviour
         if (changed && detailScroll != null)
             detailScroll.verticalNormalizedPosition = 1f;
 
+        if (showingDailyMenu)
+        {
+            dailyMenuView?.ShowRecipe(recipeBookManager != null && recipeBookManager.IsUnlocked(recipe) ? recipe : null);
+            return;
+        }
+
         if (recipe == null || recipeBookManager == null || !recipeBookManager.IsUnlocked(recipe))
         {
             ShowLockedDetails();
@@ -421,7 +547,9 @@ public class RecipeBookUI : MonoBehaviour
         }
 
         UpdateMasteryDetails(recipe);
+        UpdateNextCookingStep(recipe);
 
+        dailyMenuView?.ShowRecipe(recipe);
         materialTracker?.ShowDetails(recipe);
 
         if (detailSteps != null)
@@ -470,6 +598,8 @@ public class RecipeBookUI : MonoBehaviour
 
     private void ShowLockedDetails()
     {
+        if (nextCookingStep != null) nextCookingStep.text = "";
+        dailyMenuView?.ShowRecipe(null);
         materialTracker?.ShowDetails(null);
         SetJournalDetailHeading(false);
         if (detailIcon != null)
@@ -578,7 +708,7 @@ public class RecipeBookUI : MonoBehaviour
         return null;
     }
 
-    private static string GetProcessName(ItemProcessType processType)
+    internal static string GetProcessName(ItemProcessType processType)
     {
         switch (processType)
         {

@@ -36,6 +36,18 @@ public class Manager : MonoBehaviour
     public PoolManager pool;
     public GameObject knifeStuck;
 
+#if UNITY_EDITOR
+    [SerializeField, HideInInspector] private bool disableDayNightOverlayForTesting;
+    public bool DisableDayNightOverlayForTesting => disableDayNightOverlayForTesting;
+
+    public void SetDayNightOverlayDisabledForTesting(bool disabled)
+    {
+        disableDayNightOverlayForTesting = disabled;
+        foreach (var overlay in FindObjectsByType<DayNightOverlay>())
+            overlay.UpdateOverlay();
+    }
+#endif
+
     private void Awake()
     {
         if (Instance != null && Instance != this)

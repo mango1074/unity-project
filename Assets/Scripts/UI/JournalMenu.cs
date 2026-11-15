@@ -12,7 +12,7 @@ public sealed class JournalMenu : MonoBehaviour
     private const float TabClearance = TabHeight + TabGap + 32f;
     private const float SideClearance = 32f;
 
-    internal enum Page { Stats, Recipes, Encyclopedia, Inventory, SaveLoad }
+    internal enum Page { Stats, Recipes, Encyclopedia, Inventory, SaveLoad, Reports }
 
     private PlayerStatsWindow stats;
     private RecipeBookUI recipes;
@@ -23,6 +23,8 @@ public sealed class JournalMenu : MonoBehaviour
     private InventoryJournalView inventoryView;
     private SaveJournalView saveView;
     private EncyclopediaView encyclopedia;
+    private DailyReportJournalView reportView;
+    private Button reportTab;
     private Page currentPage;
     private float previousTimeScale;
     private bool isOpen;
@@ -56,6 +58,7 @@ public sealed class JournalMenu : MonoBehaviour
         if (isOpen && currentPage == Page.Encyclopedia) encyclopedia.Fit();
         if (isOpen && currentPage == Page.Inventory) inventoryView.Fit();
         if (isOpen && currentPage == Page.SaveLoad) saveView.Fit();
+        if (isOpen && currentPage == Page.Reports) reportView.Fit();
 
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
@@ -88,7 +91,7 @@ public sealed class JournalMenu : MonoBehaviour
             return;
         }
 
-        const int pageCount = (int)Page.SaveLoad + 1;
+        const int pageCount = (int)Page.Reports + 1;
         if (keyboard.qKey.wasPressedThisFrame)
             Show((Page)(((int)currentPage + pageCount - 1) % pageCount));
         else if (keyboard.eKey.wasPressedThisFrame)
@@ -131,6 +134,7 @@ public sealed class JournalMenu : MonoBehaviour
         encyclopedia?.SetVisible(false);
         inventoryView?.SetVisible(false);
         saveView?.SetVisible(false);
+        reportView?.SetVisible(false);
         // A confirmed load transfers the pause and input lock to GameSaveManager.
         if (!GameSaveManager.BlocksGameplayInput)
         {
@@ -157,7 +161,8 @@ public sealed class JournalMenu : MonoBehaviour
         Page.Recipes => recipes.IsOpen,
         Page.Encyclopedia => encyclopedia != null && encyclopedia.IsOpen,
         Page.Inventory => inventoryView != null && inventoryView.IsOpen,
-        _ => saveView != null && saveView.IsOpen
+        Page.SaveLoad => saveView != null && saveView.IsOpen,
+        _ => reportView != null && reportView.IsOpen
     };
 
     private void Show(Page page)
@@ -170,7 +175,8 @@ public sealed class JournalMenu : MonoBehaviour
             Page.Recipes => recipes.JournalWindow,
             Page.Encyclopedia => encyclopedia.Window,
             Page.Inventory => inventoryView.Window,
-            _ => saveView.Window
+            Page.SaveLoad => saveView.Window,
+            _ => reportView.Window
         };
         if (tabs == null) BuildTabs(window);
         else tabs.SetParent(window, false);
@@ -182,12 +188,14 @@ public sealed class JournalMenu : MonoBehaviour
         encyclopedia.SetVisible(page == Page.Encyclopedia);
         inventoryView.SetVisible(page == Page.Inventory);
         saveView.SetVisible(page == Page.SaveLoad);
+        reportView.SetVisible(page == Page.Reports);
 
         Highlight(statsTab, page == Page.Stats);
         Highlight(recipesTab, page == Page.Recipes);
         Highlight(encyclopediaTab, page == Page.Encyclopedia);
         Highlight(inventoryTab, page == Page.Inventory);
         Highlight(saveTab, page == Page.SaveLoad);
+        Highlight(reportTab, page == Page.Reports);
     }
 
     private void PrepareLayout()
@@ -210,6 +218,7 @@ public sealed class JournalMenu : MonoBehaviour
         encyclopedia = new EncyclopediaView(journalRoot, commonSize, font, Close);
         inventoryView = new InventoryJournalView(inventory, commonSize, font, Close);
         saveView = new SaveJournalView(journalRoot, commonSize, font, this);
+        reportView = new DailyReportJournalView(journalRoot, commonSize, font, Close);
 
         if (TooltipUI.Instance != null)
         {
@@ -242,7 +251,7 @@ public sealed class JournalMenu : MonoBehaviour
         tabs.anchorMin = tabs.anchorMax = new Vector2(0, 1);
         tabs.pivot = Vector2.zero;
         tabs.anchoredPosition = new Vector2(14, TabGap);
-        tabs.sizeDelta = new Vector2(808, TabHeight);
+        tabs.sizeDelta = new Vector2(971, TabHeight);
 
         var title = window.GetComponentInChildren<Text>(true);
         var font = title != null ? title.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -251,6 +260,7 @@ public sealed class JournalMenu : MonoBehaviour
         encyclopediaTab = AddTab("EncyclopediaTab", "도감", "Bestiary/Monster1", 326, Page.Encyclopedia, font);
         inventoryTab = AddTab("InventoryTab", "인벤토리", "InventoryBag", 489, Page.Inventory, font);
         saveTab = AddTab("SaveTab", "세이브 · 로드", "SaveJournalIcon", 652, Page.SaveLoad, font);
+        reportTab = AddTab("ReportTab", "가게 경영", "DailyReportJournalIcon", 815, Page.Reports, font);
     }
 
     private Button AddTab(string name, string caption, string iconName, float x, Page page, Font font)

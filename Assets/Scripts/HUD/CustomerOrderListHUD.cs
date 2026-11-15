@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,10 +15,10 @@ public class CustomerOrderListHUD : MonoBehaviour
     [Min(80f)]
     [SerializeField] private float panelWidth = 230f;
     [Min(24f)]
-    [SerializeField] private float rowHeight = 56f;
+    [SerializeField] private float rowHeight = 68f;
     [Min(0f)]
     [SerializeField] private float rowSpacing = 6f;
-    [Tooltip("이보다 주문이 많으면 나머지는 '+N'으로 줄여 표시")]
+    [Tooltip("한 번에 화면에 표시할 최대 주문 줄 수입니다. 더 많은 주문은 스크롤해서 볼 수 있습니다.")]
     [Min(1)]
     [SerializeField] private int maximumRows = 8;
     [Tooltip("기다리는 손님이 없으면 패널을 숨김")]
@@ -59,16 +60,30 @@ public class CustomerOrderListHUD : MonoBehaviour
         public Image Icon;
         public RectTransform Fill;
         public Image FillImage;
+        public TMP_Text TableName;
+        public TMP_Text DishName;
+        public TMP_Text RemainingTime;
+        public TMP_Text SeatName;
+        public CustomerNPC Customer;
     }
 
     private RectTransform panel;
     private Image panelImage;
-    private TMP_Text headerText;
+    private RectTransform orderContent;
+    private ScrollRect orderScroll;
+    private TMP_Text headerText, serviceStatus, stationStatus;
     private TMP_Text overflowText;
     private readonly List<Row> rows = new List<Row>();
     private TMP_FontAsset font;
+    private TableSlot highlightedTable;
     private int lastShownCount = -1;
     private int lastOverflowCount = -1;
+    private int lastStationCount = -1;
+    private bool usesServiceStatus;
+    private float nextStationRefresh;
+    private readonly List<CustomerNPC> visibleOrders = new List<CustomerNPC>();
+    private readonly List<CookingStationIndicator> stationIndicators = new List<CookingStationIndicator>();
+    private readonly StringBuilder stationText = new StringBuilder();
 
     /// 씬에 주문 목록이 없으면 캔버스 아래에 하나 만듭니다.
     public static CustomerOrderListHUD EnsureExists()
@@ -99,72 +114,107 @@ public class CustomerOrderListHUD : MonoBehaviour
 
     private void LateUpdate()
     {
-        IReadOnlyList<CustomerNPC> customers = CustomerNPC.OrderingCustomers;
-        int totalCount = CountValidCustomers(customers);
-        int shownCount = Mathf.Min(totalCount, maximumRows);
-        int overflowCount = totalCount - shownCount;
+        var store = StoreManager.Instance;
+        bool daily = store?.UsesDailyMenu == true;
+        bool inside = !daily || store.IsPlayerInServiceArea;
+        visibleOrders.Clear();
+        int waiting = 0;
+        foreach (var customer in CustomerNPC.OrderingCustomers)
+        {
+            if (customer == null || !customer.HasOrder) continue;
+            waiting++;
+            if (inside) visibleOrders.Add(customer);
+        }
+        visibleOrders.Sort(CompareUrgency);
 
-        bool visible = totalCount > 0 || !hideWhenEmpty;
+        if (Time.unscaledTime >= nextStationRefresh)
+        {
+            nextStationRefresh = Time.unscaledTime + 0.2f;
+            RefreshStationStatus(daily && inside);
+        }
+        int stationCount = daily && inside ? stationIndicators.Count : 0;
+        int orderCount = visibleOrders.Count;
+        int shownCount = Mathf.Min(orderCount, daily ? Mathf.Min(maximumRows, 4) : maximumRows);
+        int overflowCount = orderCount - shownCount;
+        bool showServiceStatus = daily && store.IsStoreOpen;
+        bool visible = waiting > 0 || stationCount > 0 || !hideWhenEmpty || (showServiceStatus && inside);
         panel.gameObject.SetActive(visible);
-
         if (!visible)
         {
             lastShownCount = -1;
             return;
         }
 
-        if (shownCount != lastShownCount || overflowCount != lastOverflowCount)
+        if (shownCount != lastShownCount || overflowCount != lastOverflowCount || stationCount != lastStationCount ||
+            showServiceStatus != usesServiceStatus)
         {
-            ResizePanel(shownCount, overflowCount);
-            headerText.text = $"주문 {totalCount}";
+            usesServiceStatus = showServiceStatus;
+            ResizePanel(shownCount, overflowCount, stationCount);
             lastShownCount = shownCount;
             lastOverflowCount = overflowCount;
+            lastStationCount = stationCount;
         }
 
-        int rowIndex = 0;
+        headerText.SetText("주문 {0}건", waiting);
+        serviceStatus.gameObject.SetActive(showServiceStatus);
+        if (showServiceStatus)
+            serviceStatus.text = !inside ? "외출 중 · 신규 접수 중지" : store.IsOrderIntakePaused
+                ? "접수 중지 · P 다시 받기" : "접수 중 · P 잠시 멈추기";
 
-        for (int i = 0; i < customers.Count && rowIndex < shownCount; i++)
-        {
-            CustomerNPC customer = customers[i];
-
-            if (!IsValid(customer))
-            {
-                continue;
-            }
-
-            ApplyRow(GetRow(rowIndex), customer);
-            rowIndex++;
-        }
-
-        for (int i = 0; i < rows.Count; i++)
-        {
-            rows[i].Root.gameObject.SetActive(i < shownCount);
-        }
+        for (int i = 0; i < orderCount; i++) ApplyRow(GetRow(i), visibleOrders[i]);
+        for (int i = 0; i < rows.Count; i++) rows[i].Root.gameObject.SetActive(i < orderCount);
     }
 
-    private static bool IsValid(CustomerNPC customer)
+    private static int CompareUrgency(CustomerNPC first, CustomerNPC second)
     {
-        return customer != null && customer.HasOrder;
+        int urgency = first.OrderSecondsRemaining.CompareTo(second.OrderSecondsRemaining);
+        return urgency != 0 ? urgency : first.CurrentOrder.OrderedTime.CompareTo(second.CurrentOrder.OrderedTime);
     }
 
-    private static int CountValidCustomers(IReadOnlyList<CustomerNPC> customers)
+    private void RefreshStationStatus(bool show)
     {
-        int count = 0;
-
-        for (int i = 0; i < customers.Count; i++)
+        if (!show) { stationIndicators.Clear(); return; }
+        CookingStationIndicator.ReadActive(stationIndicators);
+        stationText.Clear();
+        foreach (var station in stationIndicators)
         {
-            if (IsValid(customers[i]))
-            {
-                count++;
-            }
+            if (stationText.Length > 0) stationText.AppendLine();
+            stationText.Append(station.StationName).Append(" · ").Append(StationPhaseText(station.Phase));
+            if (station.Phase == CookingStationPhase.Baking)
+                stationText.Append(' ').Append(Mathf.RoundToInt(station.Progress * 100f)).Append('%');
         }
-
-        return count;
+        stationStatus.text = stationText.ToString();
     }
+
+    private static string StationPhaseText(CookingStationPhase phase) => phase switch
+    {
+        CookingStationPhase.Preparing => "준비 중",
+        CookingStationPhase.Paused => "이어서 조리",
+        CookingStationPhase.ReadySoon => "곧 완성",
+        CookingStationPhase.Ready => "지금 조작",
+        CookingStationPhase.Late => "시간 초과",
+        CookingStationPhase.Complete => "완성 · 꺼내기",
+        CookingStationPhase.LowerGrade => "등급 하락 · 꺼내기",
+        CookingStationPhase.Failed => "실패 · 꺼내기",
+        _ => "조리 중"
+    };
 
     private void ApplyRow(Row row, CustomerNPC customer)
     {
         float ratio = customer.PatienceRatio;
+        if (row.Customer != customer)
+        {
+            row.Customer = customer;
+            var layout = StoreExpansionManager.Instance?.ActiveLayout;
+            var table = customer.OrderTable;
+            row.TableName.text = layout != null && table != null && layout.TryGetTableRoot(table, out _, out int index)
+                ? $"{index + 1}번 테이블"
+                : "테이블";
+            row.DishName.text = customer.CurrentOrder.DisplayName;
+            row.SeatName.text = table != null ? table.SeatLabel : string.Empty;
+        }
+        row.RemainingTime.SetText("{0}초", customer.OrderSecondsRemaining);
+        row.RemainingTime.color = ratio < urgentThreshold ? new Color32(255, 156, 124, 255) : textColor;
 
         Sprite icon = customer.CurrentOrder.Icon;
         row.Icon.sprite = icon;
@@ -190,6 +240,23 @@ public class CustomerOrderListHUD : MonoBehaviour
         {
             row.Background.color = rowColor;
         }
+    }
+
+    private void LocateOrder(Row row)
+    {
+        if (row.Customer == null || Manager.Instance == null || !Manager.Instance.CanAct ||
+            Time.timeScale <= 0f || GameSaveManager.BlocksGameplayInput) return;
+        var table = row.Customer.OrderTable;
+        if (table == null || table.ReservedCustomer != row.Customer) return;
+        if (highlightedTable != null && highlightedTable != table) highlightedTable.ClearOrderHighlight();
+        highlightedTable = table;
+        table.HighlightOrder();
+    }
+
+    private void OnDisable()
+    {
+        if (highlightedTable != null) highlightedTable.ClearOrderHighlight();
+        highlightedTable = null;
     }
 
     private void Build()
@@ -222,7 +289,38 @@ public class CustomerOrderListHUD : MonoBehaviour
         headerRect.sizeDelta = new Vector2(-Padding * 2f, HeaderHeight);
         headerRect.anchoredPosition = new Vector2(0f, -Padding * 0.5f);
 
-        overflowText = CreateText("Overflow", panel, 20f, TextAlignmentOptions.Center);
+        serviceStatus = CreateText("ServiceStatus", panel, 16f, TextAlignmentOptions.MidlineLeft);
+        serviceStatus.color = TavernUiTheme.Gold;
+        serviceStatus.rectTransform.anchorMin = new Vector2(0, 1);
+        serviceStatus.rectTransform.anchorMax = Vector2.one;
+        serviceStatus.rectTransform.pivot = new Vector2(0.5f, 1);
+        serviceStatus.rectTransform.sizeDelta = new Vector2(-Padding * 2, 22);
+        serviceStatus.rectTransform.anchoredPosition = new Vector2(0, -HeaderHeight);
+        stationStatus = CreateText("StationStatus", panel, 16f, TextAlignmentOptions.MidlineLeft);
+        stationStatus.rectTransform.anchorMin = Vector2.zero;
+        stationStatus.rectTransform.anchorMax = new Vector2(1, 0);
+        stationStatus.rectTransform.pivot = new Vector2(0.5f, 0);
+        stationStatus.rectTransform.anchoredPosition = new Vector2(0, Padding * 0.5f);
+
+        var view = CreateRect("OrderViewport", panel);
+        view.anchorMin = new Vector2(0f, 1f);
+        view.anchorMax = Vector2.one;
+        view.pivot = new Vector2(0.5f, 1f);
+        view.anchoredPosition = new Vector2(0f, -(HeaderHeight + Padding * 0.5f));
+        view.gameObject.AddComponent<RectMask2D>();
+        orderScroll = view.gameObject.AddComponent<ScrollRect>();
+        orderScroll.viewport = view;
+        orderScroll.horizontal = false;
+        orderScroll.movementType = ScrollRect.MovementType.Clamped;
+        orderScroll.scrollSensitivity = rowHeight;
+        orderContent = CreateRect("Orders", view);
+        orderContent.anchorMin = new Vector2(0f, 1f);
+        orderContent.anchorMax = Vector2.one;
+        orderContent.pivot = new Vector2(0.5f, 1f);
+        orderContent.anchoredPosition = Vector2.zero;
+        orderScroll.content = orderContent;
+
+        overflowText = CreateText("Overflow", panel, 15f, TextAlignmentOptions.Center);
         RectTransform overflowRect = overflowText.rectTransform;
         overflowRect.anchorMin = new Vector2(0f, 0f);
         overflowRect.anchorMax = new Vector2(1f, 0f);
@@ -233,19 +331,29 @@ public class CustomerOrderListHUD : MonoBehaviour
         panel.gameObject.SetActive(!hideWhenEmpty);
     }
 
-    private void ResizePanel(int shownCount, int overflowCount)
+    private void ResizePanel(int shownCount, int overflowCount, int stationCount)
     {
         float rowsHeight = shownCount > 0
             ? shownCount * rowHeight + (shownCount - 1) * rowSpacing
             : 0f;
         float overflowHeight = overflowCount > 0 ? 28f + Padding * 0.5f : 0f;
 
+        float serviceHeight = usesServiceStatus ? 22f : 0f;
+        float stationHeight = stationCount * 22f;
+        stationStatus.gameObject.SetActive(stationCount > 0);
+        stationStatus.rectTransform.sizeDelta = new Vector2(-Padding * 2, stationHeight);
+        overflowText.rectTransform.anchoredPosition = new Vector2(0, stationHeight + Padding * 0.5f);
+        ((RectTransform)orderScroll.transform).anchoredPosition = new Vector2(0, -(HeaderHeight + serviceHeight + Padding * 0.5f));
         panel.sizeDelta = new Vector2(
             panelWidth,
-            HeaderHeight + rowsHeight + overflowHeight + Padding * 1.5f);
+            HeaderHeight + serviceHeight + rowsHeight + overflowHeight + stationHeight + Padding * 1.5f);
 
         overflowText.gameObject.SetActive(overflowCount > 0);
-        overflowText.text = $"+{overflowCount}명 더 기다리는 중";
+        overflowText.text = "휠로 주문 목록 더 보기";
+        ((RectTransform)orderScroll.transform).sizeDelta = new Vector2(-Padding * 2f, rowsHeight);
+        orderContent.sizeDelta = new Vector2(0f, rowsHeight + overflowCount * (rowHeight + rowSpacing));
+        orderScroll.vertical = overflowCount > 0;
+        if (overflowCount == 0) orderContent.anchoredPosition = Vector2.zero;
     }
 
     private Row GetRow(int index)
@@ -262,18 +370,22 @@ public class CustomerOrderListHUD : MonoBehaviour
     {
         var row = new Row();
 
-        row.Root = CreateRect($"Row{index}", panel);
+        row.Root = CreateRect($"Row{index}", orderContent);
         row.Root.anchorMin = new Vector2(0f, 1f);
         row.Root.anchorMax = new Vector2(1f, 1f);
         row.Root.pivot = new Vector2(0.5f, 1f);
-        row.Root.sizeDelta = new Vector2(-Padding * 2f, rowHeight);
+        row.Root.sizeDelta = new Vector2(0f, rowHeight);
         row.Root.anchoredPosition = new Vector2(
-            0f, -(HeaderHeight + Padding * 0.5f + index * (rowHeight + rowSpacing)));
+            0f, -index * (rowHeight + rowSpacing));
         row.Background = row.Root.gameObject.AddComponent<Image>();
         row.Background.color = rowColor;
-        row.Background.raycastTarget = false;
+        row.Background.raycastTarget = true;
+        var button = row.Root.gameObject.AddComponent<Button>();
+        button.targetGraphic = row.Background;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(() => LocateOrder(row));
 
-        float iconSize = rowHeight - 8f;
+        float iconSize = Mathf.Min(rowHeight - 8f, 42f);
         RectTransform iconRect = CreateRect("Icon", row.Root);
         iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(0f, 0.5f);
         iconRect.sizeDelta = new Vector2(iconSize, iconSize);
@@ -282,14 +394,22 @@ public class CustomerOrderListHUD : MonoBehaviour
         row.Icon.preserveAspect = true;
         row.Icon.raycastTarget = false;
 
-        // 아이콘 오른쪽 남은 폭을 인내심 막대로 채웁니다.
-        float barLeft = iconSize + 14f;
+        float textLeft = iconSize + 10f;
+        row.TableName = CreateText("TableName", row.Root, 15f, TextAlignmentOptions.MidlineLeft);
+        PositionRowText(row.TableName, textLeft, -58f, 0.69f, 1f);
+        row.RemainingTime = CreateText("RemainingTime", row.Root, 17f, TextAlignmentOptions.MidlineRight);
+        PositionRowText(row.RemainingTime, textLeft, -8f, 0.69f, 1f);
+        row.SeatName = CreateText("SeatName", row.Root, 14f, TextAlignmentOptions.MidlineLeft);
+        row.SeatName.color = TavernUiTheme.Gold;
+        PositionRowText(row.SeatName, textLeft, -8f, 0.44f, 0.72f);
+        row.DishName = CreateText("DishName", row.Root, 18f, TextAlignmentOptions.MidlineLeft);
+        PositionRowText(row.DishName, textLeft, -8f, 0.13f, 0.47f);
+
         RectTransform barRect = CreateRect("PatienceBar", row.Root);
-        barRect.anchorMin = new Vector2(0f, 0.5f);
-        barRect.anchorMax = new Vector2(1f, 0.5f);
-        barRect.pivot = new Vector2(0f, 0.5f);
-        barRect.offsetMin = new Vector2(barLeft, -8f);
-        barRect.offsetMax = new Vector2(-10f, 8f);
+        barRect.anchorMin = new Vector2(0f, 0f);
+        barRect.anchorMax = new Vector2(1f, 0f);
+        barRect.offsetMin = new Vector2(textLeft, 4f);
+        barRect.offsetMax = new Vector2(-8f, 8f);
         Image barBackground = barRect.gameObject.AddComponent<Image>();
         barBackground.color = barBackgroundColor;
         barBackground.raycastTarget = false;
@@ -298,12 +418,23 @@ public class CustomerOrderListHUD : MonoBehaviour
         row.Fill.anchorMin = Vector2.zero;
         row.Fill.anchorMax = Vector2.one;
         row.Fill.pivot = new Vector2(0f, 0.5f);
-        row.Fill.offsetMin = new Vector2(2f, 2f);
-        row.Fill.offsetMax = new Vector2(-2f, -2f);
+        row.Fill.offsetMin = Vector2.zero;
+        row.Fill.offsetMax = Vector2.zero;
         row.FillImage = row.Fill.gameObject.AddComponent<Image>();
         row.FillImage.raycastTarget = false;
 
         return row;
+    }
+
+    private static void PositionRowText(TMP_Text text, float left, float right, float bottom, float top)
+    {
+        var rect = text.rectTransform;
+        rect.anchorMin = new Vector2(0f, bottom);
+        rect.anchorMax = new Vector2(1f, top);
+        rect.offsetMin = new Vector2(left, 0f);
+        rect.offsetMax = new Vector2(right, 0f);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Ellipsis;
     }
 
     private static RectTransform CreateRect(string name, Transform parent)

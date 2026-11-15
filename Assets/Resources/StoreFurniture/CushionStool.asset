@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad561a638470aa648916c7a59ab35b1f, type: 3}
+  m_Name: CushionStool
+  m_EditorClassIdentifier: Assembly-CSharp::StoreFurnitureStyle
+  id: red-cushion-stool
+  displayName: "\uBD89\uC740 \uBC29\uC11D \uC2A4\uD234"
+  chair: 1
+  sprite: {fileID: 21300000, guid: e5db2a83c9eda8e44bb99d60529cfeb9, type: 3}

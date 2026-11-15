@@ -14,7 +14,7 @@ public sealed class GameSaveMenu : MonoBehaviour
     private readonly List<GameObject> controls = new List<GameObject>();
     private Font font;
     private CanvasScaler scaler;
-    private bool main, confirming, choosingSlots, savingSlots;
+    private bool main, confirming, choosingSlots, savingSlots, quickSaving;
     private const float ToastDuration = 1.5f;
     private float toastUntil;
     private readonly Color accent = new Color(0.93f, 0.69f, 0.34f);
@@ -101,6 +101,7 @@ public sealed class GameSaveMenu : MonoBehaviour
     public void ShowMain()
     {
         main = true;
+        quickSaving = false;
         overlay.GetComponent<Image>().color = TavernUiTheme.Active
             ? new Color32(29, 20, 25, 255) : new Color(0.065f, 0.085f, 0.10f, 1);
         Begin("몬슐랭", "몬스터를 사냥하고, 재료를 모아 식당을 꾸려 보세요");
@@ -118,9 +119,10 @@ public sealed class GameSaveMenu : MonoBehaviour
     public void ShowPause()
     {
         main = false;
-        overlay.GetComponent<Image>().color = TavernUiTheme.Active
-            ? TavernUiTheme.Shade : new Color(0.065f, 0.085f, 0.10f, 0.95f);
-        Begin("잠깐 쉬어가기", $"F5 슬롯 {owner.CurrentSlot} 저장  ·  F9 슬롯 선택  ·  Esc 돌아가기");
+        quickSaving = false;
+        ApplyPauseShade();
+        string saveHint = owner.CurrentSlot > 0 ? $"F5 슬롯 {owner.CurrentSlot} 저장" : "F5 저장 슬롯 선택";
+        Begin("잠깐 쉬어가기", $"{saveHint}  ·  F9 불러올 슬롯 선택  ·  Esc 돌아가기");
         AddButton("계속하기", 0, owner.ResumeGame);
         AddButton("저장하기", 1, () => ShowSlots(true));
         AddButton("불러오기", 2, ConfirmLoad);
@@ -128,11 +130,25 @@ public sealed class GameSaveMenu : MonoBehaviour
         AddButton("게임 종료", 4, ConfirmQuit);
     }
 
+    private void ApplyPauseShade()
+    {
+        overlay.GetComponent<Image>().color = TavernUiTheme.Active
+            ? TavernUiTheme.Shade : new Color(0.065f, 0.085f, 0.10f, 0.95f);
+    }
+
     public void ConfirmLoad()
     {
         if (!owner.MenuVisible) owner.ShowPauseMenu();
         if (!owner.MenuVisible) return;
         ShowSlots(false);
+    }
+
+    internal void ShowQuickSaveSlots()
+    {
+        main = false;
+        quickSaving = true;
+        ApplyPauseShade();
+        ShowSlots(true);
     }
 
     private void ShowSlots(bool saving)
@@ -166,8 +182,18 @@ public sealed class GameSaveMenu : MonoBehaviour
 
     private void SaveToSlot(int slot)
     {
-        if (owner.SaveGame(slot)) ShowPause();
-        else ShowSlots(true);
+        if (!owner.SaveGame(slot))
+        {
+            ShowSlots(true);
+            return;
+        }
+
+        if (quickSaving)
+        {
+            ResumeAfterQuickSave();
+            RefreshNotice();
+        }
+        else ShowPause();
     }
 
     private void ConfirmQuit()
@@ -192,7 +218,18 @@ public sealed class GameSaveMenu : MonoBehaviour
         choosingSlots = returnToSlots;
     }
 
-    private void ReturnToMenu() { if (main) ShowMain(); else ShowPause(); }
+    private void ReturnToMenu()
+    {
+        if (quickSaving) ResumeAfterQuickSave();
+        else if (main) ShowMain();
+        else ShowPause();
+    }
+
+    private void ResumeAfterQuickSave()
+    {
+        quickSaving = false;
+        owner.ResumeGame();
+    }
     public void CancelOrResume()
     {
         if (confirming && choosingSlots) ShowSlots(savingSlots);

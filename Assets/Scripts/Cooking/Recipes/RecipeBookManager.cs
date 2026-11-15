@@ -63,6 +63,13 @@ public class RecipeBookManager : MonoBehaviour
         if (saveAutomatically) Save();
     }
 
+    internal void TrackRecipe(CookingRecipe recipe)
+    {
+        if (!IsUnlocked(recipe) || trackedRecipeId == recipe.RecipeId) return;
+        trackedRecipeId = recipe.RecipeId;
+        if (saveAutomatically) Save();
+    }
+
     public string SavePath => Path.Combine(Application.persistentDataPath, saveFileName);
 
     private void Awake()
@@ -248,12 +255,30 @@ public class RecipeBookManager : MonoBehaviour
             return DishGrade.Medium;
         }
 
-        DishGrade grade = RollDishGrade(GetGradeChances(recipe));
-        var progression = PlayerProgression.Current;
-        if (progression?.Skills != null)
-            grade = progression.Skills.PrepareDish(recipe, grade, GetMastery(recipe), GetCookCount(recipe));
+        DishGrade grade = PreviewDishGrade(recipe, RollGrade(recipe));
+        PlayerProgression.Current?.Skills?.RecordDish(recipe, grade);
         RecordSuccessfulCooking(recipe);
         return grade;
+    }
+
+    internal DishGrade RollGrade(CookingRecipe recipe) => RollDishGrade(GetGradeChances(recipe));
+
+    internal DishGrade PreviewDishGrade(CookingRecipe recipe, DishGrade roll) =>
+        PlayerProgression.Current?.Skills?.PreviewDish(recipe, roll, GetMastery(recipe), GetCookCount(recipe)) ?? roll;
+
+    internal void RecordCollectedDish(CookingRecipe recipe, DishGrade grade, bool successful)
+    {
+        var player = PlayerProgression.Current;
+        player?.Skills?.RecordDish(recipe, grade);
+        if (successful && grade > DishGrade.Failed)
+        {
+            RecordSuccessfulCooking(recipe);
+            player?.OnCookingSucceeded();
+        }
+        else
+        {
+            player?.Skills?.RecordRecipe(recipe);
+        }
     }
 
     public void RecordSuccessfulCooking(CookingRecipe recipe)

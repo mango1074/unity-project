@@ -59,7 +59,7 @@ public sealed partial class NpcDialogueUI
     {
         var (heading, sign, props) = npc.Conversation.counterRole switch
         {
-            NpcCounterRole.StoreBuilder => ("가게 증축 상담소", "증축 · 테이블 · 설비", "BuilderProps"),
+            NpcCounterRole.StoreBuilder => ("가게 관리소", "인테리어 · 증축 · 설비", "BuilderProps"),
             NpcCounterRole.Blacksmith => ("마을 대장간", "모자 · 작업복 · 장비", "ForgeProps"),
             _ => ("조리 도구 공방", "손질 · 가열 · 조리", "KitchenProps")
         };

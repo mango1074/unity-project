@@ -9,7 +9,7 @@ public enum TimedCookingStyle
 }
 
 [RequireComponent(typeof(Collider2D))]
-public class TimedCookingStation : MonoBehaviour, IInteractable
+public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStation
 {
     [Header("Station")]
     [SerializeField] private string stationName = "조리대";
@@ -51,6 +51,24 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     [SerializeField] private Color successColor = new Color(0.25f, 0.85f, 0.35f);
     [SerializeField] private Color failedColor = new Color(0.9f, 0.25f, 0.2f);
 
+    private const float CookingTravelAllowance = 6f;
+    private const float CookingWarningSeconds = 1.5f;
+    private OvenCookingView ovenView;
+    private CookingStationIndicator worldIndicator;
+    private float backgroundDuration;
+
+    public bool SupportsBackgroundCooking => TavernUiTheme.Active &&
+        (processType == ItemProcessType.Oven || processType == ItemProcessType.Boil || processType == ItemProcessType.Fry);
+    public ItemProcessType JobProcess => processType;
+    bool ICookingJobStation.HasPendingWork => isCooking || isCookingComplete;
+    Item ICookingJobStation.PendingOutput => ingredientInStation != null ? pendingResult : null;
+    CookingRecipe ICookingJobStation.PendingRecipe => pendingRecipe;
+    bool ICookingJobStation.HasCompletedOutput => isCookingComplete;
+    float ICookingJobStation.InteractionDistance => interactDistance;
+    private bool NeedsFlip => cookingStyle == TimedCookingStyle.FlipThenStop && attemptedFlips < activeWorkload.FlipActions;
+    private float CookingDuration => SupportsBackgroundCooking ? backgroundDuration : activeWorkload.Duration;
+    private float FinalTargetStart => Mathf.Clamp01(successStart - activeTimingBonus);
+    private float FinalTargetEnd => Mathf.Clamp01(successEnd + activeTimingBonus);
     private CookingStationVfx cookingVfx;
     private CookingToolMotion cookingMotion;
     private CookingWorkload activeWorkload;
@@ -73,6 +91,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     private Item pendingResult;
     private CookingRecipe pendingRecipe;
     private DishGrade cookedResultGrade;
+    private DishGrade uncollectedGradeRoll;
 
     private void Awake()
     {
@@ -94,12 +113,26 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
 
     private void Update()
     {
-        if (!isUIOpen || Keyboard.current == null || Time.timeScale <= 0f)
+        if (Time.timeScale <= 0f) return;
+        bool canLeave = SupportsBackgroundCooking;
+        if (canLeave && DailyReportManager.Instance != null && DailyReportManager.Instance.IsClosingOrShowing)
+            return;
+
+        if (!isUIOpen)
         {
+            if (canLeave && isCooking) AdvanceCookingProgress();
             return;
         }
 
-        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        var keyboard = Keyboard.current;
+        if (keyboard == null) return;
+        if (keyboard.escapeKey.wasPressedThisFrame)
+        {
+            if (canLeave) HideUI();
+            else CancelAndClose();
+            return;
+        }
+        if (canLeave && isCooking && keyboard.xKey.wasPressedThisFrame)
         {
             CancelAndClose();
             return;
@@ -182,6 +215,11 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         isCookingComplete = false;
         isCooking = true;
         activeWorkload = CookingWorkload.Resolve(ingredient, processType, this);
+        if (SupportsBackgroundCooking)
+        {
+            int extraFlips = cookingStyle == TimedCookingStyle.FlipThenStop ? activeWorkload.FlipActions - 1 : 0;
+            backgroundDuration = activeWorkload.Duration + CookingTravelAllowance + extraFlips * 2f;
+        }
         activeTimingBonus = EquipmentManager.CurrentUtility.cookingWindow;
         cookingMotion?.Begin(ingredient);
         if (processType != ItemProcessType.Boil) cookingVfx?.PlayLoop();
@@ -222,7 +260,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 return false;
             }
 
-            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, out string missing))
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, null, out string missing))
             {
                 SetStatus(missing);
                 return false;
@@ -264,7 +302,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 continue;
             }
 
-            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, inventoryResult, out string missing))
+            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, inventoryResult, slot.item, out string missing))
             {
                 missingIngredients ??= missing;
                 continue;
@@ -291,12 +329,13 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         {
             waterFillElapsed = Mathf.Min(activeWorkload.WaterFillDuration, waterFillElapsed + Time.deltaTime);
             cookingMotion?.SetWaterFill(waterFillElapsed / activeWorkload.WaterFillDuration);
+            UpdateProgressUI();
             SetStatus($"물 채우는 중... {waterFillElapsed / activeWorkload.WaterFillDuration:P0}");
             if (!IsFillingWater) cookingVfx?.PlayLoop();
             return;
         }
-        cookingProgress = Mathf.Clamp01(cookingProgress + Time.deltaTime / activeWorkload.Duration);
-        while (cookingStyle == TimedCookingStyle.FlipThenStop && attemptedFlips < activeWorkload.FlipActions)
+        cookingProgress = Mathf.Clamp01(cookingProgress + Time.deltaTime / CookingDuration);
+        while (NeedsFlip)
         {
             float start, end;
             GetFlipWindow(attemptedFlips, out start, out end);
@@ -325,7 +364,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
     {
         if (!isCooking || isCookingComplete || IsFillingWater) return;
         if (cookingMotion != null && cookingMotion.IsActing) return;
-        if (cookingStyle == TimedCookingStyle.FlipThenStop && attemptedFlips < activeWorkload.FlipActions)
+        if (NeedsFlip)
         {
             float start, end;
             GetFlipWindow(attemptedFlips, out start, out end);
@@ -357,15 +396,12 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         cookingMotion?.StopAction();
         isCookingComplete = true;
         isCookingSuccessful = failedActions == 0;
-        cookedResultGrade = CreateResultGrade();
-        if (isCookingSuccessful && pendingRecipe != null && pendingResult != null &&
-            pendingResult.itemType == ItemType.Dish && cookedResultGrade != DishGrade.Failed &&
-            cookedResultGrade != DishGrade.None && Manager.Instance != null && Manager.Instance.player != null)
-            Manager.Instance.player.GetComponent<PlayerProgression>()?.OnCookingSucceeded();
+        uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
+        cookedResultGrade = GetResultGrade();
         cookedPriceAdjustment = ingredientPriceAdjustment + successfulActions * successBonus - failedActions * failurePenalty;
         UpdateFoodImage(pendingResult, Color.white);
         UpdateProgressUI();
-        SetStatus($"성공 {successfulActions} / 실패 {failedActions} · 가격 {DishGradeUtility.FormatPrice(pendingResult, cookedResultGrade, cookedPriceAdjustment)}원\nE키로 완성 요리 꺼내기");
+        SetStatus(GetCompleteInstruction());
     }
 
     private void RecordAction(bool successful)
@@ -382,7 +418,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         }
 
         Item outputItem = pendingResult;
-        DishGrade outputGrade = cookedResultGrade;
+        DishGrade outputGrade = GetResultGrade();
 
         if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, outputItem, outputGrade,
                 cookedPriceAdjustment, TryReturnItem, out string message))
@@ -391,6 +427,8 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             return;
         }
 
+        cookedResultGrade = outputGrade;
+        RecordCollectedResult();
         ResetStationState();
         HideUI();
     }
@@ -403,7 +441,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
                 ? pendingResult
                 : ingredientInStation;
             DishGrade gradeToReturn = isCookingComplete
-                ? cookedResultGrade
+                ? GetResultGrade()
                 : ingredientDishGrade;
 
             if (!CookingRecipeIngredients.TryCollect(inventoryManager, isCookingComplete ? pendingRecipe : null, itemToReturn,
@@ -411,6 +449,11 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             {
                 SetStatus(message);
                 return;
+            }
+            if (isCookingComplete)
+            {
+                cookedResultGrade = gradeToReturn;
+                RecordCollectedResult();
             }
         }
 
@@ -438,8 +481,17 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         return false;
     }
 
+    private string GetCompleteInstruction()
+    {
+        string price = DishGradeUtility.FormatPrice(pendingResult, GetResultGrade(), cookedPriceAdjustment);
+        return SupportsBackgroundCooking
+            ? $"E 결과 가져가기 · 가격 {price}원"
+            : $"성공 {successfulActions} / 실패 {failedActions} · 가격 {price}원\nE키로 완성 요리 꺼내기";
+    }
+
     private string GetCookingInstruction()
     {
+        if (SupportsBackgroundCooking) return GetProgressMessage();
         if (IsFillingWater) return $"{stationName}에 물을 채웁니다";
         return cookingStyle == TimedCookingStyle.FlipThenStop
             ? $"{stationName} · {activeWorkload.Duration:0.#}초 · 뒤집기 {activeWorkload.FlipActions}회 / 노란 구간에서 E"
@@ -448,14 +500,27 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
 
     private string GetProgressMessage()
     {
-        float remaining = (1f - cookingProgress) * activeWorkload.Duration;
-        if (cookingStyle == TimedCookingStyle.FlipThenStop && attemptedFlips < activeWorkload.FlipActions)
+        if (SupportsBackgroundCooking)
+        {
+            if (IsFillingWater) return $"물 채우는 중... {waterFillElapsed / activeWorkload.WaterFillDuration:P0}";
+            GetActionWindow(out float start, out float end);
+            string action = NeedsFlip ? $"뒤집기 {attemptedFlips + 1}/{activeWorkload.FlipActions}" : "꺼내기";
+            if (cookingProgress > end) return $"E {action} · 타이밍 지남";
+            if (cookingProgress >= start) return $"E 지금 {action}";
+            return $"{action}까지 {(start - cookingProgress) * CookingDuration:0.0}초";
+        }
+
+        float remaining = (1f - cookingProgress) * CookingDuration;
+        if (NeedsFlip)
             return $"{remaining:0.0}초 남음 · 뒤집기 {attemptedFlips}/{activeWorkload.FlipActions} · 노란 구간에서 E";
         return $"{remaining:0.0}초 남음 · 초록 구간에서 E로 꺼내기";
     }
 
     private void ShowUI()
     {
+        if (ovenView == null && SupportsBackgroundCooking && processType == ItemProcessType.Oven)
+            ovenView = OvenCookingView.Attach(progressSlider, progressFillImage, statusText);
+
         isUIOpen = true;
 
         if (Manager.Instance != null)
@@ -468,7 +533,18 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             cookingUI.SetActive(true);
         }
 
-        SetStatus($"E키를 눌러 {stationName} 조리를 시작하세요");
+        if (SupportsBackgroundCooking && processType != ItemProcessType.Oven && cookingUI != null)
+        {
+            foreach (var label in cookingUI.GetComponentsInChildren<Text>(true))
+            {
+                if (label.name == "CloseHintText") label.text = "Esc 자리 비우기 · X 조리 취소";
+                else if (label.name == "HintText") label.gameObject.SetActive(false);
+            }
+        }
+
+        if (isCookingComplete) SetStatus(GetCompleteInstruction());
+        else if (isCooking) SetStatus(GetProgressMessage());
+        else SetStatus(SupportsBackgroundCooking ? $"E {stationName} 조리 시작" : $"E키를 눌러 {stationName} 조리를 시작하세요");
         UpdateProgressUI();
     }
 
@@ -502,10 +578,12 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         isCookingSuccessful = false;
         cookingProgress = 0f;
         activeTimingBonus = 0f;
+        backgroundDuration = 0f;
         ingredientInStation = null;
         ingredientDishGrade = DishGrade.None;
         pendingResult = null;
         pendingRecipe = null;
+        uncollectedGradeRoll = DishGrade.None;
         cookedResultGrade = DishGrade.None;
         UpdateFoodImage(null, Color.white);
         UpdateProgressUI();
@@ -530,6 +608,19 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             progressSlider.value = cookingProgress;
         }
 
+        if (SupportsBackgroundCooking)
+        {
+            CookingStationPhase phase = GetCookingStationPhase();
+            if (worldIndicator == null && phase != CookingStationPhase.Waiting)
+                worldIndicator = new CookingStationIndicator(this);
+            worldIndicator?.Show(phase, IsFillingWater ? waterFillElapsed / activeWorkload.WaterFillDuration : cookingProgress);
+            if (ovenView != null)
+            {
+                ovenView.Refresh(phase, isCooking, FinalTargetStart, FinalTargetEnd);
+                return;
+            }
+        }
+
         if (progressFillImage == null)
         {
             return;
@@ -541,7 +632,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
             return;
         }
 
-        if (cookingStyle == TimedCookingStyle.FlipThenStop && attemptedFlips < activeWorkload.FlipActions)
+        if (NeedsFlip)
         {
             float start, end;
             GetFlipWindow(attemptedFlips, out start, out end);
@@ -561,6 +652,84 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         progressFillImage.color = cookingProgress > successEnd + activeTimingBonus ? failedColor : waitingColor;
     }
 
+    SavedCookingJob ICookingJobStation.CaptureCookingJob(SaveAssetCatalog catalog)
+    {
+        if (ingredientInStation == null || pendingResult == null || (!isCooking && !isCookingComplete))
+            return null;
+        var job = SavedCookingJob.Pack(catalog, ingredientInStation, ingredientDishGrade, ingredientPriceAdjustment,
+            pendingResult, cookedResultGrade, cookedPriceAdjustment, pendingRecipe);
+        job.progress = cookingProgress;
+        job.duration = backgroundDuration;
+        job.timingBonus = activeTimingBonus;
+        job.complete = isCookingComplete;
+        job.uncollectedGradeRoll = uncollectedGradeRoll;
+        job.successful = isCookingSuccessful;
+        job.requiredActions = activeWorkload.FlipActions;
+        job.completedActions = attemptedFlips;
+        job.successfulActions = successfulActions;
+        job.failedActions = failedActions;
+        job.waterDuration = activeWorkload.WaterFillDuration;
+        job.waterElapsed = waterFillElapsed;
+        return job;
+    }
+
+    void ICookingJobStation.RestoreCookingJob(SavedCookingJob job, SaveAssetCatalog catalog)
+    {
+        ResetStationState();
+        ingredientInStation = catalog.Resolve(job.ingredient.id);
+        ingredientDishGrade = job.ingredient.grade;
+        ingredientPriceAdjustment = job.ingredient.adjustment;
+        pendingResult = catalog.Resolve(job.result.id);
+        pendingRecipe = job.ResolveRecipe();
+        cookingProgress = job.progress;
+        backgroundDuration = job.duration;
+        activeTimingBonus = job.timingBonus;
+        activeWorkload = CookingWorkload.RestoreTimed(job.requiredActions, job.waterDuration);
+        attemptedFlips = job.completedActions;
+        successfulActions = job.successfulActions;
+        failedActions = job.failedActions;
+        waterFillElapsed = job.waterElapsed;
+        isCooking = !job.complete;
+        isCookingComplete = job.complete;
+        isCookingSuccessful = job.successful;
+        cookedResultGrade = job.result.grade;
+        uncollectedGradeRoll = job.uncollectedGradeRoll;
+        cookedPriceAdjustment = job.result.adjustment;
+        if (isCooking)
+        {
+            cookingMotion?.Begin(ingredientInStation);
+            if (IsFillingWater) cookingMotion?.SetWaterFill(waterFillElapsed / activeWorkload.WaterFillDuration);
+            else cookingVfx?.PlayLoop();
+        }
+        UpdateFoodImage(isCooking ? ingredientInStation : pendingResult, Color.white);
+        UpdateProgressUI();
+    }
+
+    private void GetActionWindow(out float start, out float end)
+    {
+        if (NeedsFlip) GetFlipWindow(attemptedFlips, out start, out end);
+        else { start = successStart; end = successEnd; }
+        start = Mathf.Clamp01(start - activeTimingBonus);
+        end = Mathf.Clamp01(end + activeTimingBonus);
+    }
+
+    private CookingStationPhase GetCookingStationPhase()
+    {
+        if (isCookingComplete)
+        {
+            if (isCookingSuccessful) return CookingStationPhase.Complete;
+            return cookingProgress >= FinalTargetStart && cookingProgress < 1f
+                ? CookingStationPhase.LowerGrade : CookingStationPhase.Failed;
+        }
+        if (!isCooking) return CookingStationPhase.Waiting;
+        if (IsFillingWater) return CookingStationPhase.Preparing;
+        GetActionWindow(out float start, out float end);
+        if (cookingProgress > end) return CookingStationPhase.Late;
+        if (cookingProgress >= start) return CookingStationPhase.Ready;
+        return (start - cookingProgress) * CookingDuration <= CookingWarningSeconds
+            ? CookingStationPhase.ReadySoon : CookingStationPhase.Baking;
+    }
+
     private void SetStatus(string message)
     {
         if (statusText != null)
@@ -577,16 +746,24 @@ public class TimedCookingStation : MonoBehaviour, IInteractable
         return value >= Mathf.Max(0, minimum - activeTimingBonus) && value <= Mathf.Min(1, maximum + activeTimingBonus);
     }
 
-    private DishGrade CreateResultGrade()
+    private DishGrade GetResultGrade()
     {
-        if (pendingResult == null || pendingResult.itemType != ItemType.Dish)
+        if (uncollectedGradeRoll == DishGrade.None) return cookedResultGrade;
+        DishGrade result = CookingRecipeIngredients.PreviewResult(pendingRecipe, uncollectedGradeRoll);
+        if (SupportsBackgroundCooking && !isCookingSuccessful && result != DishGrade.None)
         {
-            return DishGrade.None;
+            if (GetCookingStationPhase() != CookingStationPhase.LowerGrade)
+                return DishGrade.Failed;
+            if (result > DishGrade.Low) result--;
         }
+        return result;
+    }
 
-        return RecipeBookManager.Instance != null && pendingRecipe != null
-            ? RecipeBookManager.Instance.CreateDishGrade(pendingRecipe)
-            : DishGrade.Medium;
+    private void RecordCollectedResult()
+    {
+        if (uncollectedGradeRoll == DishGrade.None || pendingRecipe == null) return;
+        uncollectedGradeRoll = DishGrade.None;
+        RecipeBookManager.Instance?.RecordCollectedDish(pendingRecipe, cookedResultGrade, isCookingSuccessful);
     }
 
     private void OnValidate()

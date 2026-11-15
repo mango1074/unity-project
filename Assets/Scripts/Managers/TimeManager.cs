@@ -36,6 +36,7 @@ public class TimeManager : MonoBehaviour
     public event Action OnMinuteChanged;
     public event Action OnHourChanged;
     public event Action OnDayChanged;
+    public event Action<int, int, Season, int> OnMidnight;
     public event Action OnMonthChanged;
     public event Action OnSeasonChanged;
     public event Action OnYearChanged;
@@ -81,8 +82,13 @@ public class TimeManager : MonoBehaviour
 
             if (CurrentHour >= hoursPerDay)
             {
+                int completedDay = CurrentDay;
+                int completedMonth = CurrentMonth;
+                Season completedSeason = CurrentSeason;
+                int completedYear = CurrentYear;
                 CurrentHour = 0;
                 AdvanceDay();
+                OnMidnight?.Invoke(completedDay, completedMonth, completedSeason, completedYear);
             }
         }
 
@@ -146,9 +152,11 @@ public class TimeManager : MonoBehaviour
         OnYearChanged?.Invoke();
     }
 
-    public string GetSeasonKorean()
+    public string GetSeasonKorean() => FormatSeason(CurrentSeason);
+
+    internal static string FormatSeason(Season season)
     {
-        return CurrentSeason switch
+        return season switch
         {
             Season.Spring => "봄",
             Season.Summer => "여름",

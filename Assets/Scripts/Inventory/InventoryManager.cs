@@ -11,7 +11,7 @@ public class StartingInventoryItem
     [Tooltip("완성 요리를 테스트 아이템으로 넣을 때 사용할 등급입니다.")]
     public DishGrade dishGrade = DishGrade.Medium;
 
-    [Min(1)]
+    [Range(1, ItemStackTransfer.MaxStackCount)]
     public int count = 1;
 }
 
@@ -70,6 +70,8 @@ public class InventoryManager : MonoBehaviour
 
     private void Awake()
     {
+        foreach (var slot in items)
+            if (slot != null) slot.count = Mathf.Min(slot.count, ItemStackTransfer.MaxStackCount);
         // 27개 슬롯을 딱 한 번만 미리 만들어둠 (이후로는 부수지 않음)
         for (int i = 0; i < maxSlotCount; i++)
         {
@@ -101,6 +103,9 @@ public class InventoryManager : MonoBehaviour
         int previousAdjustment = holder.HeldPriceAdjustment;
         InventorySlot returnSlot = items.Find(s => s != null && s.item == previousItem && s.count > 0 &&
             DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == previousGrade && s.priceAdjustment == previousAdjustment);
+
+        if (returnSlot != null && returnSlot != selected && returnSlot.count >= ItemStackTransfer.MaxStackCount)
+            return false;
 
         // 선택한 묶음이 남고 기존 아이템을 새 칸에 넣어야 할 때는 빈 칸을 확인합니다.
         if (previousItem != null && returnSlot == null &&
@@ -154,6 +159,7 @@ public class InventoryManager : MonoBehaviour
 
         if (slot != null)
         {
+            if (slot.count >= ItemStackTransfer.MaxStackCount) return false;
             slot.count++;
         }
         else
@@ -285,11 +291,11 @@ public class InventoryManager : MonoBehaviour
                 continue;
             }
 
-            int itemCount = Mathf.Max(1, startingItem.count);
+            int itemCount = Mathf.Clamp(startingItem.count, 1, ItemStackTransfer.MaxStackCount);
 
             for (int i = 0; i < itemCount; i++)
             {
-                AddItem(startingItem.item, startingItem.dishGrade);
+                if (!TryAddItem(startingItem.item, startingItem.dishGrade)) break;
             }
         }
     }

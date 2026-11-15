@@ -9,17 +9,23 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
     [SerializeField] private SpriteRenderer itemRenderer;
     [SerializeField] private Transform seatPoint;
     [SerializeField] private Item startingItem;
+    [SerializeField] private string seatLabel;
 
     private Item currentItem;
     private DishGrade currentDishGrade;
     private int currentPriceAdjustment;
     private CustomerNPC reservedCustomer;
+    private bool isServingCounter;
+    private TableAreaMarker orderMarker;
+    private float orderHighlightUntil;
 
     /// 주문과 다른 음식을 올리려고 했을 때 알립니다.
     /// 안내 문구 UI를 붙일 때 여기에 연결하고, 꺼질 때 반드시 해제하세요.
     public static event Action<TableSlot, string> ServeRejected;
 
     public bool IsReserved => reservedCustomer != null;
+    public bool CanSeatCustomer => !isServingCounter && !IsReserved && (!TavernUiTheme.Active || !HasItem());
+    internal string SeatLabel => seatLabel;
     public Vector3 SeatPosition => seatPoint != null ? seatPoint.position : transform.position;
     public Item CurrentItem => currentItem;
     public DishGrade CurrentDishGrade => currentDishGrade;
@@ -51,9 +57,67 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
         UpdateItemVisual();
     }
 
+    internal void ConfigureServingCounter(SpriteRenderer display)
+    {
+        isServingCounter = true;
+        itemRenderer = display;
+        UpdateItemVisual();
+    }
+
+    internal bool IsWithinReach()
+    {
+        var manager = Manager.Instance;
+        if (manager == null || manager.player == null) return false;
+        Vector2 position = manager.player.transform.position;
+        return Vector2.Distance(position, GetComponent<Collider2D>().ClosestPoint(position)) <= manager.interactDistance;
+    }
+
+    private bool CanPlayerInteract()
+    {
+        if (!TavernUiTheme.Active) return true;
+        if (Manager.Instance == null || !Manager.Instance.CanAct || Time.timeScale <= 0f) return false;
+        if (IsWithinReach()) return true;
+        ServeRejected?.Invoke(this, isServingCounter ? "서빙대에 가까이 가 주세요." : "테이블에 가까이 가 주세요.");
+        return false;
+    }
+
+    private void LateUpdate()
+    {
+        if (!TavernUiTheme.Active) return;
+        bool locatingOrder = Time.time < orderHighlightUntil && reservedCustomer != null &&
+            reservedCustomer.OrderTable == this;
+        if (locatingOrder || CanHighlightOrder())
+        {
+            orderMarker ??= new TableAreaMarker(transform, "MatchingOrder");
+            Color32 color = locatingOrder ? new Color32(255, 207, 104, 255) : new Color32(144, 224, 122, 255);
+            var target = locatingOrder && !string.IsNullOrEmpty(seatLabel)
+                ? new Bounds(SeatPosition, new Vector3(0.85f, 0.85f, 0f))
+                : GetComponent<Collider2D>().bounds;
+            orderMarker.Show(target, color);
+        }
+        else orderMarker?.Hide();
+    }
+
+    internal void HighlightOrder() => orderHighlightUntil = Time.time + 2f;
+
+    internal void ClearOrderHighlight() => orderHighlightUntil = 0f;
+
+    private void OnDisable()
+    {
+        ClearOrderHighlight();
+        orderMarker?.Hide();
+    }
+
+    private bool CanHighlightOrder()
+    {
+        return !isServingCounter && currentItem == null && playerFoodHolder != null && Manager.Instance != null &&
+            Manager.Instance.CanAct && Time.timeScale > 0f && IsWithinReach() &&
+            (IsItemForReservedCustomer(playerFoodHolder.HeldItem) || IsItemForReservedCustomer(playerFoodHolder.TrayDish?.item));
+    }
+
     public void Interact()
     {
-        if (playerFoodHolder == null)
+        if (playerFoodHolder == null || !CanPlayerInteract())
         {
             return;
         }
@@ -70,7 +134,7 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
     public void SecondaryInteract()
     {
         // 손님이 기다리는 요리는 치울 수 없지만, 잘못 올라온 음식은 인벤토리로 회수할 수 있습니다.
-        if (currentItem == null || inventoryManager == null || IsItemForReservedCustomer(currentItem))
+        if (currentItem == null || inventoryManager == null || !CanPlayerInteract() || IsItemForReservedCustomer(currentItem))
         {
             return;
         }
@@ -133,7 +197,7 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
 
     public bool TryReserve(CustomerNPC customer)
     {
-        if (customer == null || IsReserved)
+        if (customer == null || !CanSeatCustomer)
         {
             return false;
         }
@@ -150,30 +214,34 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
         }
 
         reservedCustomer = null;
+        ClearOrderHighlight();
     }
 
     private void TryPlaceItemFromPlayer()
     {
-// 손에 든 것을 먼저 확인합니다. 주문과 다르면 손에서 빼앗지 않습니다.
-Item heldItem = playerFoodHolder.HeldItem;
-
-if (heldItem == null)
-{
-    return;
-}
-
-if (!CanAcceptItem(heldItem, out string rejectionReason))
-{
-    RejectServe(rejectionReason);
-    return;
-}
-
-if (!playerFoodHolder.TryTakeItem(out Item item, out DishGrade dishGrade, out int priceAdjustment))
+        Item held = playerFoodHolder.HeldItem;
+        var tray = playerFoodHolder.TrayDish;
+        if (!IsItemForReservedCustomer(held) && IsItemForReservedCustomer(tray?.item))
         {
+            var served = playerFoodHolder.TakeTrayDish();
+            PlaceItem(served.item, served.dishGrade, served.priceAdjustment);
             return;
         }
 
-        PlaceItem(item, dishGrade, priceAdjustment);
+        if (held == null && tray != null && reservedCustomer != null && reservedCustomer.HasOrder)
+        {
+            CanAcceptItem(tray.item, out string trayRejection);
+            RejectServe(trayRejection);
+            return;
+        }
+        if (held == null) return;
+        if (!CanAcceptItem(held, out string rejectionReason))
+        {
+            RejectServe(rejectionReason);
+            return;
+        }
+        if (playerFoodHolder.TryTakeItem(out Item item, out DishGrade grade, out int adjustment))
+            PlaceItem(item, grade, adjustment);
     }
 
     private void TryPickUpItemToPlayer()
@@ -200,6 +268,11 @@ if (!playerFoodHolder.TryTakeItem(out Item item, out DishGrade dishGrade, out in
 private bool CanAcceptItem(Item item, out string rejectionReason)
 {
     rejectionReason = null;
+    if (isServingCounter && item.itemType != ItemType.Dish)
+    {
+        rejectionReason = "서빙대에는 완성된 요리만 올릴 수 있습니다.";
+        return false;
+    }
 
     if (reservedCustomer == null || !reservedCustomer.HasOrder)
     {
@@ -220,6 +293,8 @@ private bool CanAcceptItem(Item item, out string rejectionReason)
 
     return true;
 }
+
+internal bool HasReservedDish => IsItemForReservedCustomer(currentItem);
 
 private bool IsItemForReservedCustomer(Item item)
 {

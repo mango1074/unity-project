@@ -6,6 +6,13 @@ public partial class StoreManagementUI
 {
     private TMP_Text contractText;
     private Button deliveryButton;
+    private Button previewButton;
+    private Button recipesButton;
+    private Button interiorButton, expansionTab, suppliesTab;
+    private GameObject requirementsPanel, supplyPanel;
+    private Text requestHint;
+    private bool showingSupplies;
+    private StoreExpansionReview expansionReview;
     private float nextContractRefresh;
 
     private void BuildContractUI()
@@ -18,18 +25,20 @@ public partial class StoreManagementUI
         PlaceContractLabel(stageText, 180, 250, 350, 36);
         PlaceContractLabel(tableText, -180, 210, 350, 36);
         PlaceContractLabel(cookingToolText, 180, 210, 350, 36);
-        PlaceContractControl(expandButton != null ? expandButton.transform as RectTransform : null, 0, -152, 740, 50);
-        PlaceContractControl(tableButton != null ? tableButton.transform as RectTransform : null, -190, -210, 360, 46);
-        PlaceContractControl(cookingToolButton != null ? cookingToolButton.transform as RectTransform : null, 190, -210, 360, 46);
+        PlaceContractControl(expandButton != null ? expandButton.transform as RectTransform : null,
+            TavernUiTheme.Active ? 190 : 0, -117, TavernUiTheme.Active ? 360 : 740, 50);
+        PlaceContractControl(tableButton != null ? tableButton.transform as RectTransform : null, -190, 15, 360, 46);
+        PlaceContractControl(cookingToolButton != null ? cookingToolButton.transform as RectTransform : null, 190, 15, 360, 46);
         PlaceContractControl(closeButton != null ? closeButton.transform as RectTransform : null, 0, -313, 150, 38);
-        PlaceContractControl(statusText != null ? statusText.rectTransform : null, 0, -263, 740, 56);
+        PlaceContractControl(statusText != null ? statusText.rectTransform : null, 0, -235, 740, 56);
         if (statusText != null) statusText.fontSize = 18;
         foreach (var label in panel.GetComponentsInChildren<TMP_Text>(true))
             if (label.GetComponentInParent<Button>() != null) label.fontSize = 18;
 
         var box = new GameObject("ExpansionRequirements", typeof(RectTransform), typeof(Image));
         box.transform.SetParent(panel.transform, false);
-        PlaceContractControl(box.transform as RectTransform, 0, 60, 740, 240);
+        requirementsPanel = box;
+        PlaceContractControl(box.transform as RectTransform, 0, 52, 740, 170);
         var paper = box.GetComponent<Image>();
         TavernUiTheme.SkinLedgerPaper(paper);
         paper.raycastTarget = false;
@@ -41,20 +50,118 @@ public partial class StoreManagementUI
         contractText = text.GetComponent<TMP_Text>();
         if (stageText != null) contractText.font = stageText.font;
         contractText.fontSize = 20;
+        contractText.lineSpacing = 4;
         contractText.color = TavernUiTheme.Ink;
         contractText.alignment = TextAlignmentOptions.TopLeft;
-        contractText.overflowMode = TextOverflowModes.Truncate;
+        contractText.overflowMode = TextOverflowModes.Ellipsis;
         contractText.raycastTarget = false;
         if (tableButton != null)
         {
             deliveryButton = Instantiate(tableButton, panel.transform);
             deliveryButton.name = "DeliverHeldDishButton";
-            PlaceContractControl(deliveryButton.transform as RectTransform, 0, -95, 440, 46);
+            PlaceContractControl(deliveryButton.transform as RectTransform,
+                TavernUiTheme.Active ? -190 : 0, TavernUiTheme.Active ? -117 : -62, TavernUiTheme.Active ? 360 : 440, 46);
             deliveryButton.onClick = new Button.ButtonClickedEvent();
             deliveryButton.onClick.AddListener(DeliverHeldDish);
             var label = deliveryButton.GetComponentInChildren<TMP_Text>(true);
             if (label != null) label.text = "손에 든 요리 1접시 납품";
             TavernUiTheme.SkinButton(deliveryButton);
+        }
+
+        if (!TavernUiTheme.Active) return;
+        var stats = FindAnyObjectByType<PlayerStatsWindow>(FindObjectsInactive.Include);
+        var labelSample = stats != null ? stats.GetComponentInChildren<Text>(true) : null;
+        Font font = labelSample != null ? labelSample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        expansionTab = StoreEditorControls.Button(rect, "ExpansionTab", "증축", font, 40, 161, 170, 36, () => ShowPage(false));
+        suppliesTab = StoreEditorControls.Button(rect, "SuppliesTab", "설비 구매", font, 222, 161, 170, 36, () => ShowPage(true));
+        previewButton = StoreEditorControls.Button(rect, "ExpansionBlueprint", "증축 도면", font, 40, 385, 230, 44, OpenExpansionBlueprint);
+        recipesButton = StoreEditorControls.Button(rect, "ExpansionRecipes", "납품 요리 보기", font, 295, 385, 230, 44, OpenExpansionRecipes);
+        interiorButton = StoreEditorControls.Button(rect, "InteriorEditor", "가게 인테리어", font, 550, 385, 230, 44, OpenInteriorEditor);
+        requestHint = StoreEditorControls.Label(rect, "ExpansionRequestHint", "", font, 40, 490, 740, 45, 18, TavernUiTheme.Gold);
+        requestHint.alignment = TextAnchor.MiddleRight;
+
+        var supplies = StoreEditorControls.Rect(rect, "SupplyDetails", 40, 208, 740, 98);
+        supplyPanel = supplies.gameObject;
+        var supplyPaper = supplies.gameObject.AddComponent<Image>();
+        TavernUiTheme.SkinLedgerPaper(supplyPaper);
+        supplyPaper.raycastTarget = false;
+        StoreEditorControls.Label(supplies, "TableTitle", "테이블", font, 18, 12, 330, 34, 23, TavernUiTheme.Ink);
+        StoreEditorControls.Label(supplies, "ToolTitle", "조리 도구", font, 388, 12, 330, 34, 23, TavernUiTheme.Ink);
+        StoreEditorControls.Label(supplies, "TableGuide", "증축 단계에 따라 테이블 한도가 늘어납니다.", font, 18, 49, 330, 29, 16, TavernUiTheme.Ink);
+        StoreEditorControls.Label(supplies, "ToolGuide", "현재 구매 가능한 도구와 가격을 확인하세요.", font, 388, 49, 330, 29, 16, TavernUiTheme.Ink);
+        expansionReview = new StoreExpansionReview(rect, font);
+        ShowPage(false);
+    }
+
+    private static void StylePageTab(Button tab)
+    {
+        var colors = tab.colors;
+        colors.normalColor = new Color32(208, 174, 137, 255);
+        colors.disabledColor = Color.white;
+        tab.colors = colors;
+    }
+
+    private void ShowPage(bool supplies)
+    {
+        if (supplyPanel == null) return;
+        showingSupplies = supplies;
+        supplyPanel.SetActive(supplies);
+        requirementsPanel.SetActive(!supplies);
+        tableButton?.gameObject.SetActive(supplies);
+        cookingToolButton?.gameObject.SetActive(supplies);
+        expandButton?.gameObject.SetActive(!supplies);
+        deliveryButton?.gameObject.SetActive(!supplies);
+        previewButton.gameObject.SetActive(!supplies);
+        recipesButton.gameObject.SetActive(!supplies);
+        interiorButton.gameObject.SetActive(!supplies);
+        requestHint.gameObject.SetActive(!supplies);
+        StylePageTab(expansionTab);
+        StylePageTab(suppliesTab);
+        expansionTab.interactable = supplies;
+        suppliesTab.interactable = !supplies;
+        SetStatus(string.Empty);
+    }
+
+    private void OpenExpansionBlueprint()
+    {
+        var plan = expansionManager?.BuildExpansionPreview();
+        if (plan != null) expansionReview?.ShowBlueprint(plan);
+    }
+
+    private void OpenExpansionRecipes()
+    {
+        if (expansionManager == null) return;
+        expansionReview?.ShowRecipes(expansionManager.GetExpansionRecipes(), TrackExpansionRecipe);
+    }
+
+    private void TrackExpansionRecipe(CookingRecipe recipe)
+    {
+        RecipeBookManager.Instance?.TrackRecipe(recipe);
+        Close();
+        StartCoroutine(OpenRecipeAfterService(recipe));
+    }
+
+    private System.Collections.IEnumerator OpenRecipeAfterService(CookingRecipe recipe)
+    {
+        // Service closing suppresses world input through the following frame.
+        yield return null;
+        yield return null;
+        if (Manager.Instance != null && Manager.Instance.CanAct)
+            FindAnyObjectByType<RecipeBookUI>(FindObjectsInactive.Include)?.OpenRecipe(recipe);
+    }
+
+    private void OpenInteriorEditor()
+    {
+        var editor = expansionManager?.PlacementMode;
+        if (editor == null) { SetStatus("가게 배치 화면을 찾을 수 없습니다."); return; }
+        if (!editor.CanOpenFromManagement(out string reason))
+        { SetStatus(reason); return; }
+
+        Close();
+        if (!editor.OpenFromManagement(() => { if (isActiveAndEnabled) Open(); }))
+        {
+            Open();
+            SetStatus("가게 배치 화면을 열 수 없습니다.");
         }
     }
 

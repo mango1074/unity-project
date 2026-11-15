@@ -29,6 +29,9 @@ public partial class StoreExpansionManager
     private int requestYear, requestSeason, requestMonth, requestDay;
     private TimeManager constructionClock;
 
+    internal bool IsRankMonsterDish(int itemId) => expansionContracts != null &&
+        Array.Exists(expansionContracts.monsterDishes, dish => dish != null && dish.itemId == itemId);
+
     public bool IsConstructionPending => pendingExpansionStage > currentStage;
     public int DeliveredDishCount => deliveredDishes.Count;
     public StoreExpansionContract NextContract => IsMaxStage || expansionContracts == null
@@ -128,17 +131,21 @@ public partial class StoreExpansionManager
         }
         else
         {
-            text.AppendLine($"공사비: {GetNextExpansionCost():N0}원");
+            int cost = GetNextExpansionCost();
+            text.AppendLine($"{Condition(moneyManager != null && moneyManager.CanAfford(cost))} 공사비  {cost:N0}원");
             string kind = contract.deliveryKind == ExpansionDeliveryKind.SpecificDish
                 ? (contract.specificDish != null ? contract.specificDish.itemName : "지정 요리")
                 : contract.deliveryKind == ExpansionDeliveryKind.DifferentMonsterDishes ? "서로 다른 몬스터 요리" : "요리";
-            text.AppendLine($"{kind} · {DishGradeUtility.GetName(contract.minimumGrade)} 이상  {deliveredDishes.Count}/{contract.dishCount}접시");
+            text.AppendLine($"{Condition(deliveredDishes.Count >= contract.dishCount)} {kind} 납품  {deliveredDishes.Count}/{contract.dishCount}접시 · {DishGradeUtility.GetName(contract.minimumGrade)} 이상");
             if (contract.minimumRating > 0f || contract.minimumRatingSamples > 0)
             {
                 var rating = StoreRatingManager.Instance;
-                text.AppendLine($"평판 {rating?.CurrentRating ?? 0f:0.#}/10 (필요 {contract.minimumRating:0.#}점) · 평가 {rating?.RatedDishCount ?? 0}/{contract.minimumRatingSamples}건");
+                float reputation = rating?.CurrentRating ?? 0f;
+                int samples = rating?.RatedDishCount ?? 0;
+                text.AppendLine($"{Condition(reputation >= contract.minimumRating)} 평판 {reputation:0.#}/{contract.minimumRating:0.#}");
+                text.AppendLine($"{Condition(samples >= contract.minimumRatingSamples)} 평가 {samples}/{contract.minimumRatingSamples}건");
             }
-            text.AppendLine("조건 달성 후 신청 → 다음 게임 날짜에 완료");
+
         }
         if (deliveredDishes.Count > 0)
         {
@@ -153,13 +160,36 @@ public partial class StoreExpansionManager
         return text.ToString();
     }
 
+    internal string GetExpansionRequestHint()
+    {
+        if (IsMaxStage || IsConstructionPending) return string.Empty;
+        var missing = new List<string>();
+        int shortfall = GetNextExpansionCost() - (moneyManager != null ? moneyManager.CurrentMoney : 0);
+        if (shortfall > 0) missing.Add($"공사비 {shortfall:N0}원 부족");
+        var contract = NextContract;
+        if (contract != null)
+        {
+            int dishes = contract.dishCount - DeliveredDishCount;
+            if (dishes > 0) missing.Add($"요리 {dishes}접시 더 납품");
+            var rating = StoreRatingManager.Instance;
+            if (contract.minimumRating > 0f && (rating == null || rating.CurrentRating < contract.minimumRating))
+                missing.Add($"평판 {contract.minimumRating:0.#} 필요");
+            if (contract.minimumRatingSamples > 0 && (rating == null || rating.RatedDishCount < contract.minimumRatingSamples))
+                missing.Add($"평가 {contract.minimumRatingSamples}건 필요");
+            if (TimeManager.Instance == null) missing.Add("게임 날짜를 확인할 수 없음");
+        }
+        return missing.Count == 0 ? "신청하면 다음 게임 날짜에 공사가 완료됩니다." : string.Join(" · ", missing);
+    }
+
+    private static string Condition(bool met) => met ? "<color=#44683B>[충족]</color>" : "<color=#894F32>[필요]</color>";
+
     private void CompleteConstructionOnNewDay()
     {
         if (!IsConstructionPending || constructionClock == null) return;
         if (constructionClock.CurrentYear == requestYear && (int)constructionClock.CurrentSeason == requestSeason &&
             constructionClock.CurrentMonth == requestMonth && constructionClock.CurrentDay == requestDay) return;
         int stage = pendingExpansionStage;
-        LoadStage(stage);
+        LoadStage(stage, carryDesign: true);
         if (currentStage != stage) return;
         ResetExpansionProgress();
         StateChanged?.Invoke();

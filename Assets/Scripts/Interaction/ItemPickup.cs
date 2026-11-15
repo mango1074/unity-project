@@ -10,6 +10,7 @@ public class ItemPickup : MonoBehaviour, IInteractable
     [SerializeField] private bool destroyAfterPickup = true;
 
     private bool hasBeenPickedUp;
+    internal int Quantity { get; private set; } = 1;
 
     public Item ItemToGive => itemToGive;
     public DishGrade Grade => dishGrade;
@@ -23,10 +24,16 @@ public class ItemPickup : MonoBehaviour, IInteractable
 
     public void Initialize(InventoryManager targetInventoryManager, Item item, DishGrade grade, int adjustment = 0)
     {
+        Initialize(targetInventoryManager, item, grade, adjustment, 1);
+    }
+
+    internal void Initialize(InventoryManager targetInventoryManager, Item item, DishGrade grade, int adjustment, int quantity)
+    {
         inventoryManager = targetInventoryManager;
         itemToGive = item;
         dishGrade = DishGradeUtility.NormalizeForItem(item, grade);
         priceAdjustment = adjustment;
+        Quantity = Mathf.Clamp(quantity, 1, ItemStackTransfer.MaxStackCount);
         hasBeenPickedUp = false;
     }
 
@@ -37,7 +44,20 @@ public class ItemPickup : MonoBehaviour, IInteractable
             return;
         }
 
-        if (!inventoryManager.TryAddItem(itemToGive, dishGrade, priceAdjustment))
+        if (Quantity > 1)
+        {
+            var items = inventoryManager.items;
+            var stack = ItemStackTransfer.FindStack(items, itemToGive, dishGrade, priceAdjustment);
+            int count = Mathf.Min(Quantity, ItemStackTransfer.MaxStackCount - (stack?.count ?? 0));
+            if (!ItemStackTransfer.CanAdd(items, inventoryManager.MaxSlotCount, itemToGive, dishGrade, priceAdjustment, count, out _))
+                return;
+            ItemStackTransfer.AddChecked(items, itemToGive, dishGrade, priceAdjustment, count);
+            Quantity -= count;
+            inventoryManager.NotifyItemsChanged();
+            GameSaveManager.Instance?.Discoveries.Discover(itemToGive);
+            if (Quantity > 0) return;
+        }
+        else if (!inventoryManager.TryAddItem(itemToGive, dishGrade, priceAdjustment))
             return;
 
         if (destroyAfterPickup)

@@ -61,6 +61,9 @@ public class CustomerNPC : MonoBehaviour
 
     private CustomerState state;
     private CustomerOrder order;
+    private CookingRecipe dailyMenuRecipe;
+    private StoreTrafficPeriod? arrivalPeriod;
+    private StoreTrafficPeriod? orderRushPeriod, servedRushPeriod;
     private float patienceRemaining;
     private float orderPatienceDuration;
     private float servedWaitRatio;
@@ -81,6 +84,8 @@ public class CustomerNPC : MonoBehaviour
     private float stuckDuration;
     private bool hasLastMovementPosition;
     private int consecutivePathFailures;
+    private int stalledRepaths;
+    private Vector2 lastStalledPosition;
     private static readonly List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
     private static readonly List<CustomerNPC> orderingCustomers = new List<CustomerNPC>();
     private static bool warnedAboutMissingOrderIcon;
@@ -89,11 +94,14 @@ public class CustomerNPC : MonoBehaviour
     /// 자리에 앉아 음식을 기다리는 손님들입니다. 먼저 주문한 손님이 앞에 있습니다.
     /// 화면 왼쪽 위 주문 목록(CustomerOrderListHUD)이 읽어 갑니다.
     public static IReadOnlyList<CustomerNPC> OrderingCustomers => orderingCustomers;
+    internal static int WaitingCustomerCount => waitingCustomers.Count;
 
     /// 주문과 다른 음식을 마지막으로 받은 시각입니다. 아직 없으면 음수입니다.
     public float LastRejectTime { get; private set; } = -1f;
 
     public CustomerOrder CurrentOrder => order;
+    internal TableSlot OrderTable => state == CustomerState.WaitingForFood ? targetTableSlot : null;
+    internal int OrderSecondsRemaining => Mathf.CeilToInt(Mathf.Max(0f, patienceRemaining));
     public bool HasOrder => order != null;
     public Item RequestedItem => order != null ? order.RequestedItem : null;
 
@@ -163,6 +171,22 @@ public class CustomerNPC : MonoBehaviour
         queueSpacing = Mathf.Max(0.5f, waitingSpacing);
     }
 
+    private StoreManager menuOrderStore;
+
+    internal void SetDailyMenuRecipe(CookingRecipe recipe, StoreManager store)
+    {
+        dailyMenuRecipe = recipe;
+        menuOrderStore = store;
+        store.ReserveMenuOrder(recipe);
+    }
+
+    private void FinishMenuOrder(bool sold = false)
+    {
+        if (menuOrderStore != null) menuOrderStore.FinishMenuOrder(dailyMenuRecipe, sold);
+        menuOrderStore = null;
+    }
+    internal void SetArrivalPeriod(StoreTrafficPeriod period) => arrivalPeriod = period;
+
     /// 스포너가 씬에서 지정한 주문 설정을 손님에게 넘깁니다.
     public void SetOrderMenu(CustomerOrderSource source, Item[] menu)
     {
@@ -206,15 +230,7 @@ public class CustomerNPC : MonoBehaviour
 
     private void ChooseRandomTableSlot()
     {
-        TableSlot[] tableSlots = GetAvailableTableSlots();
-
-        if (tableSlots == null || tableSlots.Length == 0)
-        {
-            MoveToQueueOrLeave();
-            return;
-        }
-
-        if (!TryChooseAvailableTableSlot())
+        if ((queuePoint != null && waitingCustomers.Count > 0) || !TryChooseAvailableTableSlot())
         {
             MoveToQueueOrLeave();
         }
@@ -239,7 +255,8 @@ public class CustomerNPC : MonoBehaviour
             if (
                 tableSlot == null
                 || unreachableTableSlots.Contains(tableSlot)
-                || tableSlot.IsReserved
+                || !tableSlot.CanSeatCustomer
+                || StoreExpansionManager.Instance?.PlacementMode?.IsSeatOpenForService(tableSlot) == false
                 || !CanReachTableSlot(tableSlot)
                 || !tableSlot.TryReserve(this)
             )
@@ -333,6 +350,7 @@ public class CustomerNPC : MonoBehaviour
         }
 
         waitingCustomers.Add(this);
+        DailyReportManager.Instance?.RecordQueuePeak(waitingCustomers.Count);
     }
 
     private void LeaveQueue()
@@ -367,6 +385,7 @@ public class CustomerNPC : MonoBehaviour
 
     private void StartLeaving()
     {
+        FinishMenuOrder();
         LeaveQueue();
         orderingCustomers.Remove(this);
         StopMoving();
@@ -417,7 +436,11 @@ public class CustomerNPC : MonoBehaviour
             return;
         }
 
-        order = CustomerOrderMenu.CreateRandomOrder(orderSource, fallbackMenu);
+        order = dailyMenuRecipe != null
+            ? new CustomerOrder(dailyMenuRecipe.ResultItem, dailyMenuRecipe)
+            : CustomerOrderMenu.CreateRandomOrder(orderSource, fallbackMenu);
+        var clock = TimeManager.Instance;
+        if (clock != null) orderRushPeriod = StoreTraffic.RushPeriodAt(clock.CurrentHour);
         orderPatienceDuration = CalculatePatienceDuration(order);
         patienceRemaining = orderPatienceDuration;
         orderingCustomers.Add(this);
@@ -464,21 +487,15 @@ public class CustomerNPC : MonoBehaviour
     {
         // StartLeaving()이 waitingCustomers를 수정하므로 복사본을 순회합니다.
         CustomerNPC[] queuedCustomers = waitingCustomers.ToArray();
-        int turnedAwayCount = 0;
-
         foreach (CustomerNPC customer in queuedCustomers)
         {
             if (customer != null)
             {
                 customer.StartLeaving();
-                turnedAwayCount++;
+                DailyReportManager.Instance?.RecordCustomerTurnedAway(customer.arrivalPeriod);
             }
         }
 
-        if (turnedAwayCount > 0 && DailyReportManager.Instance != null)
-        {
-            DailyReportManager.Instance.RecordCustomersTurnedAway(turnedAwayCount);
-        }
     }
 
     /// 주문과 다른 음식을 올렸을 때 말풍선으로 알려 줍니다. TableSlot이 호출합니다.
@@ -523,7 +540,7 @@ public class CustomerNPC : MonoBehaviour
 
         if (DailyReportManager.Instance != null)
         {
-            DailyReportManager.Instance.RecordCustomerLeftWithoutFood();
+            DailyReportManager.Instance.RecordCustomerLeftWithoutFood(arrivalPeriod);
         }
 
         if (logOrders)
@@ -562,6 +579,9 @@ public class CustomerNPC : MonoBehaviour
 
         // 지불 배율은 '먹고 난 뒤'가 아니라 '음식을 받은 시점'의 대기 정도로 정합니다.
         servedWaitRatio = 1f - PatienceRatio;
+        var clock = TimeManager.Instance;
+        servedRushPeriod = clock != null && servedWaitRatio <= 0.5f &&
+            StoreTraffic.RushPeriodAt(clock.CurrentHour) == orderRushPeriod ? orderRushPeriod : null;
         orderingCustomers.Remove(this);
 
         if (orderBubble != null)
@@ -616,9 +636,10 @@ public class CustomerNPC : MonoBehaviour
 
         if (DailyReportManager.Instance != null && eatenItem != null)
         {
-            DailyReportManager.Instance.RecordServedDish(payment, eatenGrade);
+            DailyReportManager.Instance.RecordServedDish(payment, eatenGrade, arrivalPeriod, eatenItem.itemId, servedRushPeriod);
         }
 
+        FinishMenuOrder(eatenItem != null);
         StartLeaving();
         eatingRoutine = null;
     }
@@ -646,6 +667,7 @@ public class CustomerNPC : MonoBehaviour
             !hasDestination
             || Vector2.Distance(currentDestination, target) > 0.1f;
 
+        if (destinationChanged) stalledRepaths = 0;
         currentDestination = target;
         hasDestination = true;
         updateFacingWhileMoving = updateLastMoveDirection;
@@ -796,7 +818,12 @@ public class CustomerNPC : MonoBehaviour
         }
 
         stuckDuration = 0f;
-        RebuildMovementPath();
+        if (stalledRepaths == 0 || Vector2.Distance(currentPosition, lastStalledPosition) > 0.2f)
+            stalledRepaths = 0;
+        stalledRepaths++;
+        lastStalledPosition = currentPosition;
+        if (stalledRepaths >= maximumPathFailures) HandleUnreachableDestination();
+        else RebuildMovementPath();
         return true;
     }
 
@@ -809,6 +836,7 @@ public class CustomerNPC : MonoBehaviour
         stuckDuration = 0f;
         hasLastMovementPosition = false;
         consecutivePathFailures = 0;
+        stalledRepaths = 0;
 
         if (body != null)
         {
@@ -913,6 +941,7 @@ public class CustomerNPC : MonoBehaviour
 
     private void OnDisable()
     {
+        FinishMenuOrder();
         LeaveQueue();
         orderingCustomers.Remove(this);
         StopMoving();

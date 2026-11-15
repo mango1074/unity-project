@@ -27,6 +27,8 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
 
     private void Awake()
     {
+        foreach (var slot in items)
+            if (slot != null) slot.count = Mathf.Min(slot.count, ItemStackTransfer.MaxStackCount);
         SetOpenedVisual(false);
         EnsureStarterEquipment();
     }
@@ -54,8 +56,9 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
         foreach (var entry in starterItems)
         {
             if (entry?.item == null || entry.count <= 0) continue;
-            if (!ItemStackTransfer.CanAdd(staged, Capacity, entry.item, entry.dishGrade, 0, entry.count, out _)) return;
-            ItemStackTransfer.AddChecked(staged, entry.item, entry.dishGrade, 0, entry.count);
+            int count = Mathf.Min(entry.count, ItemStackTransfer.MaxStackCount);
+            if (!ItemStackTransfer.CanAdd(staged, Capacity, entry.item, entry.dishGrade, 0, count, out _)) return;
+            ItemStackTransfer.AddChecked(staged, entry.item, entry.dishGrade, 0, count);
         }
         items = staged;
         starterEquipmentGranted = true;
@@ -119,7 +122,7 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
         if (contents != null)
             foreach (var slot in contents)
                 restored.Add(new InventorySlot { item = slot.item, dishGrade = DishGradeUtility.NormalizeForItem(slot.item, slot.dishGrade),
-                    priceAdjustment = slot.priceAdjustment, count = slot.count });
+                    priceAdjustment = slot.priceAdjustment, count = Mathf.Min(slot.count, ItemStackTransfer.MaxStackCount) });
         items = restored;
         Changed?.Invoke();
     }

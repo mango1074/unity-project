@@ -4,399 +4,230 @@ using UnityEngine.Tilemaps;
 
 public static class CustomerGridPathfinder2D
 {
-    private const int SearchPadding = 6;
     private const int MaximumVisitedCells = 6000;
-    private const float AgentClearance = 0.35f;
-
+    private const float ClearanceInset = 0.02f;
     private static readonly Vector3Int[] Directions =
     {
-        Vector3Int.right,
-        Vector3Int.left,
-        Vector3Int.up,
-        Vector3Int.down
+        Vector3Int.right, Vector3Int.left, Vector3Int.up, Vector3Int.down
     };
 
-    public static bool TryFindPath(
-        Vector2 startWorldPosition,
-        Vector2 targetWorldPosition,
-        out List<Vector2> worldPath
-    )
+    public static bool TryFindPath(Vector2 start, Vector2 target, out List<Vector2> path)
     {
-        worldPath = new List<Vector2>();
-        Tilemap referenceGrid = GetReferenceGrid();
+        return TryFindPath(start, target, new Vector2(0.55f, 0.35f), new Vector2(0f, -0.3f), out path);
+    }
 
-        if (referenceGrid == null)
+    internal static bool TryFindPlayerPath(Vector2 start, Vector2 target, out List<Vector2> path)
+    {
+        var player = Manager.Instance != null ? Manager.Instance.player : null;
+        var body = player != null ? player.GetComponent<BoxCollider2D>() : null;
+        Vector2 size = body != null ? body.bounds.size : new Vector2(0.8f, 0.6f);
+        Vector2 offset = body != null
+            ? (Vector2)(body.bounds.center - player.transform.position)
+            : new Vector2(0.025f, -0.33f);
+        return TryFindPath(start, target, size, offset, out path);
+    }
+
+    private static bool TryFindPath(Vector2 start, Vector2 target, Vector2 size, Vector2 offset,
+        out List<Vector2> path)
+    {
+        path = new List<Vector2>();
+        var layout = StoreExpansionManager.Instance?.ActiveLayout;
+        var floor = layout != null ? layout.PlacementFloor : null;
+        var grid = floor != null ? floor : layout != null ? layout.CollisionTilemap : null;
+        if (grid == null)
         {
-            return false;
+            foreach (var map in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Exclude))
+            {
+                if (map.GetComponent<TilemapCollider2D>() == null) continue;
+                grid = map;
+                break;
+            }
         }
+        if (grid == null) return false;
 
         Physics2D.SyncTransforms();
-        Vector3Int startCell = referenceGrid.WorldToCell(startWorldPosition);
-        Vector3Int targetCell = referenceGrid.WorldToCell(targetWorldPosition);
-        List<Tilemap> blockingTilemaps = GetBlockingTilemaps();
-        List<Collider2D> blockingColliders = GetBlockingColliders();
-        bool exactTargetHasClearance = HasClearanceAtWorldPosition(
-            blockingColliders,
-            targetWorldPosition
-        );
-        BoundsInt searchBounds = CreateSearchBounds(
-            referenceGrid,
-            startCell,
-            targetCell
-        );
+        return new RouteSearch(grid, floor, size, offset, start, target).TryBuild(path);
+    }
 
-        if (!TryFindCellPath(
-            referenceGrid,
-            blockingTilemaps,
-            blockingColliders,
-            searchBounds,
-            startCell,
-            targetCell,
-            exactTargetHasClearance,
-            out List<Vector3Int> cellPath
-        ))
+    private sealed class RouteSearch
+    {
+        private readonly Tilemap grid;
+        private readonly Tilemap floor;
+        private readonly Vector2 size;
+        private readonly Vector2 offset;
+        private readonly Vector2 start;
+        private readonly Vector2 target;
+        private readonly BoundsInt bounds;
+        private readonly ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
+        private readonly List<Collider2D> overlaps = new List<Collider2D>();
+        private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
+        private readonly Dictionary<Collider2D, bool> obstacles = new Dictionary<Collider2D, bool>();
+        private readonly Dictionary<Vector3Int, bool> freeCells = new Dictionary<Vector3Int, bool>();
+
+        internal RouteSearch(Tilemap grid, Tilemap floor, Vector2 size, Vector2 offset,
+            Vector2 start, Vector2 target)
         {
+            this.grid = grid;
+            this.floor = floor;
+            this.size = size - Vector2.one * ClearanceInset;
+            this.offset = offset;
+            this.start = start;
+            this.target = target;
+
+            bounds = grid.cellBounds;
+            if (floor == null)
+            {
+                var a = grid.WorldToCell(start);
+                var b = grid.WorldToCell(target);
+                var min = new Vector3Int(Mathf.Min(a.x, b.x, bounds.xMin) - 6,
+                    Mathf.Min(a.y, b.y, bounds.yMin) - 6, 0);
+                var max = new Vector3Int(Mathf.Max(a.x + 1, b.x + 1, bounds.xMax) + 6,
+                    Mathf.Max(a.y + 1, b.y + 1, bounds.yMax) + 6, 1);
+                bounds = new BoundsInt(min, max - min);
+            }
+        }
+
+        internal bool TryBuild(List<Vector2> path)
+        {
+            if (!IsClear(start) || !IsClear(target) || IsPointBlocked(target)) return false;
+            var startCell = grid.WorldToCell(start);
+            var targetCell = grid.WorldToCell(target);
+            if (startCell == targetCell && CanTraverse(start, target))
+            {
+                path.Add(start);
+                path.Add(target);
+                return true;
+            }
+
+            var open = new List<Vector3Int>(GetConnections(start));
+            var finishes = new HashSet<Vector3Int>(GetConnections(target));
+            if (open.Count == 0 || finishes.Count == 0) return false;
+
+            var costs = new Dictionary<Vector3Int, float>();
+            var previous = new Dictionary<Vector3Int, Vector3Int>();
+            var closed = new HashSet<Vector3Int>();
+            foreach (var cell in open) costs[cell] = Vector2.Distance(start, Center(cell));
+
+            while (open.Count > 0 && closed.Count < MaximumVisitedCells)
+            {
+                int best = 0;
+                float bestCost = float.PositiveInfinity;
+                for (int i = 0; i < open.Count; i++)
+                {
+                    float score = costs[open[i]] + Vector2.Distance(Center(open[i]), target);
+                    if (score >= bestCost) continue;
+                    best = i;
+                    bestCost = score;
+                }
+
+                var cell = open[best];
+                if (finishes.Contains(cell))
+                {
+                    path.Add(target);
+                    path.Add(Center(cell));
+                    while (previous.TryGetValue(cell, out var parent))
+                    {
+                        cell = parent;
+                        path.Add(Center(cell));
+                    }
+                    path.Add(start);
+                    path.Reverse();
+                    return true;
+                }
+
+                open.RemoveAt(best);
+                closed.Add(cell);
+                Vector2 center = Center(cell);
+                foreach (var direction in Directions)
+                {
+                    var next = cell + direction;
+                    if (closed.Contains(next) || !IsWalkable(next)) continue;
+                    Vector2 nextCenter = Center(next);
+                    float cost = costs[cell] + Vector2.Distance(center, nextCenter);
+                    bool discovered = costs.TryGetValue(next, out float oldCost);
+                    if ((discovered && cost >= oldCost) || !CanTraverse(center, nextCenter)) continue;
+                    costs[next] = cost;
+                    previous[next] = cell;
+                    if (!discovered) open.Add(next);
+                }
+            }
             return false;
         }
 
-        BuildWorldPath(referenceGrid, cellPath, targetWorldPosition, worldPath);
-        return worldPath.Count > 0;
-    }
-
-    private static bool TryFindCellPath(
-        Tilemap referenceGrid,
-        List<Tilemap> blockingTilemaps,
-        List<Collider2D> blockingColliders,
-        BoundsInt searchBounds,
-        Vector3Int startCell,
-        Vector3Int targetCell,
-        bool exactTargetHasClearance,
-        out List<Vector3Int> cellPath
-    )
-    {
-        cellPath = new List<Vector3Int>();
-        List<Vector3Int> openCells = new List<Vector3Int> { startCell };
-        HashSet<Vector3Int> openSet = new HashSet<Vector3Int> { startCell };
-        HashSet<Vector3Int> closedSet = new HashSet<Vector3Int>();
-        Dictionary<Vector3Int, Vector3Int> previousCells =
-            new Dictionary<Vector3Int, Vector3Int>();
-        Dictionary<Vector3Int, int> movementCosts =
-            new Dictionary<Vector3Int, int> { [startCell] = 0 };
-
-        int visitedCellCount = 0;
-
-        while (openCells.Count > 0 && visitedCellCount < MaximumVisitedCells)
+        private IEnumerable<Vector3Int> GetConnections(Vector2 point)
         {
-            Vector3Int currentCell = GetLowestCostCell(
-                openCells,
-                movementCosts,
-                targetCell
-            );
-
-            if (currentCell == targetCell)
+            var cell = grid.WorldToCell(point);
+            bool exterior = floor != null && !floor.HasTile(cell);
+            int range = exterior ? 3 : 1;
+            for (int y = -range; y <= range; y++)
             {
-                cellPath = ReconstructPath(previousCells, startCell, targetCell);
-                return true;
-            }
-
-            openCells.Remove(currentCell);
-            openSet.Remove(currentCell);
-            closedSet.Add(currentCell);
-            visitedCellCount++;
-
-            foreach (Vector3Int direction in Directions)
-            {
-                Vector3Int neighbourCell = currentCell + direction;
-
-                if (
-                    !searchBounds.Contains(neighbourCell)
-                    || closedSet.Contains(neighbourCell)
-                    || IsBlocked(
-                        referenceGrid,
-                        blockingTilemaps,
-                        blockingColliders,
-                        neighbourCell,
-                        neighbourCell == targetCell && exactTargetHasClearance
-                    )
-                )
+                for (int x = -range; x <= range; x++)
                 {
-                    continue;
-                }
-
-                int newMovementCost = movementCosts[currentCell] + 1;
-
-                if (
-                    movementCosts.TryGetValue(neighbourCell, out int oldMovementCost)
-                    && newMovementCost >= oldMovementCost
-                )
-                {
-                    continue;
-                }
-
-                previousCells[neighbourCell] = currentCell;
-                movementCosts[neighbourCell] = newMovementCost;
-
-                if (openSet.Add(neighbourCell))
-                {
-                    openCells.Add(neighbourCell);
+                    var neighbor = cell + new Vector3Int(x, y, 0);
+                    if (!IsWalkable(neighbor)) continue;
+                    Vector2 center = Center(neighbor);
+                    if (exterior && Vector2.Distance(point, center) > 3.5f) continue;
+                    if (CanTraverse(point, center) && (exterior || IsOverFloor(point, center)))
+                        yield return neighbor;
                 }
             }
         }
 
-        return false;
-    }
-
-    private static Vector3Int GetLowestCostCell(
-        List<Vector3Int> openCells,
-        Dictionary<Vector3Int, int> movementCosts,
-        Vector3Int targetCell
-    )
-    {
-        Vector3Int bestCell = openCells[0];
-        int bestTotalCost = GetTotalCost(bestCell, movementCosts, targetCell);
-
-        for (int i = 1; i < openCells.Count; i++)
+        private bool IsOverFloor(Vector2 from, Vector2 to)
         {
-            Vector3Int candidateCell = openCells[i];
-            int candidateTotalCost = GetTotalCost(
-                candidateCell,
-                movementCosts,
-                targetCell
-            );
-
-            if (candidateTotalCost < bestTotalCost)
-            {
-                bestCell = candidateCell;
-                bestTotalCost = candidateTotalCost;
-            }
+            if (floor == null) return true;
+            int steps = Mathf.CeilToInt(Vector2.Distance(from, to) / 0.2f);
+            for (int i = 1; i < steps; i++)
+                if (!floor.HasTile(floor.WorldToCell(Vector2.Lerp(from, to, (float)i / steps)))) return false;
+            return true;
         }
 
-        return bestCell;
-    }
+        private Vector2 Center(Vector3Int cell) => grid.GetCellCenterWorld(cell);
 
-    private static int GetTotalCost(
-        Vector3Int cell,
-        Dictionary<Vector3Int, int> movementCosts,
-        Vector3Int targetCell
-    )
-    {
-        int distanceToTarget =
-            Mathf.Abs(cell.x - targetCell.x)
-            + Mathf.Abs(cell.y - targetCell.y);
-        return movementCosts[cell] + distanceToTarget;
-    }
-
-    private static bool IsBlocked(
-        Tilemap referenceGrid,
-        List<Tilemap> blockingTilemaps,
-        List<Collider2D> blockingColliders,
-        Vector3Int cell,
-        bool ignoreColliderClearance
-    )
-    {
-        Vector3 worldCenter = referenceGrid.GetCellCenterWorld(cell);
-
-        foreach (Tilemap tilemap in blockingTilemaps)
+        private bool IsWalkable(Vector3Int cell)
         {
-            Vector3Int obstacleCell = tilemap.WorldToCell(worldCenter);
-
-            if (tilemap.HasTile(obstacleCell))
-            {
-                return true;
-            }
+            if (!bounds.Contains(cell) || (floor != null && !floor.HasTile(cell))) return false;
+            if (freeCells.TryGetValue(cell, out bool clear)) return clear;
+            clear = IsClear(Center(cell));
+            freeCells.Add(cell, clear);
+            return clear;
         }
 
-        if (ignoreColliderClearance)
+        private bool IsPointBlocked(Vector2 point)
         {
+            Physics2D.OverlapCircle(point, 0.02f, filter, overlaps);
+            foreach (var collider in overlaps)
+                if (IsObstacle(collider)) return true;
             return false;
         }
 
-        foreach (Collider2D obstacle in blockingColliders)
+        private bool IsClear(Vector2 point)
         {
-            if (obstacle == null)
-            {
-                continue;
-            }
-
-            Vector2 closestPoint = obstacle.ClosestPoint(worldCenter);
-
-            if (
-                Vector2.SqrMagnitude(closestPoint - (Vector2)worldCenter)
-                <= AgentClearance * AgentClearance
-            )
-            {
-                return true;
-            }
+            Physics2D.OverlapBox(point + offset, size, 0f, filter, overlaps);
+            foreach (var collider in overlaps)
+                if (IsObstacle(collider)) return false;
+            return true;
         }
 
-        return false;
-    }
-
-    private static bool HasClearanceAtWorldPosition(
-        List<Collider2D> blockingColliders,
-        Vector2 worldPosition
-    )
-    {
-        foreach (Collider2D obstacle in blockingColliders)
+        private bool CanTraverse(Vector2 from, Vector2 to)
         {
-            if (obstacle == null)
-            {
-                continue;
-            }
-
-            Vector2 closestPoint = obstacle.ClosestPoint(worldPosition);
-
-            if (
-                Vector2.SqrMagnitude(closestPoint - worldPosition)
-                <= AgentClearance * AgentClearance
-            )
-            {
-                return false;
-            }
+            Vector2 direction = to - from;
+            float distance = direction.magnitude;
+            if (distance < 0.001f) return true;
+            Physics2D.BoxCast(from + offset, size, 0f, direction / distance, filter, hits, distance);
+            foreach (var hit in hits)
+                if (IsObstacle(hit.collider)) return false;
+            return true;
         }
 
-        return true;
-    }
-
-    private static List<Vector3Int> ReconstructPath(
-        Dictionary<Vector3Int, Vector3Int> previousCells,
-        Vector3Int startCell,
-        Vector3Int targetCell
-    )
-    {
-        List<Vector3Int> reversedPath = new List<Vector3Int> { targetCell };
-        Vector3Int currentCell = targetCell;
-
-        while (currentCell != startCell)
+        private bool IsObstacle(Collider2D collider)
         {
-            if (!previousCells.TryGetValue(currentCell, out currentCell))
-            {
-                return new List<Vector3Int>();
-            }
-
-            reversedPath.Add(currentCell);
+            if (collider == null || collider.isTrigger) return false;
+            if (obstacles.TryGetValue(collider, out bool blocking)) return blocking;
+            blocking = collider.GetComponentInParent<CustomerNPC>() == null &&
+                collider.GetComponentInParent<PlayerController>() == null;
+            obstacles.Add(collider, blocking);
+            return blocking;
         }
-
-        reversedPath.Reverse();
-        return reversedPath;
-    }
-
-    private static void BuildWorldPath(
-        Tilemap referenceGrid,
-        List<Vector3Int> cellPath,
-        Vector2 exactTarget,
-        List<Vector2> worldPath
-    )
-    {
-        if (cellPath.Count <= 1)
-        {
-            worldPath.Add(exactTarget);
-            return;
-        }
-
-        Vector3Int previousDirection = cellPath[1] - cellPath[0];
-
-        for (int i = 2; i < cellPath.Count; i++)
-        {
-            Vector3Int direction = cellPath[i] - cellPath[i - 1];
-
-            if (direction != previousDirection)
-            {
-                worldPath.Add(referenceGrid.GetCellCenterWorld(cellPath[i - 1]));
-                previousDirection = direction;
-            }
-        }
-
-        Vector2 lastCellCenter = referenceGrid.GetCellCenterWorld(
-            cellPath[cellPath.Count - 1]
-        );
-        worldPath.Add(lastCellCenter);
-
-        if (Vector2.Distance(lastCellCenter, exactTarget) > 0.01f)
-        {
-            worldPath.Add(exactTarget);
-        }
-    }
-
-    private static BoundsInt CreateSearchBounds(
-        Tilemap referenceGrid,
-        Vector3Int startCell,
-        Vector3Int targetCell
-    )
-    {
-        BoundsInt storeBounds = referenceGrid.cellBounds;
-        int minimumX = Mathf.Min(startCell.x, targetCell.x, storeBounds.xMin) - SearchPadding;
-        int maximumX = Mathf.Max(startCell.x, targetCell.x, storeBounds.xMax - 1) + SearchPadding;
-        int minimumY = Mathf.Min(startCell.y, targetCell.y, storeBounds.yMin) - SearchPadding;
-        int maximumY = Mathf.Max(startCell.y, targetCell.y, storeBounds.yMax - 1) + SearchPadding;
-
-        return new BoundsInt(
-            minimumX,
-            minimumY,
-            0,
-            maximumX - minimumX + 1,
-            maximumY - minimumY + 1,
-            1
-        );
-    }
-
-    private static Tilemap GetReferenceGrid()
-    {
-        if (
-            StoreExpansionManager.Instance != null
-            && StoreExpansionManager.Instance.ActiveLayout != null
-        )
-        {
-            return StoreExpansionManager.Instance.ActiveLayout.CollisionTilemap;
-        }
-
-        foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Exclude))
-        {
-            if (tilemap.GetComponent<TilemapCollider2D>() != null)
-            {
-                return tilemap;
-            }
-        }
-
-        return null;
-    }
-
-    private static List<Tilemap> GetBlockingTilemaps()
-    {
-        List<Tilemap> result = new List<Tilemap>();
-
-        foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Exclude))
-        {
-            TilemapCollider2D collider = tilemap.GetComponent<TilemapCollider2D>();
-
-            if (collider != null && collider.enabled)
-            {
-                result.Add(tilemap);
-            }
-        }
-
-        return result;
-    }
-
-    private static List<Collider2D> GetBlockingColliders()
-    {
-        List<Collider2D> result = new List<Collider2D>();
-
-        foreach (Collider2D collider in Object.FindObjectsByType<Collider2D>(FindObjectsInactive.Exclude))
-        {
-            if (
-                collider.isTrigger
-                || collider is TilemapCollider2D
-                || collider.GetComponentInParent<CustomerNPC>() != null
-                || collider.GetComponentInParent<PlayerController>() != null
-            )
-            {
-                continue;
-            }
-
-            result.Add(collider);
-        }
-
-        return result;
     }
 }

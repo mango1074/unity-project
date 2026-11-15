@@ -1,0 +1,56 @@
+using System;
+using UnityEngine;
+
+public enum StoreTrafficPeriod { Morning, Lunch, Afternoon, Dinner }
+
+[Serializable]
+public struct StorePeriodReport
+{
+    public int arrivals, served, left, turnedAway, revenue, peakQueue;
+}
+
+internal static class StoreTraffic
+{
+    internal const int PeriodCount = 4;
+    private const int LunchStart = 11, LunchEnd = 14, DinnerStart = 17, DinnerEnd = 20;
+    private static readonly string[] Names = { "오전", "점심", "오후", "저녁" };
+
+    internal static string RushHours =>
+        $"혼잡 시간 · 점심 {LunchStart:00}:00~{LunchEnd:00}:00 / 저녁 {DinnerStart:00}:00~{DinnerEnd:00}:00";
+
+    internal static StoreTrafficPeriod PeriodAt(int hour)
+    {
+        if (hour < LunchStart) return StoreTrafficPeriod.Morning;
+        if (hour < LunchEnd) return StoreTrafficPeriod.Lunch;
+        return hour < DinnerStart ? StoreTrafficPeriod.Afternoon : StoreTrafficPeriod.Dinner;
+    }
+
+    internal static StoreTrafficPeriod? RushPeriodAt(int hour)
+    {
+        if (hour >= LunchStart && hour < LunchEnd) return StoreTrafficPeriod.Lunch;
+        if (hour >= DinnerStart && hour < DinnerEnd) return StoreTrafficPeriod.Dinner;
+        return null;
+    }
+
+    internal static string Name(int index) => Names[index];
+
+    internal static float IntervalMultiplier(float rating) => Mathf.Lerp(1.2f, 0.8f, Mathf.Clamp01(rating / 10f));
+
+    internal static Vector2 VisitRange(int hour, float rating)
+    {
+        var period = PeriodAt(hour);
+        var seconds = period == StoreTrafficPeriod.Lunch || period == StoreTrafficPeriod.Dinner
+            ? new Vector2(3f, 5f) : new Vector2(7f, 10f);
+        return seconds * IntervalMultiplier(rating);
+    }
+
+    internal static bool IsValid(StorePeriodReport[] periods)
+    {
+        if (periods == null || periods.Length == 0) return true;
+        if (periods.Length != PeriodCount) return false;
+        foreach (var record in periods)
+            if (record.arrivals < 0 || record.served < 0 || record.left < 0 || record.turnedAway < 0 ||
+                record.revenue < 0 || record.peakQueue < 0) return false;
+        return true;
+    }
+}

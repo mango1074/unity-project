@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -75,7 +76,14 @@ public class CustomerSpawner : MonoBehaviour
         // 디버그용 수동 토글입니다. 영업 시간 연동을 켜 두면 다음 개장/마감 때 다시 동기화됩니다.
         if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
         {
-            ToggleSpawning();
+            var store = StoreManager.Instance;
+            if (store?.UsesDailyMenu == true)
+            {
+                var manager = Manager.Instance;
+                if (Time.timeScale > 0f && manager != null && manager.CanAct && store.IsPlayerInServiceArea)
+                    store.ToggleOrderIntake();
+            }
+            else ToggleSpawning();
         }
     }
 
@@ -155,16 +163,28 @@ public class CustomerSpawner : MonoBehaviour
 
     private IEnumerator SpawnRoutine()
     {
+        // Let the store-open listeners initialize the daily report before accepting the first guest.
+        if (StoreManager.Instance?.UsesDailyMenu == true) yield return null;
+
         while (true)
         {
             while (GameSaveManager.BlocksGameplayInput) yield return null;
-            if (HasRoomForAnotherCustomer())
+            if ((StoreManager.Instance?.UsesDailyMenu != true || StoreManager.Instance.IsTakingOrders) &&
+                HasRoomForAnotherCustomer())
             {
                 SpawnCustomer();
             }
 
-            yield return new WaitForSeconds(spawnInterval);
+            yield return new WaitForSeconds(GetVisitInterval());
         }
+    }
+
+    private float GetVisitInterval()
+    {
+        if (StoreManager.Instance?.UsesDailyMenu != true || TimeManager.Instance == null) return spawnInterval;
+        float rating = DailyReportManager.Instance?.PreviousServiceRating ?? 5f;
+        Vector2 seconds = StoreTraffic.VisitRange(TimeManager.Instance.CurrentHour, rating);
+        return Random.Range(seconds.x, seconds.y);
     }
 
     private bool HasRoomForAnotherCustomer()
@@ -173,7 +193,14 @@ public class CustomerSpawner : MonoBehaviour
 
         if (StoreExpansionManager.Instance != null)
         {
-            tableCount = StoreExpansionManager.Instance.GetAvailableTableSlots().Length;
+            var store = StoreExpansionManager.Instance;
+            var slots = store.GetAvailableTableSlots();
+            if (slots.Length > 0)
+            {
+                foreach (var seat in slots)
+                    if (store.PlacementMode?.IsSeatOpenForService(seat) != false) tableCount++;
+                if (tableCount == 0) return false;
+            }
         }
 
         if (tableCount == 0)
@@ -194,8 +221,53 @@ public class CustomerSpawner : MonoBehaviour
         return currentCustomerCount < customerLimit;
     }
 
+    internal Vector2 PlacementOrigin => queuePoint != null ? queuePoint.position :
+        spawnPoint != null ? spawnPoint.position : transform.position;
+
+    internal bool TryFindQueuePathsForPlacement(List<List<Vector2>> routes)
+    {
+        if (spawnPoint == null || exitPoint == null ||
+            !CustomerGridPathfinder2D.TryFindPath(spawnPoint.position, exitPoint.position, out _))
+            return false;
+        if (queuePoint == null) return true;
+
+        var direction = queueDirection == Vector2.zero ? Vector2.down : queueDirection.normalized;
+        Vector2 previous = queuePoint.position;
+        for (int i = 0; i < maximumWaitingCustomers; i++)
+        {
+            Vector2 position = (Vector2)queuePoint.position + direction * (i * Mathf.Max(0.5f, queueSpacing));
+            if (!CustomerGridPathfinder2D.TryFindPath(spawnPoint.position, position, out var arrival) ||
+                !CustomerGridPathfinder2D.TryFindPath(position, exitPoint.position, out _) ||
+                !CustomerGridPathfinder2D.TryFindPath(position, previous, out _))
+                return false;
+            routes?.Add(arrival);
+            previous = position;
+        }
+        return true;
+    }
+
+    internal bool CanReachSeatForPlacement(Vector2 seat, List<List<Vector2>> routes = null)
+    {
+        if (spawnPoint == null || exitPoint == null ||
+            !CustomerGridPathfinder2D.TryFindPath(spawnPoint.position, seat, out var arrival) ||
+            (queuePoint != null && !CustomerGridPathfinder2D.TryFindPath(queuePoint.position, seat, out _)) ||
+            !CustomerGridPathfinder2D.TryFindPath(seat, exitPoint.position, out var departure))
+            return false;
+        routes?.Add(arrival);
+        routes?.Add(departure);
+        return true;
+    }
+
     private void SpawnCustomer()
     {
+        var store = StoreManager.Instance;
+        CookingRecipe dailyRecipe = null;
+        if (store != null && store.UsesDailyMenu)
+        {
+            dailyRecipe = store.PickDailyMenuRecipe();
+            if (dailyRecipe == null) return;
+        }
+
         CustomerNPC customer = Instantiate(
             customerPrefab,
             spawnPoint.position,
@@ -203,7 +275,15 @@ public class CustomerSpawner : MonoBehaviour
             customerParent
         );
 
-        customer.SetOrderMenu(orderSource, fallbackMenu);
+        if (dailyRecipe != null)
+        {
+            customer.SetDailyMenuRecipe(dailyRecipe, store);
+            var period = StoreTraffic.PeriodAt(TimeManager.Instance != null ? TimeManager.Instance.CurrentHour : 0);
+            customer.SetArrivalPeriod(period);
+            DailyReportManager.Instance?.RecordArrival(period);
+        }
+        else
+            customer.SetOrderMenu(orderSource, fallbackMenu);
         customer.Initialize(moneyManager, queuePoint, exitPoint, queueDirection, queueSpacing);
     }
 

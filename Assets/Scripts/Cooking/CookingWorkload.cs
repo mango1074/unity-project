@@ -30,6 +30,9 @@ public struct CookingWorkload
         return Calculate(item != null ? item.GetCookingSettings(process) : null, process, points, upgrade);
     }
 
+    internal static CookingWorkload RestoreTimed(int flips, float waterDuration) =>
+        new CookingWorkload { FlipActions = flips, WaterFillDuration = waterDuration };
+
     public static CookingWorkload Calculate(CookingProcessSettings settings, ItemProcessType process,
         int cookingPoints, int upgradeLevel)
     {

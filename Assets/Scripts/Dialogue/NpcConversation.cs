@@ -3,7 +3,7 @@ using UnityEngine;
 
 public enum NpcDialoguePresentation { Standard, LedgerOrder, Counter }
 
-public enum NpcDialogueAction { Continue, Close, OpenManagement, OpenToolUpgrade, OpenBlacksmith }
+public enum NpcDialogueAction { Continue, Close, OpenManagement, OpenToolUpgrade, OpenBlacksmith, OpenStoreInterior, OpenStoreSupplies }
 
 public enum NpcCounterRole { StoreBuilder, KitchenSmith, Blacksmith }
 

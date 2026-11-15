@@ -69,6 +69,7 @@ public partial class StoreExpansionManager : MonoBehaviour
             0,
             CookingToolCount
         );
+        CaptureCookingToolDefaults();
         activeLayout = initialStageLayout;
 
         if (activeLayout == null && storeRoot != null)
@@ -86,6 +87,7 @@ public partial class StoreExpansionManager : MonoBehaviour
         }
 
         ApplyPurchasedCookingTools();
+        if (TavernUiTheme.Active) PlacementMode = gameObject.AddComponent<TablePlacementMode>();
     }
 
     public bool TryExpandStore(out string message)
@@ -120,7 +122,7 @@ public partial class StoreExpansionManager : MonoBehaviour
         }
         else
         {
-            LoadStage(nextStage);
+            LoadStage(nextStage, carryDesign: true);
             message = $"가게가 {currentStage}단계로 확장되었습니다.";
         }
         StateChanged?.Invoke();
@@ -195,6 +197,12 @@ public partial class StoreExpansionManager : MonoBehaviour
             return false;
         }
 
+        if (GetCookingToolRankLock(purchasedCookingToolCount) is string lockedRank)
+        {
+            message = $"{tool.DisplayName} 구매에는 {lockedRank} 랭크가 필요합니다.";
+            return false;
+        }
+
         int cost = Quote(tool.Price, StorePurchaseKind.CookingTool);
         if (moneyManager == null || !moneyManager.TrySpendMoney(cost))
         {
@@ -251,6 +259,27 @@ public partial class StoreExpansionManager : MonoBehaviour
     }
 #endif
 
+    internal string GetCookingToolRankLock(int index)
+    {
+        var manager = DailyReportManager.Instance;
+        var catalog = manager?.RankCatalog;
+        if (catalog == null) return null;
+        int required = catalog.RequiredRankForTool(index);
+        return manager.RankIndex < required ? manager.RankTitle(required) : null;
+    }
+
+    internal string GetCookingToolPurchaseRequirements(int index)
+    {
+        var tool = GetCookingTool(index);
+        if (tool == null) return string.Empty;
+        string lockedRank = GetCookingToolRankLock(index);
+        string stage = currentStage < tool.RequiredStage ? $"증축 {tool.RequiredStage}단계 필요" : null;
+        if (lockedRank != null) return stage == null ? $"{lockedRank} 필요" : $"{lockedRank} · {stage}";
+        if (stage == null) return string.Empty;
+        return DailyReportManager.Instance?.RankCatalog?.RequiredRankForTool(index) > 0
+            ? $"랭크 충족 · {stage}" : stage;
+    }
+
     public bool TryGetNextCookingToolInfo(
         out string displayName,
         out int price,
@@ -294,7 +323,7 @@ public partial class StoreExpansionManager : MonoBehaviour
     public void LoadStageForTest(int stageNumber)
     {
         ResetExpansionProgress();
-        LoadStage(stageNumber);
+        LoadStage(stageNumber, carryDesign: stageNumber > currentStage);
         StateChanged?.Invoke();
     }
 
@@ -352,7 +381,7 @@ public partial class StoreExpansionManager : MonoBehaviour
         return Mathf.Max(0, expansionCosts[index]);
     }
 
-    private void LoadStage(int stageNumber)
+    private void LoadStage(int stageNumber, bool carryDesign = false)
     {
         if (stagePrefabs == null || stagePrefabs.Length == 0)
         {
@@ -367,6 +396,7 @@ public partial class StoreExpansionManager : MonoBehaviour
             return;
         }
 
+        var design = carryDesign ? CaptureExpansionDesign() : null;
         if (activeLayout != null)
         {
             activeLayout.gameObject.SetActive(false);
@@ -384,7 +414,11 @@ public partial class StoreExpansionManager : MonoBehaviour
 
         currentStage = safeStage;
         activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
+        ApplyTablePlacements();
         ApplyPurchasedCookingTools();
+        ApplyStoreDesign();
+        if (carryDesign) ApplyExpansionDesign(design);
+        ApplyTableStyles();
     }
 
     private static void SetStageTilemapsVisible(StoreStageLayout layout, bool visible)

@@ -19,7 +19,8 @@ public sealed class StatProgressionView
     private readonly PlayerProgression progression;
     private readonly Font font;
     private readonly PixelWindowTheme theme;
-    private readonly GameObject page, skillControls;
+    private readonly GameObject page, skillControls, traySkill;
+    private readonly Text traySkillStatus;
     private readonly Button overviewTab, combatTab, lifeTabButton;
     private readonly Text summary, pointsLabel, skillTitle, skillSummary, tierStatus, detail, info;
     private readonly StatRow[] rows = new StatRow[PlayerProgression.StatCount];
@@ -52,6 +53,18 @@ public sealed class StatProgressionView
 
         for (int i = 0; i < rows.Length; i++)
             rows[i] = CreateRow(root, (InvestableStat)i);
+
+        var trayCard = Box(root, "DoublePlateTraySkill", 16, -307, 308, 72, Paper);
+        TavernUiTheme.SkinSolidInset(trayCard, Paper);
+        traySkill = trayCard.gameObject;
+        var trayIcon = Box(traySkill.transform, "Icon", 11, -15, 34, 34, Color.white);
+        trayIcon.sprite = Resources.Load<Sprite>("StoreService/MenuStock");
+        trayIcon.preserveAspect = true;
+        trayIcon.enabled = trayIcon.sprite != null;
+        Label(traySkill.transform, "Name", 53, -7, 135, 27, 17, bold: true).text = "두 접시 쟁반";
+        traySkillStatus = Label(traySkill.transform, "Status", 186, -7, 109, 27, 13, TextAnchor.MiddleRight, true);
+        Label(traySkill.transform, "Description", 53, -35, 243, 24, 14).text = "T키 · 손과 쟁반 사이에 요리 옮기기";
+        traySkill.SetActive(false);
 
         detail = Label(root, "RuntimeDetails", 20, -388, 298, 48, 13);
         var heading = Wood(root, "SkillHeading", 344, -65, 500, 55).transform;
@@ -232,6 +245,14 @@ public sealed class StatProgressionView
     private void RefreshSkills()
     {
         bool gathering = selected == InvestableStat.Gathering;
+        bool showTray = lifeTab && selected == InvestableStat.Management && StoreManager.Instance?.UsesDailyMenu == true;
+        traySkill.SetActive(showTray);
+        if (showTray)
+        {
+            bool learned = progression.HasSkill(PlayerSkill.DoublePlateTray);
+            traySkillStatus.text = learned ? "✓ 습득 완료" : $"경영 {PlayerSkillCatalog.DoublePlateTrayPoints}점";
+            traySkillStatus.color = learned ? Green : Ink;
+        }
         detail.text = gathering
             ? $"채집 속도와 수확량이 함께 증가해요.\n2초 채집 기준 현재 {progression.Gathering.GetDuration(2f):0.00}초"
             : lifeTab

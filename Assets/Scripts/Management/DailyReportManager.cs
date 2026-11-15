@@ -1,7 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-/// 하루치 영업 실적입니다. 마감 시점에 DailyReportManager가 만들어 정산표 UI로 넘깁니다.
+/// 정산표에 표시할 하루치 영업 실적입니다.
 public readonly struct DailyReport
 {
     public readonly int Day;
@@ -12,6 +13,7 @@ public readonly struct DailyReport
     public readonly float AverageGrade;
     public readonly float RatingBefore;
     public readonly float RatingAfter;
+    public readonly StorePeriodReport[] Periods;
 
     public DailyReport(
         int day,
@@ -21,7 +23,8 @@ public readonly struct DailyReport
         int turnedAwayCount,
         float averageGrade,
         float ratingBefore,
-        float ratingAfter
+        float ratingAfter,
+        StorePeriodReport[] periods = null
     )
     {
         Day = day;
@@ -32,6 +35,7 @@ public readonly struct DailyReport
         AverageGrade = averageGrade;
         RatingBefore = ratingBefore;
         RatingAfter = ratingAfter;
+        Periods = periods;
     }
 
     /// 오늘 가게에 들어온 손님 수입니다.
@@ -40,8 +44,8 @@ public readonly struct DailyReport
     public float RatingDelta => RatingAfter - RatingBefore;
 }
 
-/// 영업 중 실적을 모아 두었다가, 마감하고 손님이 모두 나가면 정산표를 띄웁니다.
-public class DailyReportManager : MonoBehaviour
+/// 영업 실적을 모아 정산표를 띄웁니다.
+public partial class DailyReportManager : MonoBehaviour
 {
     public static DailyReportManager Instance { get; private set; }
 
@@ -61,6 +65,7 @@ public class DailyReportManager : MonoBehaviour
     [SerializeField] private bool pauseTimeWhileShown = true;
 
     private StoreManager storeManager;
+    private TimeManager midnightClock;
     private Coroutine closeOutRoutine;
     private bool dayInProgress;
     private bool subscribedToStoreHours;
@@ -72,7 +77,12 @@ public class DailyReportManager : MonoBehaviour
     private int turnedAwayCount;
     private int gradeSum;
     private float ratingAtDayStart;
+    private StorePeriodReport[] periods;
 
+    private readonly List<SavedDailyReport> history = new List<SavedDailyReport>();
+
+    internal IReadOnlyList<SavedDailyReport> History => history;
+    internal float PreviousServiceRating => history.Count == 0 ? 5f : history[history.Count - 1].ratingAfter;
     public bool IsDayInProgress => dayInProgress;
 
     public bool IsClosingOrShowing => closeOutRoutine != null || (reportUI != null && reportUI.IsShowing);
@@ -81,7 +91,8 @@ public class DailyReportManager : MonoBehaviour
     {
         dayInProgress = dayInProgress, revenue = revenue, servedCount = servedCount,
         leftCount = leftWithoutFoodCount, turnedAwayCount = turnedAwayCount,
-        gradeSum = gradeSum, ratingAtDayStart = ratingAtDayStart
+        gradeSum = gradeSum, ratingAtDayStart = ratingAtDayStart,
+        history = new List<SavedDailyReport>(history), periods = CopyPeriods(), rankProgress = CaptureRank()
     };
 
     public void RestoreState(DailyReportSaveData data)
@@ -91,6 +102,11 @@ public class DailyReportManager : MonoBehaviour
         dayInProgress = data.dayInProgress; revenue = data.revenue; servedCount = data.servedCount;
         leftWithoutFoodCount = data.leftCount; turnedAwayCount = data.turnedAwayCount;
         gradeSum = data.gradeSum; ratingAtDayStart = data.ratingAtDayStart;
+        periods = data.periods != null && data.periods.Length == StoreTraffic.PeriodCount
+            ? (StorePeriodReport[])data.periods.Clone() : null;
+        history.Clear();
+        if (data.history != null) history.AddRange(data.history);
+        RestoreRank(data.rankProgress);
     }
 
     private void Awake()
@@ -102,6 +118,7 @@ public class DailyReportManager : MonoBehaviour
         }
 
         Instance = this;
+        InitializeRank();
 
         if (reportUI == null)
         {
@@ -145,53 +162,102 @@ public class DailyReportManager : MonoBehaviour
         storeManager.OnStoreOpenStateChanged += HandleStoreOpenStateChanged;
         subscribedToStoreHours = true;
 
-        // 이미 영업 중에 시작했다면 오늘 장사를 시작한 것으로 칩니다.
-        if (storeManager.IsStoreOpen)
+        if (storeManager.UsesDailyMenu)
+        {
+            midnightClock = TimeManager.Instance;
+            if (midnightClock != null)
+            {
+                midnightClock.OnMidnight += HandleMidnight;
+                midnightClock.OnHourChanged += RecordQueueAtHourChange;
+            }
+        }
+
+        if (storeManager.IsStoreOpen && !dayInProgress)
         {
             BeginDay();
         }
     }
 
     /// 손님이 요리를 먹고 값을 치렀을 때 CustomerNPC가 호출합니다.
-    public void RecordServedDish(int payment, DishGrade grade)
+    public void RecordServedDish(int payment, DishGrade grade, StoreTrafficPeriod? period = null, int dishId = 0, StoreTrafficPeriod? promptRushPeriod = null)
     {
-        revenue += Mathf.Max(0, payment);
+        payment = Mathf.Max(0, payment);
+        revenue += payment;
         servedCount++;
+        if (HasPeriod(period))
+        {
+            periods[(int)period.Value].served++;
+            periods[(int)period.Value].revenue += payment;
+        }
 
         // None(요리가 아닌 아이템)은 평균 등급 계산에서 제외합니다.
         if (grade != DishGrade.None)
         {
             gradeSum += (int)grade;
         }
+        if (dayInProgress) RecordRankSale(dishId, grade, promptRushPeriod);
     }
 
     /// 인내심이 다해 음식을 못 받고 떠난 손님을 기록합니다.
-    public void RecordCustomerLeftWithoutFood()
+    public void RecordCustomerLeftWithoutFood(StoreTrafficPeriod? period = null)
     {
         leftWithoutFoodCount++;
+        if (HasPeriod(period)) periods[(int)period.Value].left++;
     }
 
     /// 마감으로 줄에서 돌려보낸 손님을 기록합니다.
-    public void RecordCustomersTurnedAway(int count)
+    internal void RecordCustomerTurnedAway(StoreTrafficPeriod? period)
     {
-        turnedAwayCount += Mathf.Max(0, count);
+        turnedAwayCount++;
+        if (HasPeriod(period)) periods[(int)period.Value].turnedAway++;
     }
+
+    internal void RecordArrival(StoreTrafficPeriod period)
+    {
+        if (HasPeriod(period)) periods[(int)period].arrivals++;
+    }
+
+    private bool HasPeriod(StoreTrafficPeriod? period) => dayInProgress && periods != null && period.HasValue;
+
+    private StorePeriodReport[] CopyPeriods() => periods == null ? null : (StorePeriodReport[])periods.Clone();
+
+    internal void RecordQueuePeak(int count)
+    {
+        if (!dayInProgress || periods == null || midnightClock == null || !storeManager.IsStoreOpen) return;
+        int index = (int)StoreTraffic.PeriodAt(midnightClock.CurrentHour);
+        periods[index].peakQueue = Mathf.Max(periods[index].peakQueue, count);
+    }
+
+    private void RecordQueueAtHourChange() => RecordQueuePeak(CustomerNPC.WaitingCustomerCount);
 
     private void HandleStoreOpenStateChanged(bool isOpen)
     {
         if (isOpen)
         {
-            BeginDay();
+            if (midnightClock == null || !dayInProgress) BeginDay();
             return;
         }
 
-        // 한 번도 영업하지 않은 채로 맞은 마감은 정산하지 않습니다.
-        if (!dayInProgress || closeOutRoutine != null)
+        if (midnightClock != null || !dayInProgress || closeOutRoutine != null)
         {
             return;
         }
 
         closeOutRoutine = StartCoroutine(CloseOutDayRoutine());
+    }
+
+    private void HandleMidnight(int completedDay, int completedMonth, Season completedSeason, int completedYear)
+    {
+        if (!dayInProgress) return;
+
+        dayInProgress = false;
+        DailyReport report = BuildReport(completedDay);
+        history.Add(new SavedDailyReport(report, completedMonth, completedSeason, completedYear));
+        EvaluateRank();
+        var record = history[history.Count - 1];
+        record.rankRecap = CloseRankDay();
+        history[history.Count - 1] = record;
+        ShowReport(report, record.rankRecap);
     }
 
     private void BeginDay()
@@ -207,6 +273,8 @@ public class DailyReportManager : MonoBehaviour
         leftWithoutFoodCount = 0;
         turnedAwayCount = 0;
         gradeSum = 0;
+        ResetRankDay();
+        periods = midnightClock != null ? new StorePeriodReport[StoreTraffic.PeriodCount] : null;
         ratingAtDayStart = StoreRatingManager.Instance != null
             ? StoreRatingManager.Instance.CurrentRating
             : 0f;
@@ -228,7 +296,7 @@ public class DailyReportManager : MonoBehaviour
 
         dayInProgress = false;
         closeOutRoutine = null;
-        ShowReport(BuildReport());
+        ShowReport(BuildReport(TimeManager.Instance != null ? TimeManager.Instance.CurrentDay : 0));
     }
 
     private static bool AnyCustomerRemaining()
@@ -236,9 +304,8 @@ public class DailyReportManager : MonoBehaviour
         return FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude).Length > 0;
     }
 
-    private DailyReport BuildReport()
+    private DailyReport BuildReport(int day)
     {
-        int day = TimeManager.Instance != null ? TimeManager.Instance.CurrentDay : 0;
         float averageGrade = servedCount > 0 ? (float)gradeSum / servedCount : 0f;
         float ratingAfter = StoreRatingManager.Instance != null
             ? StoreRatingManager.Instance.CurrentRating
@@ -252,11 +319,12 @@ public class DailyReportManager : MonoBehaviour
             turnedAwayCount,
             averageGrade,
             ratingAtDayStart,
-            ratingAfter
+            ratingAfter,
+            CopyPeriods()
         );
     }
 
-    private void ShowReport(DailyReport report)
+    private void ShowReport(DailyReport report, StoreRankRecap rankRecap = null)
     {
         if (reportUI == null)
         {
@@ -273,7 +341,7 @@ public class DailyReportManager : MonoBehaviour
             TimeManager.Instance.SetPaused(true);
         }
 
-        reportUI.Show(report);
+        reportUI.Show(report, rankRecap);
     }
 
     private void HandleReportConfirmed()
@@ -303,6 +371,12 @@ public class DailyReportManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (midnightClock != null)
+        {
+            midnightClock.OnMidnight -= HandleMidnight;
+            midnightClock.OnHourChanged -= RecordQueueAtHourChange;
+        }
+
         if (subscribedToStoreHours && storeManager != null)
         {
             storeManager.OnStoreOpenStateChanged -= HandleStoreOpenStateChanged;

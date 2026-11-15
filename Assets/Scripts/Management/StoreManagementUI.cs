@@ -26,6 +26,7 @@ public partial class StoreManagementUI : MonoBehaviour
     [SerializeField] private Button closeButton;
 
     private readonly NpcServicePause servicePause = new NpcServicePause();
+    private int openedFrame;
     public bool IsOpen => panel != null && panel.activeSelf;
 
     private void Awake()
@@ -83,10 +84,17 @@ public partial class StoreManagementUI : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) Close();
+        if (!IsOpen || openedFrame == Time.frameCount || UnityEngine.InputSystem.Keyboard.current == null ||
+            !UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) return;
+        if (expansionReview != null && expansionReview.IsOpen) expansionReview.Close();
+        else Close();
     }
 
-    public void Open()
+    public void Open() => OpenPage(false);
+
+    internal void OpenSupplies() => OpenPage(true);
+
+    private void OpenPage(bool supplies)
     {
         if (panel == null)
         {
@@ -95,12 +103,18 @@ public partial class StoreManagementUI : MonoBehaviour
 
         if (IsOpen || !servicePause.TryAcquire()) return;
         panel.SetActive(true);
-        SetStatus("납품할 요리를 손에 들고 한 접시씩 납품하세요. 납품한 요리는 소비됩니다.");
+        ShowPage(supplies);
+        openedFrame = Time.frameCount;
+        if (expansionManager != null && (expansionManager.RelocationCount > 0 || expansionManager.SkippedExpansionTiles > 0))
+            SetStatus($"인테리어에서 재배치 가구 {expansionManager.RelocationCount}개와 적용할 수 없었던 타일 {expansionManager.SkippedExpansionTiles}칸을 확인할 수 있습니다.");
+        else if (!showingSupplies && expansionManager != null && expansionManager.CanDeliverDish)
+            SetStatus("납품할 요리를 손에 들어 주세요.");
         Refresh();
     }
 
     public void Close()
     {
+        expansionReview?.Close();
         if (panel != null)
         {
             panel.SetActive(false);
@@ -205,7 +219,10 @@ public partial class StoreManagementUI : MonoBehaviour
         }
 
         if (contractText != null) contractText.text = expansionManager.GetExpansionDescription();
+        if (requestHint != null) requestHint.text = expansionManager.GetExpansionRequestHint();
         if (deliveryButton != null) deliveryButton.interactable = expansionManager.CanDeliverDish;
+        if (previewButton != null) previewButton.interactable = !expansionManager.IsMaxStage;
+        if (recipesButton != null) recipesButton.interactable = expansionManager.CanDeliverDish;
 
         bool canBuyTable = expansionManager.TryGetNextTablePrice(out int tablePrice);
 
@@ -216,8 +233,10 @@ public partial class StoreManagementUI : MonoBehaviour
 
         if (tableButtonText != null)
         {
+            var nextTable = expansionManager.ActiveLayout?.GetTableRoot(expansionManager.PurchasedTableCount);
+            int seatCount = nextTable != null ? nextTable.GetComponentsInChildren<TableSlot>(true).Length : 1;
             tableButtonText.text = canBuyTable
-                ? $"테이블 구매 ({tablePrice:N0}원)"
+                ? $"{seatCount}인 테이블 구매 ({tablePrice:N0}원)"
                 : "현재 단계 테이블 구매 완료";
         }
 
@@ -225,24 +244,28 @@ public partial class StoreManagementUI : MonoBehaviour
         bool hasNextTool = expansionManager.TryGetNextCookingToolInfo(
             out string toolName,
             out int toolPrice,
-            out int requiredStage,
-            out bool stageUnlocked
+            out _,
+            out _
         );
 
+        string toolRequirements = expansionManager.GetCookingToolPurchaseRequirements(expansionManager.PurchasedCookingToolCount);
         if (cookingToolButton != null)
         {
-            cookingToolButton.interactable = hasNextTool && stageUnlocked;
+            cookingToolButton.interactable = hasNextTool && string.IsNullOrEmpty(toolRequirements);
         }
 
         if (cookingToolButtonText != null)
         {
+            cookingToolButtonText.enableAutoSizing = true;
+            cookingToolButtonText.fontSizeMin = 12f;
+            cookingToolButtonText.fontSizeMax = 22f;
             if (!hasNextTool)
             {
                 cookingToolButtonText.text = "모든 조리 도구 구매 완료";
             }
-            else if (!stageUnlocked)
+            else if (!string.IsNullOrEmpty(toolRequirements))
             {
-                cookingToolButtonText.text = $"{toolName} (가게 {requiredStage}단계 필요)";
+                cookingToolButtonText.text = $"{toolName}\n{toolRequirements}";
             }
             else
             {

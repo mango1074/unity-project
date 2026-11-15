@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66dd67b714ff8214893c0e27cf641fb8, type: 3}
+  m_Name: StoreRankCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::StoreRankCatalog
+  ranks:
+  - title: "\uC0C8\uB0B4\uAE30 \uC2DD\uB2F9"
+    sales: 0
+    varieties: 0
+    days: 0
+    rushServes: 0
+    highMonsterVarieties: 0
+    rating: 0
+    toolIndices: 
+    recipes: []
+  - title: "\uB3D9\uB124 \uB9DB\uC9D1"
+    sales: 10
+    varieties: 2
+    days: 1
+    rushServes: 0
+    highMonsterVarieties: 0
+    rating: 5
+    toolIndices: 02000000
+    recipes:
+    - {fileID: 11400000, guid: 4edbb83ab63856e499e32ab3e29cbb5c, type: 2}
+  - title: "\uC778\uAE30 \uC2DD\uB2F9"
+    sales: 0
+    varieties: 0
+    days: 2
+    rushServes: 3
+    highMonsterVarieties: 0
+    rating: 6
+    toolIndices: 03000000
+    recipes:
+    - {fileID: 11400000, guid: c68a09816141dbd41ad4367a2062f125, type: 2}
+  - title: "\uBA85\uBB3C \uC2DD\uB2F9"
+    sales: 0
+    varieties: 0
+    days: 4
+    rushServes: 0
+    highMonsterVarieties: 3
+    rating: 7
+    toolIndices: 04000000
+    recipes:
+    - {fileID: 11400000, guid: ca3f77b5ebc540745bc50cb7cce15475, type: 2}

@@ -29,6 +29,33 @@ public class StoreStageLayout : MonoBehaviour
     [SerializeField] private PurchasableTable[] tables;
     [SerializeField] private Tilemap collisionTilemap;
 
+    private Tilemap placementFloor;
+    internal Tilemap PlacementFloor
+    {
+        get
+        {
+            if (placementFloor == null)
+                foreach (var map in GetComponentsInChildren<Tilemap>(true))
+                    if (map.name == "Ground_Tilemap") { placementFloor = map; break; }
+            return placementFloor;
+        }
+    }
+
+    internal Transform GetTableRoot(int index) =>
+        tables != null && index >= 0 && index < tables.Length ? tables[index]?.TableRoot?.transform : null;
+
+    internal bool TryGetTableRoot(TableSlot slot, out Transform root, out int index)
+    {
+        for (index = 0; index < TableCapacity; index++)
+        {
+            root = GetTableRoot(index);
+            if (root != null && root.gameObject.activeInHierarchy && slot.transform.IsChildOf(root)) return true;
+        }
+        root = null;
+        index = -1;
+        return false;
+    }
+
     public int StageNumber => stageNumber;
     public int TableCapacity => tables != null ? tables.Length : 0;
     public Tilemap CollisionTilemap

@@ -185,6 +185,8 @@ public class PlayerProgression : MonoBehaviour
 
     public bool HasSkill(PlayerSkill skill)
     {
+        if (skill == PlayerSkill.DoublePlateTray)
+            return GetInvested(InvestableStat.Management) >= PlayerSkillCatalog.DoublePlateTrayPoints;
         int index = (int)skill;
         return index >= 0 && index < learnedSkills.Length && learnedSkills[index];
     }

@@ -10,7 +10,7 @@ public enum PlayerSkill
     VarietyPractice, MasterRecipe, LearnFromFailure, SignatureDish, TastingCourse,
     FurnitureContract, EquipmentContract, ExpansionSavings, WorkshopSavings,
     BulkFurniture, FinalUpgrade, PremiumService, ExpressService,
-    DevelopmentDividend, ChainSales
+    DevelopmentDividend, ChainSales, DoublePlateTray
 }
 
 public sealed class PlayerSkillDefinition
@@ -27,6 +27,7 @@ public sealed class PlayerSkillDefinition
 // 각 배열은 10/20/30/40/50포인트 순서입니다. 같은 단계의 두 선택지는 서로 배타적입니다.
 public static class PlayerSkillCatalog
 {
+    internal const int DoublePlateTrayPoints = PlayerProgression.SkillMilestone;
     private static PlayerSkillDefinition S(PlayerSkill id, string description) =>
         new PlayerSkillDefinition(id, description);
     private static readonly PlayerSkillDefinition[] defence =

@@ -16,16 +16,29 @@ public sealed class GameSaveData
     public ProgressionSaveData progression;
     public SkillEffectsSaveData skills;
     public List<SavedChest> chests;
+    public List<SavedCookingJob> cookingJobs;
+    public List<SavedCookingJob> ovenJobs; // Legacy saves recorded oven jobs separately.
     public List<SavedItem> inventory = new List<SavedItem>();
     public string[] equipment;
     public SavedItem heldItem;
+    public SavedItem trayItem;
     public List<SavedFoodBuff> foodBuffs = new List<SavedFoodBuff>();
     public string recipeBook;
+    public List<string> dailyMenuRecipeIds;
+    public bool dailyMenuConfirmed;
+    public StoreMenuServiceSave menuService;
     public List<int> discoveredItems;
     public List<int> discoveredMonsters;
     public int minute, hour, day, month, season, year;
     public DishGrade[] ratingHistory;
     public DailyReportSaveData dailyReport;
+    public List<SavedTablePlacement> tablePlacements;
+    public List<SavedTableStyle> tableStyles;
+    public List<SavedStoreTile> storeTileEdits;
+    public List<SavedCookingToolPlacement> cookingToolPlacements;
+    public List<SavedStoreRelocation> storeRelocations;
+    public int skippedExpansionTiles;
+    public SavedItem servingCounterItem;
     public List<SavedTable> tableItems = new List<SavedTable>();
     public List<string> removedPickups = new List<string>();
     public List<SavedDrop> drops = new List<SavedDrop>();
@@ -86,6 +99,42 @@ public sealed class DailyReportSaveData
     public bool dayInProgress;
     public int revenue, servedCount, leftCount, turnedAwayCount, gradeSum;
     public float ratingAtDayStart;
+    public StorePeriodReport[] periods;
+    public StoreRankSaveData rankProgress;
+    public List<SavedDailyReport> history;
+}
+
+[Serializable]
+public struct SavedDailyReport
+{
+    public int day, month, year;
+    public Season season;
+    public int revenue, servedCount, leftCount, turnedAwayCount;
+    public float averageGrade, ratingBefore, ratingAfter;
+    public StorePeriodReport[] periods;
+    public StoreRankRecap rankRecap;
+
+    internal SavedDailyReport(DailyReport report, int month, Season season, int year)
+    {
+        day = report.Day;
+        this.month = month;
+        this.season = season;
+        this.year = year;
+        revenue = report.Revenue;
+        servedCount = report.ServedCount;
+        leftCount = report.LeftWithoutFoodCount;
+        turnedAwayCount = report.TurnedAwayCount;
+        averageGrade = report.AverageGrade;
+        ratingBefore = report.RatingBefore;
+        ratingAfter = report.RatingAfter;
+        periods = report.Periods;
+        rankRecap = null;
+    }
+
+    internal string DateLabel => $"{year}년 {TimeManager.FormatSeason(season)} {month}월 {day}일";
+
+    internal DailyReport ToReport() =>
+        new DailyReport(day, revenue, servedCount, leftCount, turnedAwayCount, averageGrade, ratingBefore, ratingAfter, periods);
 }
 
 

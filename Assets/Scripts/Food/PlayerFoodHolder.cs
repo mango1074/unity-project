@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public class PlayerFoodHolder : MonoBehaviour
 {
@@ -15,12 +17,80 @@ public class PlayerFoodHolder : MonoBehaviour
     private DishGrade heldDishGrade;
     private int heldPriceAdjustment;
     private FoodData heldFood;
+    private InventorySlot trayDish;
+
+    internal bool CanUseTray => StoreManager.Instance?.UsesDailyMenu == true &&
+        PlayerProgression.Current?.HasSkill(PlayerSkill.DoublePlateTray) == true;
+    internal InventorySlot TrayDish => trayDish;
+
+    internal bool TryLoadTray(Item item, DishGrade grade, int adjustment)
+    {
+        if (!CanUseTray || trayDish != null || item == null || item.itemType != ItemType.Dish) return false;
+        trayDish = new InventorySlot { item = item, count = 1,
+            dishGrade = DishGradeUtility.NormalizeForItem(item, grade), priceAdjustment = adjustment };
+        GameSaveManager.Instance?.Discoveries.Discover(item);
+        return true;
+    }
+
+    private bool TryStowHeldOnTray()
+    {
+        if (!TryLoadTray(heldItem, heldDishGrade, heldPriceAdjustment)) return false;
+        TryTakeItem(out _);
+        return true;
+    }
+
+    private bool TryTakeTrayToHand()
+    {
+        if (trayDish == null || !TryHoldItem(trayDish.item, trayDish.dishGrade, trayDish.priceAdjustment)) return false;
+        trayDish = null;
+        return true;
+    }
+
+    internal InventorySlot TakeTrayDish()
+    {
+        var taken = trayDish;
+        trayDish = null;
+        return taken;
+    }
 
     public bool HasItem => heldItem != null || heldFood != null;
     public bool HasFood => HasItem;
     public Item HeldItem => heldItem;
     public DishGrade HeldDishGrade => heldDishGrade;
     public int HeldPriceAdjustment => heldPriceAdjustment;
+
+    private void Update()
+    {
+        if (Keyboard.current == null || !Keyboard.current.tKey.wasPressedThisFrame) return;
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        if (selected != null && (selected.GetComponent<TMPro.TMP_InputField>() != null ||
+            selected.GetComponent<UnityEngine.UI.InputField>() != null)) return;
+        TryUseTray();
+    }
+
+    internal bool TryUseTray()
+    {
+        var manager = Manager.Instance;
+        if (manager == null || manager.player == null || !transform.IsChildOf(manager.player.transform) ||
+            !manager.CanAct || manager.isAttacking || Time.timeScale <= 0f || GameSaveManager.BlocksGameplayInput ||
+            !CanUseTray) return false;
+
+        var dish = trayDish;
+        if (dish != null)
+        {
+            if (!TryTakeTrayToHand())
+            {
+                GameSaveManager.Instance?.SetNotice("쟁반의 요리를 꺼내려면 손을 비워 주세요.");
+                return false;
+            }
+            GameSaveManager.Instance?.SetNotice($"쟁반에서 꺼낸 요리 · {dish.item.itemName}");
+            return true;
+        }
+
+        if (!TryStowHeldOnTray()) return false;
+        GameSaveManager.Instance?.SetNotice($"쟁반에 올린 요리 · {trayDish.item.itemName}");
+        return true;
+    }
 
     private void Awake()
     {

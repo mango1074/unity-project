@@ -49,4 +49,10 @@ public class CameraFollow : MonoBehaviour
     {
         transform.position = GetTargetPosition();
     }
+
+    internal void SnapToTraveler(Transform traveler, Vector2 destination)
+    {
+        if (target != traveler) return;
+        transform.position = new Vector3(destination.x + offset.x, destination.y + offset.y, cameraZ);
+    }
 }

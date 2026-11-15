@@ -22,13 +22,9 @@ public class EnemyTimeSpawner : MonoBehaviour
     [SerializeField] private List<SpawnEntry> schedule = new List<SpawnEntry>();
     [Header("Boss After All Normal Enemies Are Defeated")]
     [SerializeField] private EncounterSpawnPoint bossSpawnPoint;
-<<<<<<< Updated upstream
-    [SerializeField] private Enemy bossPrefab;
-    [SerializeField] private Enemy secondBossPrefab;
-=======
     [SerializeField] private EnemySpawnSelection bossEnemy = new EnemySpawnSelection(EnemyKind.Boss);
     [SerializeField, HideInInspector] private Enemy bossPrefab;
->>>>>>> Stashed changes
+    [SerializeField] private Enemy secondBossPrefab;
     [SerializeField] private BossHealthHUD bossHealthHUD;
     [Tooltip("보스 광역 패턴의 중심. 비워두면 이 오브젝트의 BoxCollider2D 중심을 사용합니다.")]
     [SerializeField] private Transform bossSkillCenter;
@@ -44,11 +40,8 @@ public class EnemyTimeSpawner : MonoBehaviour
     private int nextEntry;
     private int pending;
     private Enemy boss;
-<<<<<<< Updated upstream
     private bool secondBossRequested;
-=======
     private Enemy resolvedBossPrefab;
->>>>>>> Stashed changes
     public EncounterState State => state;
     public float Elapsed => elapsed;
     public int PendingSpawns => pending;
@@ -81,13 +74,9 @@ public class EnemyTimeSpawner : MonoBehaviour
     public void BeginEncounter()
     {
         if (!isActiveAndEnabled || state != EncounterState.Ready) return;
-<<<<<<< Updated upstream
-        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(bossPrefab)
-            || (secondBossPrefab != null && !bossSpawnPoint.CanSpawn(secondBossPrefab)))
-=======
         resolvedBossPrefab = ResolvePrefab(bossEnemy, bossPrefab);
-        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(resolvedBossPrefab))
->>>>>>> Stashed changes
+        if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(resolvedBossPrefab)
+            || (secondBossPrefab != null && !bossSpawnPoint.CanSpawn(secondBossPrefab)))
         { Fail("보스 프리팹과 활성 소환 지점을 설정하세요."); return; }
         timeline.Clear();
         foreach (SpawnEntry entry in schedule)

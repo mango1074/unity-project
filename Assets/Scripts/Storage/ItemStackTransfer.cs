@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>Moves a stack atomically after checking destination capacity and overflow.</summary>
 public static class ItemStackTransfer
 {
+    public const int MaxStackCount = 999;
     public static InventorySlot FindStack(List<InventorySlot> items, Item item, DishGrade grade, int adjustment)
     {
         var normalized = DishGradeUtility.NormalizeForItem(item, grade);
@@ -18,8 +19,9 @@ public static class ItemStackTransfer
         var stack = FindStack(items, item, grade, adjustment);
         if (stack == null && items.Count >= capacity)
         { message = "받는 쪽의 빈 칸이 부족합니다."; return false; }
-        if (stack != null && (stack.count < 0 || stack.count > int.MaxValue - amount))
-        { message = "한 묶음에 더 이상 보관할 수 없습니다."; return false; }
+        int count = stack != null ? stack.count : 0;
+        if (amount > MaxStackCount || count < 0 || count > MaxStackCount - amount)
+        { message = "한 묶음은 최대 999개까지 보관할 수 있습니다."; return false; }
         message = string.Empty;
         return true;
     }
@@ -40,7 +42,11 @@ public static class ItemStackTransfer
             source[index].count <= 0 || amount <= 0)
         { message = "옮길 아이템이 없습니다."; return false; }
         var slot = source[index];
-        int count = Mathf.Min(amount, slot.count);
+        var destinationStack = FindStack(destination, slot.item, slot.dishGrade, slot.priceAdjustment);
+        int remaining = MaxStackCount - Mathf.Clamp(destinationStack?.count ?? 0, 0, MaxStackCount);
+        if (remaining == 0)
+        { message = "받는 묶음이 이미 999개로 가득 찼습니다."; return false; }
+        int count = Mathf.Min(Mathf.Min(amount, slot.count), remaining);
         if (!CanAdd(destination, capacity, slot.item, slot.dishGrade, slot.priceAdjustment, count, out message)) return false;
         AddChecked(destination, slot.item, slot.dishGrade, slot.priceAdjustment, count);
         slot.count -= count;
