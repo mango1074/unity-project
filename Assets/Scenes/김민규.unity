@@ -740,7 +740,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -7
+      value: -8
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.y
@@ -100089,7 +100089,6 @@ MonoBehaviour:
   progressFillImage: {fileID: 864895311}
   statusText: {fileID: 596390047}
   foodImage: {fileID: 1486349807}
-  totalDuration: 8
   successStart: 0.6
   successEnd: 0.82
   flipStart: 0.3
@@ -100399,8 +100398,6 @@ MonoBehaviour:
   sliceEffectPrefab: {fileID: 4709185158512220043, guid: 1e2ee60084b4d0241b77e55a70a75254, type: 3}
   sliceEffectArea: {fileID: 2043753284}
   interactDistance: 2
-  progressPerPress: 0.1
-  progressDecaySpeed: 0.15
   sliceEffectLifetime: 0.2
   sliceEffectRandomRange: {x: 80, y: 40}
   sliceEffectScaleRange: {x: 0.8, y: 1.2}
@@ -105879,6 +105876,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7398967531323007336, guid: 73a27bfe3599b4b44a79419ac402e5b1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1473332024}
+    - targetCorrespondingSourceObject: {fileID: 7398967531323007336, guid: 73a27bfe3599b4b44a79419ac402e5b1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1038797256}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 73a27bfe3599b4b44a79419ac402e5b1, type: 3}
 --- !u!4 &244789341 stripped
@@ -107928,7 +107928,6 @@ MonoBehaviour:
   progressFillImage: {fileID: 484065591}
   statusText: {fileID: 1188574693}
   foodImage: {fileID: 49794823}
-  totalDuration: 7
   successStart: 0.72
   successEnd: 0.92
   flipStart: 0.32
@@ -108160,7 +108159,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -7
+      value: -8
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.y
@@ -108217,11 +108216,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -94.5
+      value: -104.5
       objectReference: {fileID: 0}
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 17.5
+      value: 16.5
       objectReference: {fileID: 0}
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.z
@@ -109636,6 +109635,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RecipeBookManager
   recipeDatabase: {fileID: 11400000, guid: 91ab22fa5a450d44b8956df4ea05b323, type: 2}
+  requireRecipeUnlockItems: 0
   saveFileName: recipe-book.json
   saveAutomatically: 1
   masteryGainPerDish: 5
@@ -112372,6 +112372,71 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
   m_PrefabInstance: {fileID: 478939921}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &481591185
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 244789341}
+    m_Modifications:
+    - target: {fileID: 1897743617985631353, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: enemy.data
+      value: 
+      objectReference: {fileID: 11400000, guid: b77c3e851a51ce74b96eb6d35d3cba2a, type: 2}
+    - target: {fileID: 1897743617985631353, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: enemyPoolIndex
+      value: -1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7963159964509904635, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+      propertyPath: m_Name
+      value: Spawner (5)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
 --- !u!1 &484065589
 GameObject:
   m_ObjectHideFlags: 0
@@ -112894,7 +112959,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -125.5
+      value: -126.5
       objectReference: {fileID: 0}
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -169090,7 +169155,6 @@ MonoBehaviour:
   progressFillImage: {fileID: 680876550}
   statusText: {fileID: 1655677100}
   foodImage: {fileID: 1053706042}
-  totalDuration: 10
   successStart: 0.68
   successEnd: 0.9
   flipStart: 0.3
@@ -174927,6 +174991,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1035976580}
   m_CullTransparentMesh: 1
+--- !u!4 &1038797256 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
+  m_PrefabInstance: {fileID: 481591185}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1045207746
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -176205,7 +176274,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -64.5
+      value: -61.5
       objectReference: {fileID: 0}
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -180663,8 +180732,6 @@ MonoBehaviour:
   sliceEffectPrefab: {fileID: 4709185158512220043, guid: 1e2ee60084b4d0241b77e55a70a75254, type: 3}
   sliceEffectArea: {fileID: 2043753284}
   interactDistance: 2
-  progressPerPress: 0.1
-  progressDecaySpeed: 0.15
   sliceEffectLifetime: 0.2
   sliceEffectRandomRange: {x: 80, y: 40}
   sliceEffectScaleRange: {x: 0.8, y: 1.2}
@@ -181072,6 +181139,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b90058d11141924bbbb064dd82551fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StoreExpansionManager
+  expansionContracts: {fileID: 0}
   moneyManager: {fileID: 1239933486}
   storeRoot: {fileID: 747860578}
   initialStageLayout: {fileID: 99398071}
@@ -200767,6 +200835,13 @@ MonoBehaviour:
     m_Bits: 128
   previewDashLength: 0.3
   previewDashGap: 0.25
+  maxPillarCount: 3
+  pillarColliderSize: {x: 0.65, y: 0.8}
+  pillarColliderOffset: {x: 0, y: 0}
+  pillarInstallOffset: {x: 0, y: 0, z: 0}
+  pillarVisualSize: {x: 0.16, y: 0.9}
+  pillarColor: {r: 1, g: 0.78, b: 0.05, a: 1}
+  pillarSortingOrder: 2
 --- !u!120 &1616699399
 LineRenderer:
   serializedVersion: 3
@@ -201270,6 +201345,7 @@ MonoBehaviour:
     kind: 1
     data: {fileID: 11400000, guid: 18b7188933c54f84c85db11abaa57d2b, type: 2}
   bossPrefab: {fileID: 0}
+  secondBossPrefab: {fileID: 0}
   bossHealthHUD: {fileID: 789647377}
   bossSkillCenter: {fileID: 0}
   onCompleted:
@@ -209238,7 +209314,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "L / Esc  \uB2EB\uAE30     \xB7     \uAC8C\uC784 \uC77C\uC2DC\uC815\uC9C0 \uC911"
+  m_Text: "L / Esc  \uB2EB\uAE30     \xB7     \uAC8C\uC784 \uC77C\uC2DC\uC815\uC9C0
+    \uC911"
 --- !u!222 &1814839054
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -209995,11 +210072,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 4
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
       propertyPath: m_LocalPosition.z
@@ -210131,7 +210208,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -94.5
+      value: -104.5
       objectReference: {fileID: 0}
     - target: {fileID: 581883993210520798, guid: 4f8dd04659222d949846b074cf08efa0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -246018,6 +246095,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeBookUI
   recipeBookManager: {fileID: 352352366}
   recipeDatabase: {fileID: 11400000, guid: 91ab22fa5a450d44b8956df4ea05b323, type: 2}
+  ingredientSources: {fileID: 0}
   panel: {fileID: 1411049984}
   contentRoot: {fileID: 1276309233}
   entryTemplate: {fileID: 346811701}

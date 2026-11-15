@@ -2,8 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// 한 칸 앞 3x3 → 같은 중심의 9x9(중앙 3x3 제외) → 15x15(중앙 9x9 제외) → 추적 재개.
-public class Boss2 : Enemy
+/// 바라보는 좌우 방향의 세 칸 앞 3x3 → 같은 중심의 9x9(중앙 3x3 제외) → 15x15(중앙 9x9 제외).
+public partial class Boss2 : Enemy
 {
     [Header("Ground Slam")]
     [SerializeField, Min(0f)] private float firstWarningTime = 0.8f;
@@ -22,36 +22,44 @@ public class Boss2 : Enemy
     private readonly List<int> triangles = new List<int>();
 
     protected override bool CanAttack() => base.CanAttack() && Time.time >= nextAttackTime;
+    protected override bool WantsPriorityAttack => completedNormalAttacks >= 2;
+    protected override bool CanDealContactDamage => !specialInProgress;
 
     protected override IEnumerator AttackRoutine()
     {
-        Vector2 toward = Target.position - CenterPosition;
-        Vector2 direction = toward.sqrMagnitude < 0.001f ? LastMoveDirection
-            : Mathf.Abs(toward.x) >= Mathf.Abs(toward.y)
-                ? (toward.x < 0f ? Vector2.left : Vector2.right)
-                : (toward.y < 0f ? Vector2.down : Vector2.up);
+        if (!BeginGroundEffect()) yield break;
+        specialInProgress = completedNormalAttacks >= 2;
+        if (specialInProgress)
+        {
+            CreateSkillAnchors();
+            // 일반공격 두 세트가 끝날 때마다 두 스킬 중 하나를 새로 고른다.
+            if (Random.Range(0, 2) == 0) yield return AlternatingFloorRoutine();
+            else yield return ChargeRoutine();
+            completedNormalAttacks = 0;
+        }
+        else
+        {
+            yield return GroundSlamRoutine();
+            completedNormalAttacks++;
+        }
+        ClearSkillObjects();
+        ClearGround();
+        specialInProgress = false;
+        DelayContactDamage(0.2f);
+        nextAttackTime = Time.time + Mathf.Max(0f, moveTime);
+    }
+
+    private IEnumerator GroundSlamRoutine()
+    {
+        // 위아래에 있는 플레이어를 향해 꺾지 않고 현재 외형의 좌우 방향을 사용한다.
+        Vector2 direction = HorizontalFacingDirection;
         LastMoveDirection = direction;
         // 한 칸은 항상 월드 1유닛으로 계산한다.
         // 세 타격의 중심을 한 번만 결정한다. 플레이어가 움직여도 안전지대는 이동하지 않는다.
-        Vector2 center = CenterPosition + direction;
+        Vector2 center = CenterPosition + direction * 3f;
         Rect[] inner = { new Rect(center - Vector2.one * 1.5f, Vector2.one * 3f) };
         Rect[] ring = RingAreas(center, 9f, 3f);
         Rect[] outerRing = RingAreas(center, 15f, 9f);
-        Material material = groundMaterial != null ? groundMaterial : Resources.Load<Material>("EnemySpawn/Dirt");
-        if (material == null)
-        {
-            Debug.LogError("Boss1 Ground Material을 연결하세요. 예고 없는 공격은 취소합니다.", this);
-            nextAttackTime = Time.time + 1f;
-            yield break;
-        }
-        ClearGround();
-        effectRoot = new GameObject("Boss1 Ground Warning and Cracks");
-        effectMesh = new Mesh { name = "Boss1 ground mesh" };
-        effectMesh.MarkDynamic();
-        effectRoot.AddComponent<MeshFilter>().sharedMesh = effectMesh;
-        var renderer = effectRoot.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = material;
-        renderer.sortingOrder = 5;
         yield return Slam(inner, direction, firstWarningTime);
         yield return Slam(ring, direction, secondWarningTime);
         yield return Slam(outerRing, direction, thirdWarningTime);
@@ -63,9 +71,26 @@ public class Boss2 : Enemy
             yield return null;
             elapsed += Time.deltaTime;
         }
+    }
+
+    private bool BeginGroundEffect()
+    {
+        Material material = groundMaterial != null ? groundMaterial : Resources.Load<Material>("EnemySpawn/Dirt");
+        if (material == null)
+        {
+            Debug.LogError("Boss2 Ground Material을 연결하세요. 예고 없는 공격은 취소합니다.", this);
+            nextAttackTime = Time.time + 1f;
+            return false;
+        }
         ClearGround();
-        nextAttackTime = Time.time + Mathf.Max(0f, moveTime);
-        // 종료하면 Enemy.RunAttack이 물리 상태와 이동을 복구한다.
+        effectRoot = new GameObject("Boss2 Ground Warning and Cracks");
+        effectMesh = new Mesh { name = "Boss2 ground mesh" };
+        effectMesh.MarkDynamic();
+        effectRoot.AddComponent<MeshFilter>().sharedMesh = effectMesh;
+        var renderer = effectRoot.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.sortingOrder = 5;
+        return true;
     }
 
     private IEnumerator Slam(Rect[] areas, Vector2 direction, float warningTime)
@@ -143,6 +168,10 @@ public class Boss2 : Enemy
                     new Color(0.55f, 0.36f, 0.17f, alpha));
             }
         }
+        UploadGroundMesh();
+    }
+    private void UploadGroundMesh()
+    {
         effectMesh.Clear(); effectMesh.SetVertices(vertices); effectMesh.SetColors(colors);
         effectMesh.SetTriangles(triangles, 0); effectMesh.RecalculateBounds();
     }
@@ -167,8 +196,17 @@ public class Boss2 : Enemy
         if (effectMesh != null) Destroy(effectMesh);
         effectRoot = null; effectMesh = null;
     }
-    protected override void OnInitialized() { base.OnInitialized(); ClearGround(); nextAttackTime = 0f; }
-    protected override void OnDeath() { ClearGround(); base.OnDeath(); }
-    protected override void OnDisable() { base.OnDisable(); ClearGround(); }
-    private void OnDestroy() => ClearGround();
+    protected override void OnInitialized()
+    {
+        base.OnInitialized(); ClearGround(); ClearSkillObjects();
+        completedNormalAttacks = 0; specialInProgress = false; nextAttackTime = 0f;
+        skillCenter = CenterPosition;
+    }
+    protected override void OnDeath() { ClearSkillObjects(); ClearGround(); base.OnDeath(); }
+    protected override void OnDisable()
+    {
+        base.OnDisable(); ClearSkillObjects(); ClearGround();
+        completedNormalAttacks = 0; specialInProgress = false;
+    }
+    private void OnDestroy() { ClearSkillObjects(); ClearGround(); }
 }

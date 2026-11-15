@@ -11,11 +11,22 @@ public class KnifeShoot : MonoBehaviour
     [Header("Throw Preview")]
     [SerializeField, Min(0.01f)] private float previewDashLength = 0.25f;
     [SerializeField, Min(0.01f)] private float previewDashGap = 0.15f;
+    [Header("Knife Pillar")]
+    [SerializeField, Min(1)] private int maxPillarCount = 1;
+    [SerializeField] private Vector2 pillarColliderSize = new Vector2(0.65f, 0.8f);
+    [SerializeField] private Vector2 pillarColliderOffset = Vector2.zero;
+    [SerializeField] private Vector3 pillarInstallOffset = Vector3.zero;
+    [SerializeField] private Vector2 pillarVisualSize = new Vector2(0.16f, 0.9f);
+    [SerializeField] private Color pillarColor = new Color(1f, 0.78f, 0.05f, 1f);
+    [SerializeField] private int pillarSortingOrder = 2;
 
     private Camera mainCamera;
     private LineRenderer previewLine;
     private readonly List<LineRenderer> previewDashes = new List<LineRenderer>();
+    private readonly Queue<GameObject> installedPillars = new Queue<GameObject>();
     private Transform firePoint;       // 화살이 생성될 위치 (플레이어의 위치)
+    private static Sprite pillarShapeSprite;
+    private int obstacleLayer;
     private int throwHitLayerMask;
     private float lastFireTime = -999f;
     private bool isAiming = false;
@@ -27,6 +38,10 @@ public class KnifeShoot : MonoBehaviour
         previewLine = GetComponent<LineRenderer>();
         previewLine.enabled = false;
         previewDashes.Add(previewLine);
+
+        obstacleLayer = LayerMask.NameToLayer("Obstacle");
+        if (obstacleLayer < 0)
+            Debug.LogError("Obstacle 레이어가 없어 칼 기둥을 설치할 수 없습니다.", this);
 
         int enemyLayer = LayerMask.NameToLayer("Enemy");
         if (enemyLayer < 0)
@@ -42,8 +57,16 @@ public class KnifeShoot : MonoBehaviour
     }
     void Update()
     {
-        if (Mouse.current == null || Manager.Instance == null || !Manager.Instance.CanAct ||
+        if (Manager.Instance == null || !Manager.Instance.CanAct ||
             (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+        {
+            CancelAim();
+            return;
+        }
+
+        HandlePillarInput();
+
+        if (Mouse.current == null)
         {
             CancelAim();
             return;
@@ -161,6 +184,95 @@ public class KnifeShoot : MonoBehaviour
         for (int i = 0; i < previewDashes.Count; i++)
             previewDashes[i].enabled = false;
     }
+
+    private void HandlePillarInput()
+    {
+        if (Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame)
+            return;
+
+        InstallPillar();
+    }
+
+    private void InstallPillar()
+    {
+        // 칼에 끌려가는 중 기존 발판을 교체하면 박힌 지점이 사라질 수 있으므로 설치하지 않는다.
+        if (obstacleLayer < 0 || Manager.Instance.isKnifeStuck)
+            return;
+
+        while (installedPillars.Count >= maxPillarCount)
+        {
+            GameObject oldestPillar = installedPillars.Dequeue();
+            if (oldestPillar != null)
+                Destroy(oldestPillar);
+        }
+
+        GameObject pillar = new GameObject("Knife Pillar");
+        pillar.layer = obstacleLayer;
+        pillar.transform.position = firePoint.position + pillarInstallOffset;
+
+        CreatePillarVisual(pillar.transform);
+
+        BoxCollider2D pillarCollider = pillar.AddComponent<BoxCollider2D>();
+        pillarCollider.isTrigger = true;
+        pillarCollider.size = pillarColliderSize;
+        pillarCollider.offset = pillarColliderOffset;
+
+        installedPillars.Enqueue(pillar);
+    }
+
+    private void CreatePillarVisual(Transform pillar)
+    {
+        Sprite shape = GetPillarShapeSprite();
+        float halfHeight = pillarVisualSize.y * 0.5f;
+        Color highlightColor = Color.Lerp(pillarColor, Color.white, 0.25f);
+        Color baseColor = Color.Lerp(pillarColor, Color.black, 0.2f);
+
+        CreatePillarPart(pillar, "Body", Vector2.zero, pillarVisualSize,
+            pillarColor, pillarSortingOrder, shape);
+        CreatePillarPart(pillar, "Top", new Vector2(0f, halfHeight),
+            new Vector2(pillarVisualSize.x * 1.8f, 0.1f), highlightColor,
+            pillarSortingOrder + 1, shape);
+        CreatePillarPart(pillar, "Base", new Vector2(0f, -halfHeight),
+            new Vector2(pillarVisualSize.x * 2f, 0.12f), baseColor,
+            pillarSortingOrder + 1, shape);
+    }
+
+    private static void CreatePillarPart(Transform parent, string partName, Vector2 localPosition,
+        Vector2 size, Color color, int sortingOrder, Sprite shape)
+    {
+        GameObject part = new GameObject(partName);
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+        SpriteRenderer renderer = part.AddComponent<SpriteRenderer>();
+        renderer.sprite = shape;
+        renderer.color = color;
+        renderer.sortingOrder = sortingOrder;
+    }
+
+    private static Sprite GetPillarShapeSprite()
+    {
+        if (pillarShapeSprite != null)
+            return pillarShapeSprite;
+
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+        {
+            name = "Knife Pillar Shape",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        texture.SetPixel(0, 0, Color.white);
+        texture.Apply();
+
+        pillarShapeSprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f),
+            new Vector2(0.5f, 0.5f), 1f);
+        pillarShapeSprite.name = "Knife Pillar Shape";
+        pillarShapeSprite.hideFlags = HideFlags.HideAndDontSave;
+        return pillarShapeSprite;
+    }
+
     private void Shoot() // 마우스 방향으로 칼을 생성하고 발사
     {
         lastFireTime = Time.time;

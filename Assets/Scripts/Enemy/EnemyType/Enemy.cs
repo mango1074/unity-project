@@ -64,6 +64,9 @@ public class Enemy : MonoBehaviour
     protected Vector2 CenterPosition => rb.position + enemyData.centerOffset;
     protected Rigidbody2D Target => target;
     protected Animator Animator => anim;
+    protected Vector2 HorizontalFacingDirection => spumVisual != null
+        ? spumVisual.HorizontalFacingDirection
+        : (lastMoveDirection.x > 0f ? Vector2.right : Vector2.left);
     protected LayerMask PlayerInteractLayer => playerInteractLayer;
     protected float AttackDamage => damage;
     protected float AttackRange => attackDetectRange;

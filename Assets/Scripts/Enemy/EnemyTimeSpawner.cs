@@ -172,6 +172,9 @@ public class EnemyTimeSpawner : MonoBehaviour
                 if (boss is Boss1 bladeBoss)
                     bladeBoss.ActivateEncounter(bossSkillCenter != null
                         ? (Vector2)bossSkillCenter.position : (Vector2)GetComponent<BoxCollider2D>().bounds.center);
+                if (boss is Boss2 slamBoss)
+                    slamBoss.SetSkillCenter(bossSkillCenter != null
+                        ? (Vector2)bossSkillCenter.position : (Vector2)GetComponent<BoxCollider2D>().bounds.center);
                 state = EncounterState.BossActive;
                 if (bossHealthHUD != null) bossHealthHUD.Show(boss);
             }

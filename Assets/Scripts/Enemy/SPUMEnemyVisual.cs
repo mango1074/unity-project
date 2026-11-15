@@ -18,6 +18,8 @@ public class SPUMEnemyVisual : MonoBehaviour
     private float targetScaleX;
 
     public Animator AnimationController => spum != null ? spum._anim : null;
+    // 반전 중에는 현재 스케일이 0을 지나므로, 확정한 방향을 기준으로 한다.
+    public Vector2 HorizontalFacingDirection => targetScaleX < 0f ? Vector2.right : Vector2.left;
 
     private void OnEnable()
     {
