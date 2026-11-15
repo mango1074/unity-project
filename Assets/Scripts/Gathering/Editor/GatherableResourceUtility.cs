@@ -8,6 +8,8 @@ public static class GatherableResourceUtility
     private const string FishItemPath = "Assets/Data/Items/Ingredients/Fish.asset";
     private const string NestSpritePath = "Assets/Gif/Super_Retro_Collection/Resources/Characters/Animals/bird_additionnal_16x20.png";
     private const string NestSpriteName = "bird_additionnal_16x20_9";
+    private const string IngredientFolder = "Assets/Data/Items/Ingredients/";
+    private const string CropSheetFolder = "Assets/Gif/Super_Retro_Collection/Resources/Prefabs/Crops/Sprites/";
 
     [MenuItem("Tools/Gathering/사과나무 채집 지점 만들기")]
     public static void CreateAppleTree()
@@ -63,6 +65,87 @@ public static class GatherableResourceUtility
         Vector2[] fishPositions = { Vector2.zero };
         return CreateGatherable("FishingSpot (Gatherable)", "낚시터", FishItemPath, 1, 1, 4f, position,
             new Vector2(1f, 1f), Vector2.zero, "Fish", fishPositions, 0.5f, new Vector2(0f, 0.9f));
+    }
+
+    // cropSheet: Crops/Sprites의 crop_XX 번호
+    public static GameObject CreateCropAt(Vector3 position, string resourceName, string itemName, int cropSheet,
+        int ripeFrame, int seedlingFrame, int minCount = 1, int maxCount = 2)
+    {
+        GameObject root = CreateGatherable(itemName + "Crop (Gatherable)", resourceName, IngredientFolder + itemName + ".asset",
+            minCount, maxCount, 1.5f, position, new Vector2(1f, 1.2f), new Vector2(0f, 0.3f), "Ripe", new Vector2[0], 1f,
+            new Vector2(0f, 1.4f));
+        if (root == null)
+        {
+            return null;
+        }
+
+        Sprite[] frames = LoadCropFrames(cropSheet);
+        GameObject ripe = root.transform.Find("Ripe").gameObject;
+        AddSprite(ripe.transform, "Plant", GetFrame(frames, ripeFrame), 2);
+
+        var seedling = new GameObject("Seedling");
+        seedling.transform.SetParent(root.transform, false);
+        AddSprite(seedling.transform, "Plant", GetFrame(frames, seedlingFrame), 2);
+        seedling.SetActive(false);
+        SetDepletedVisual(root, seedling);
+        return root;
+    }
+
+    public static GameObject CreateForageAt(Vector3 position, string resourceName, string itemName, Vector2[] iconPositions,
+        float gatherSeconds = 1.5f)
+    {
+        return CreateGatherable(itemName + " (Gatherable)", resourceName, IngredientFolder + itemName + ".asset", 1, 2,
+            gatherSeconds, position, new Vector2(1.2f, 1f), new Vector2(0f, 0.1f), "Items", iconPositions, 0.6f,
+            new Vector2(0f, 0.9f));
+    }
+
+    public static GameObject CreateFruitTreeAt(Vector3 position, string resourceName, string itemName)
+    {
+        Vector2[] fruitPositions = { new Vector2(-0.35f, 0.75f), new Vector2(0.3f, 0.95f), new Vector2(0.05f, 0.4f) };
+        return CreateGatherable(itemName + "Tree (Gatherable)", resourceName, IngredientFolder + itemName + ".asset", 1, 3, 2f,
+            position, new Vector2(1.5f, 2f), new Vector2(0f, 0.5f), "Fruits", fruitPositions, 0.5f, new Vector2(0f, 1.7f));
+    }
+
+    private static Sprite[] LoadCropFrames(int cropSheet)
+    {
+        string path = CropSheetFolder + "crop_" + cropSheet.ToString("00") + ".png";
+        var frames = new System.Collections.Generic.List<Sprite>();
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+        {
+            if (asset is Sprite sprite)
+            {
+                frames.Add(sprite);
+            }
+        }
+        frames.Sort((a, b) => a.rect.x.CompareTo(b.rect.x));
+        if (frames.Count == 0)
+        {
+            Debug.LogWarning("[GatherableResource] " + path + " 에서 작물 그림을 찾지 못했습니다.");
+        }
+        return frames.ToArray();
+    }
+
+    private static Sprite GetFrame(Sprite[] frames, int index)
+    {
+        return frames.Length == 0 ? null : frames[Mathf.Clamp(index, 0, frames.Length - 1)];
+    }
+
+    private static void AddSprite(Transform parent, string objectName, Sprite sprite, int sortingOrder)
+    {
+        var spriteObject = new GameObject(objectName);
+        spriteObject.transform.SetParent(parent, false);
+        var renderer = spriteObject.AddComponent<SpriteRenderer>();
+        renderer.sprite = sprite;
+        renderer.sortingOrder = sortingOrder;
+    }
+
+    private static void SetDepletedVisual(GameObject root, GameObject visual)
+    {
+        var serialized = new SerializedObject(root.GetComponent<GatherableResource>());
+        SerializedProperty depleted = serialized.FindProperty("depletedVisuals");
+        depleted.arraySize = 1;
+        depleted.GetArrayElementAtIndex(0).objectReferenceValue = visual;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static GameObject CreateGatherable(string objectName, string resourceName, string itemPath, int minCount, int maxCount,
