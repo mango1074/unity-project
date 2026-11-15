@@ -36,6 +36,8 @@ public class GatherableResource : MonoBehaviour, IInteractable
     [Header("표시")]
     [Tooltip("채집할 수 있을 때만 켜 둘 오브젝트(열매 그림 등)입니다.")]
     [SerializeField] private GameObject[] availableVisuals = new GameObject[0];
+    [Tooltip("채집한 뒤 다시 열릴 때까지만 켜 둘 오브젝트입니다.")]
+    [SerializeField] private GameObject[] depletedVisuals = new GameObject[0];
     [Tooltip("채집 게이지 위치입니다. 이 오브젝트 기준입니다.")]
     [SerializeField] private Vector2 barOffset = new Vector2(0f, 1.2f);
     [SerializeField] private Vector2 barSize = new Vector2(1f, 0.14f);
@@ -276,16 +278,22 @@ public class GatherableResource : MonoBehaviour, IInteractable
 
     private void ApplyVisuals()
     {
-        if (availableVisuals == null)
+        SetActiveAll(availableVisuals, isAvailable);
+        SetActiveAll(depletedVisuals, !isAvailable);
+    }
+
+    private static void SetActiveAll(GameObject[] visuals, bool active)
+    {
+        if (visuals == null)
         {
             return;
         }
 
-        foreach (GameObject visual in availableVisuals)
+        foreach (GameObject visual in visuals)
         {
             if (visual != null)
             {
-                visual.SetActive(isAvailable);
+                visual.SetActive(active);
             }
         }
     }
