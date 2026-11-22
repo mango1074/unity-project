@@ -263325,6 +263325,130 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2879443777849945219, guid: 3960fd2ab0997e846bd2c0b97d639e60, type: 3}
   m_PrefabInstance: {fileID: 1392642544}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1394863772
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1394863774}
+  - component: {fileID: 1394863773}
+  m_Layer: 0
+  m_Name: FirstDayTutorial
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1394863773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394863772}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6785acd3a1619cd4e8b6cfb53e3fb8e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FirstDayTutorial
+  playOnNewGame: 1
+  startHour: 5
+  recipe: {fileID: 11400000, guid: ce028caa6e06aeb4b88bce1cb5bb9541, type: 2}
+  scroll: {fileID: 11400000, guid: 3ff77106d1a1c084fbc295f0326d7af0, type: 2}
+  ingredientCount: 3
+  requiredTools: 2
+  storeExit: {fileID: 488905355}
+  storeEntrance: {fileID: 1368966636}
+  caveEntrance: {fileID: 725062279}
+  caveHallExit: {fileID: 1854156460}
+  caveGate: {fileID: 1558364681}
+  caveExit: {fileID: 628039505}
+  farmExit: {fileID: 1808727533}
+  forestExit: {fileID: 960962108}
+  scrollChest: {fileID: 2014115535}
+  ingredientChest: {fileID: 1959291825}
+  managementNpc: {fileID: 1047646196}
+  steps:
+  - title: "\uAC00\uAC8C \uBC16\uC73C\uB85C \uB098\uAC00\uAE30"
+    detail: "WASD\uB85C \uC6C0\uC9C1\uC5EC \uC544\uB798\uCABD \uBB38\uC73C\uB85C
+      \uB098\uAC00\uC138\uC694."
+    goal: 0
+  - title: "\uB808\uC2DC\uD53C \uB450\uB8E8\uB9C8\uB9AC \uAEBC\uB0B4\uAE30"
+    detail: "\uB450\uB8E8\uB9C8\uB9AC \uC0C1\uC790\uB97C \uC88C\uD074\uB9AD\uD574
+      \uC5F4\uACE0 '\uBC24\uBE5B \uBC84\uC12F\uAD6C\uC774 \uB808\uC2DC\uD53C'\uB97C
+      \uD074\uB9AD\uD558\uC138\uC694.{0}"
+    goal: 1
+  - title: "\uB808\uC2DC\uD53C \uBC30\uC6B0\uAE30"
+    detail: "I\uB85C \uC778\uBCA4\uD1A0\uB9AC\uB97C \uC5F4\uC5B4 \uB450\uB8E8\uB9C8\uB9AC\uB97C
+      \uD074\uB9AD\uD574 \uC190\uC5D0 \uB4E4\uACE0, \uCC3D\uC744 \uB2EB\uC740 \uB4A4
+      F\uB97C \uB204\uB974\uC138\uC694."
+    goal: 2
+  - title: "\uC7AC\uB8CC \uCC59\uAE30\uAE30"
+    detail: "\uBAAC\uC2A4\uD130 \uC7AC\uB8CC \uC0C1\uC790\uB97C \uC5F4\uACE0 '\uBC24\uBE5B
+      \uBC84\uC12F'\uC744 Shift+\uD074\uB9AD\uD574 \uBAA8\uB450 \uAEBC\uB0B4\uC138\uC694."
+    goal: 3
+  - title: "\uC7AC\uB8CC \uC9C1\uC811 \uCC44\uC9D1\uD558\uAE30"
+    detail: "\uC5F4\uB9E4\uB098 \uB465\uC9C0\uC5D0 \uB2E4\uAC00\uAC00 \uB9C8\uC6B0\uC2A4
+      \uC67C\uCABD \uBC84\uD2BC\uC744 \uAFB9 \uB204\uB974\uACE0 \uC788\uC73C\uC138\uC694.
+      \uB2E4 \uC790\uB77C\uBA74 \uB2E4\uC2DC \uCC44\uC9D1\uD560 \uC218 \uC788\uC5B4\uC694."
+    goal: 4
+  - title: "\uC870\uB9AC \uB3C4\uAD6C \uC0AC\uAE30"
+    detail: "'\uACBD\uC601' \uB2F4\uB2F9\uC744 \uC88C\uD074\uB9AD\uD558\uACE0 '\uC124\uBE44
+      \uAD6C\uB9E4'\uC5D0\uC11C \uB3C4\uB9C8\uC640 \uD654\uB85C\uB97C \uC0AC\uC138\uC694."
+    goal: 5
+  - title: "\uC624\uB298\uC758 \uBA54\uB274 \uC815\uD558\uAE30"
+    detail: "E\uB85C \uC218\uCCA9\uC744 \uC5F4\uACE0 \uB808\uC2DC\uD53C\uBD81 \uBAA9\uB85D\uC744
+      \uB0B4\uB824 \uBC24\uBE5B \uBC84\uC12F\uAD6C\uC774\uB97C \uACE0\uB978 \uB4A4,
+      '\uC624\uB298\uC758 \uBA54\uB274'\uC5D0\uC11C \uB4F1\uB85D\uD558\uACE0 \uD655\uC815\uD558\uC138\uC694."
+    goal: 6
+  - title: "\uCCAB \uC694\uB9AC \uB9CC\uB4E4\uAE30"
+    detail: "\uAC00\uAC8C \uC548 \uD654\uB85C\uB97C \uC88C\uD074\uB9AD\uD558\uACE0
+      E\uB85C \uAC00\uC5F4, \uB178\uB780 \uC628\uB3C4\uC5D0\uC11C \uB2E4\uC2DC E\uB97C
+      \uB204\uB974\uACE0 E\uB85C \uAEBC\uB0B4\uC138\uC694."
+    goal: 7
+  - title: "\uAC00\uAC8C \uC5F4\uAE30"
+    detail: "\uC624\uC804 6\uC2DC\uC5D0 \uBB38\uC774 \uC5F4\uB9BD\uB2C8\uB2E4. \uAC00\uAC8C
+      \uC548\uC5D0 \uC788\uC5B4\uC57C \uC190\uB2D8\uC774 \uB4E4\uC5B4\uC640\uC694."
+    goal: 8
+  - title: "\uC190\uB2D8\uC5D0\uAC8C \uC11C\uBE59\uD558\uAE30"
+    detail: "\uC8FC\uBB38\uD55C \uC190\uB2D8\uC758 \uD14C\uC774\uBE14\uC5D0 \uC694\uB9AC\uB97C
+      \uB4E4\uACE0 \uB2E4\uAC00\uAC00 \uC88C\uD074\uB9AD\uD558\uC138\uC694."
+    goal: 9
+  - title: "\uBAAC\uC2A4\uD130 \uC0AC\uB0E5\uD558\uAE30"
+    detail: "\uC190\uB2D8\uC744 \uB2E4 \uB9DE\uC558\uC73C\uBA74 \uC0AC\uB2E4\uB9AC
+      \uC544\uB798 \uB3D9\uAD74\uC5D0\uC11C \uBAAC\uC2A4\uD130\uB97C \uC7A1\uC73C\uC138\uC694.
+      \uC88C\uD074\uB9AD \uBCA0\uAE30 \xB7 \uC6B0\uD074\uB9AD \uCE7C \uB358\uC9C0\uAE30"
+    goal: 10
+  - title: "\uC7AC\uB8CC \uC90D\uAE30"
+    detail: "\uBAAC\uC2A4\uD130\uAC00 \uB5A8\uC5B4\uB728\uB9B0 \uC7AC\uB8CC\uC5D0
+      \uB2E4\uAC00\uAC00 \uC88C\uD074\uB9AD\uD558\uC138\uC694."
+    goal: 11
+  - title: "\uD558\uB8E8 \uC815\uC0B0\uD558\uAE30"
+    detail: "\uC601\uC5C5\uC740 20\uC2DC\uC5D0 \uB05D\uB098\uACE0, \uB0A8\uC740 \uC190\uB2D8\uC774
+      \uB098\uAC00\uBA74 \uC815\uC0B0\uD45C\uAC00 \uB098\uC635\uB2C8\uB2E4. \uADF8\uB54C\uAE4C\uC9C0
+      \uC7A5\uC0AC\uD558\uAC70\uB098 \uC0AC\uB0E5\uD558\uC138\uC694."
+    goal: 12
+  endTitle: "\uCCAB\uB0A0 \uC548\uB0B4 \uB05D!"
+  endDetail: "\uB0AE\uC5D0\uB294 \uC7A5\uC0AC, \uBC24\uC5D0\uB294 \uC0AC\uB0E5. \uBAAC\uC2A4\uD130
+    \uC694\uB9AC\uB85C \uCD5C\uACE0\uC758 \uC2DD\uB2F9\uC744 \uB9CC\uB4E4\uC5B4 \uBCF4\uC138\uC694."
+--- !u!4 &1394863774
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394863772}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1395489862
 GameObject:
   m_ObjectHideFlags: 0
@@ -407159,3 +407283,4 @@ SceneRoots:
   - {fileID: 1230324001}
   - {fileID: 1085514175}
   - {fileID: 1658204470}
+  - {fileID: 1394863774}

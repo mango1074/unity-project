@@ -70,6 +70,8 @@ public partial class DailyReportManager : MonoBehaviour
     private bool dayInProgress;
     private bool subscribedToStoreHours;
     private bool subscribedToReportUI;
+    private bool gameFrozen, previousInteracting;
+    private float previousTimeScale;
 
     private int revenue;
     private int servedCount;
@@ -85,7 +87,8 @@ public partial class DailyReportManager : MonoBehaviour
     internal float PreviousServiceRating => history.Count == 0 ? 5f : history[history.Count - 1].ratingAfter;
     public bool IsDayInProgress => dayInProgress;
 
-    public bool IsClosingOrShowing => closeOutRoutine != null || (reportUI != null && reportUI.IsShowing);
+    // 오늘의 메뉴를 쓰는 가게는 남은 손님을 기다리는 동안에도 조리와 저장을 할 수 있다.
+    public bool IsClosingOrShowing => (closeOutRoutine != null && midnightClock == null) || (reportUI != null && reportUI.IsShowing);
 
     public DailyReportSaveData CaptureState() => new DailyReportSaveData
     {
@@ -107,6 +110,7 @@ public partial class DailyReportManager : MonoBehaviour
         history.Clear();
         if (data.history != null) history.AddRange(data.history);
         RestoreRank(data.rankProgress);
+        if (midnightClock != null && !storeManager.IsStoreOpen) StartCloseOut();
     }
 
     private void Awake()
@@ -238,21 +242,30 @@ public partial class DailyReportManager : MonoBehaviour
             return;
         }
 
-        if (midnightClock != null || !dayInProgress || closeOutRoutine != null)
-        {
-            return;
-        }
+        StartCloseOut();
+    }
 
+    private void StartCloseOut()
+    {
+        if (!dayInProgress || closeOutRoutine != null) return;
         closeOutRoutine = StartCoroutine(CloseOutDayRoutine());
     }
 
+    // 자정까지 정산하지 못했으면 바로 정산한다.
     private void HandleMidnight(int completedDay, int completedMonth, Season completedSeason, int completedYear)
+    {
+        if (closeOutRoutine != null) StopCoroutine(closeOutRoutine);
+        closeOutRoutine = null;
+        FinishDay(completedDay, completedMonth, completedSeason, completedYear);
+    }
+
+    private void FinishDay(int day, int month, Season season, int year)
     {
         if (!dayInProgress) return;
 
         dayInProgress = false;
-        DailyReport report = BuildReport(completedDay);
-        history.Add(new SavedDailyReport(report, completedMonth, completedSeason, completedYear));
+        DailyReport report = BuildReport(day);
+        history.Add(new SavedDailyReport(report, month, season, year));
         EvaluateRank();
         var record = history[history.Count - 1];
         record.rankRecap = CloseRankDay();
@@ -284,6 +297,9 @@ public partial class DailyReportManager : MonoBehaviour
     /// 마감 후 남은 손님이 식사와 계산을 마칠 때까지 기다렸다가 정산합니다.
     private IEnumerator CloseOutDayRoutine()
     {
+        // 마감으로 돌려보낸 손님까지 집계된 뒤에 시작한다.
+        yield return null;
+
         if (waitForRemainingCustomers)
         {
             float deadline = Time.time + maximumWaitSeconds;
@@ -292,6 +308,15 @@ public partial class DailyReportManager : MonoBehaviour
             {
                 yield return new WaitForSeconds(0.5f);
             }
+        }
+
+        if (midnightClock != null)
+        {
+            // 조리 화면이나 대화창 위에 겹쳐 뜨지 않게 한다.
+            while (Manager.Instance != null && Manager.Instance.isInteracting) yield return null;
+            closeOutRoutine = null;
+            FinishDay(midnightClock.CurrentDay, midnightClock.CurrentMonth, midnightClock.CurrentSeason, midnightClock.CurrentYear);
+            yield break;
         }
 
         dayInProgress = false;
@@ -341,7 +366,28 @@ public partial class DailyReportManager : MonoBehaviour
             TimeManager.Instance.SetPaused(true);
         }
 
+        FreezeGame();
         reportUI.Show(report, rankRecap);
+    }
+
+    // 사냥 중에 정산표가 떠도 공격받지 않게 한다.
+    private void FreezeGame()
+    {
+        if (!pauseTimeWhileShown || gameFrozen || Manager.Instance == null) return;
+        gameFrozen = true;
+        previousTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
+        previousInteracting = Manager.Instance.isInteracting;
+        Time.timeScale = 0f;
+        Manager.Instance.isInteracting = true;
+    }
+
+    private void UnfreezeGame()
+    {
+        if (!gameFrozen) return;
+        gameFrozen = false;
+        if (GameSaveManager.BlocksGameplayInput) return;
+        Time.timeScale = previousTimeScale;
+        if (Manager.Instance != null) Manager.Instance.isInteracting = previousInteracting;
     }
 
     private void HandleReportConfirmed()
@@ -350,6 +396,8 @@ public partial class DailyReportManager : MonoBehaviour
         {
             TimeManager.Instance.SetPaused(false);
         }
+
+        UnfreezeGame();
     }
 
     [ContextMenu("Test/정산표 미리보기")]
@@ -371,6 +419,8 @@ public partial class DailyReportManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        UnfreezeGame();
+
         if (midnightClock != null)
         {
             midnightClock.OnMidnight -= HandleMidnight;

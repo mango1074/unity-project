@@ -27,6 +27,9 @@ public class StoreRatingManager : MonoBehaviour
 
     public event Action OnRatingChanged;
 
+    // 튜토리얼 동안 평점이 내려가지 않게 한다.
+    internal bool PreventDrop { get; set; }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -51,6 +54,8 @@ public class StoreRatingManager : MonoBehaviour
             return;
         }
 
+        float ratingBefore = CurrentRating;
+        DishGrade[] historyBefore = PreventDrop ? CaptureHistory() : null;
         recentDishGrades.Enqueue(grade);
 
         while (recentDishGrades.Count > recentDishSampleSize)
@@ -59,6 +64,7 @@ public class StoreRatingManager : MonoBehaviour
         }
 
         RecalculateRating();
+        if (PreventDrop && CurrentRating < ratingBefore) RestoreHistory(historyBefore);
     }
 
     // 손님이 음식을 받지 못하고 떠났을 때 호출해서 평점에 반영
