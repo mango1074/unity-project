@@ -146,6 +146,26 @@ MonoBehaviour:
   recoveryTime: 0.6
   moveTime: 1.2
   groundMaterial: {fileID: 2100000, guid: 82827add1c4297e48bf6f40556769680, type: 2}
+  bossHealthHUD: {fileID: 0}
+  meteorArena: {fileID: 0}
+  meteorCount: 6
+  meteorWarningTime: 0.75
+  meteorFallTime: 0.45
+  meteorGap: 0.15
+  meteorHeight: 8
+  vanishRiseTime: 0.45
+  landingHeight: 2.5
+  landingWarningTime: 1
+  landingDropTime: 0.25
+  landingRecoveryTime: 0.5
+  chargeWarningTime: 1.2
+  chargeSpeed: 16
+  chargeWidth: 2
+  wallStunTime: 3.5
+  chargeMissRecovery: 0.6
+  chargeWallLayers:
+    serializedVersion: 2
+    m_Bits: 128
 --- !u!1001 &898561218150815320
 PrefabInstance:
   m_ObjectHideFlags: 0

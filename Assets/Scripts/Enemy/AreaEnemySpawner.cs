@@ -22,7 +22,7 @@ public class AreaEnemySpawner : MonoBehaviour
     {
         if (!isActiveAndEnabled || hasTriggered) return false;
         if (sequence == null) sequence = GetComponent<EnemySpawnSequence>();
-        if (!sequence.TrySpawn()) return false;
+        if (!sequence.TrySpawn(alwaysChasePlayer: true)) return false;
         hasTriggered = true;
         onTriggered.Invoke();
         return true;

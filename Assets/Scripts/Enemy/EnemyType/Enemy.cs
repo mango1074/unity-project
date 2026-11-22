@@ -16,6 +16,7 @@ public class Enemy : MonoBehaviour
     [SerializeField] private LayerMask playerInteractLayer;
     [SerializeField] private SPUMEnemyVisual spumVisual;
     private bool initialized;
+    private bool alwaysChaseFromSpawn;
 
     [Header("Spawn")]
     [SerializeField, Min(0f)] private float spawnActionDelay = 0.5f;
@@ -71,6 +72,12 @@ public class Enemy : MonoBehaviour
     protected float AttackDamage => damage;
     protected float AttackRange => attackDetectRange;
     protected float DetectionRange => followDetectRange;
+    protected virtual bool AlwaysChasesPlayer => enemyData != null && enemyData.kind == EnemyKind.Boss;
+    public bool HasUnlimitedAggro => alwaysChaseFromSpawn || AlwaysChasesPlayer;
+
+    /// Init 후 소환한 쪽에서 호출한다. 일반 풀 재사용 시에는 다시 기본 인지 범위를 사용한다.
+    public void SetAlwaysChasePlayer(bool enabled) => alwaysChaseFromSpawn = enabled;
+    protected bool CanDetectTarget(float distance) => HasUnlimitedAggro || distance <= followDetectRange;
     protected float AttackImpactDelay => Mathf.Max(0f, attackDur);
     protected float Health => health;
     // 사망 페이드가 끝나기 전에도 전투 관리자가 처치 여부를 확인할 수 있다.
@@ -118,6 +125,7 @@ public class Enemy : MonoBehaviour
     /// <summary>풀에서 꺼낸 적의 공통 상태를 초기화한다.</summary>
     public virtual void Init()
     {
+        alwaysChaseFromSpawn = false;
         StopCurrentAttack();
         if (deathCoroutine != null) StopCoroutine(deathCoroutine);
         isDying = false;
@@ -217,7 +225,7 @@ public class Enemy : MonoBehaviour
     protected virtual bool CanAttack() => true;
 
     // 궁수는 공격 대기 중에도 사거리 안에서는 제자리에 선다.
-    protected virtual bool ShouldChaseTarget(float distance) => distance <= followDetectRange;
+    protected virtual bool ShouldChaseTarget(float distance) => CanDetectTarget(distance);
 
     // 보스의 시간제 패턴은 일반 공격 사거리 밖에서도 시작할 수 있다.
     // 진행 중인 공격과 소환 직후 대기는 FixedUpdate의 기존 검사로 보호된다.

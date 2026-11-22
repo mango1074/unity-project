@@ -29,7 +29,9 @@ public class EnemySpawnSequence : MonoBehaviour
         }
     }
 
-    public bool TrySpawn()
+    public bool TrySpawn() => TrySpawn(false);
+
+    public bool TrySpawn(bool alwaysChasePlayer)
     {
         if (!isActiveAndEnabled || IsSpawning || HasLivingEnemy) return false;
         if (Manager.Instance == null || Manager.Instance.pool == null) return false;
@@ -55,11 +57,11 @@ public class EnemySpawnSequence : MonoBehaviour
             return false;
         }
         IsSpawning = true;
-        routine = StartCoroutine(SpawnRoutine(pool, kind, data));
+        routine = StartCoroutine(SpawnRoutine(pool, kind, data, alwaysChasePlayer));
         return true;
     }
 
-    private IEnumerator SpawnRoutine(PoolManager pool, EnemyKind kind, EnemyData data)
+    private IEnumerator SpawnRoutine(PoolManager pool, EnemyKind kind, EnemyData data, bool alwaysChasePlayer)
     {
         // 예고 위치를 고정한다. 스포너가 움직여도 같은 흙 자리에서 등장한다.
         Vector3 position = spawnPoint != null ? spawnPoint.position : transform.position;
@@ -85,6 +87,7 @@ public class EnemySpawnSequence : MonoBehaviour
         var body = spawnedEnemy.GetComponent<Rigidbody2D>();
         if (body != null) body.position = position;
         spawnedEnemy.Init();
+        spawnedEnemy.SetAlwaysChasePlayer(alwaysChasePlayer);
         IsSpawning = false;
         routine = null;
     }

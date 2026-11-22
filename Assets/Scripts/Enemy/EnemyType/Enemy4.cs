@@ -23,7 +23,7 @@ public class Enemy4 : Enemy
     }
 
     protected override bool CanAttack() => Target != null
-        && Vector2.Distance(CenterPosition, Target.position) <= DetectionRange
+        && CanDetectTarget(Vector2.Distance(CenterPosition, Target.position))
         && Time.time >= nextShotAt - Mathf.Max(0f, arrowLaunchDelay);
 
     protected override bool ShouldChaseTarget(float distance) =>

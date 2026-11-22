@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// 바라보는 좌우 방향의 세 칸 앞 3x3 → 같은 중심의 9x9(중앙 3x3 제외) → 15x15(중앙 9x9 제외).
+/// 1페이즈는 3x3 → 9x9, 체력 절반부터 15x15와 강화된 특수 공격을 사용한다.
 public partial class Boss2 : Enemy
 {
     [Header("Ground Slam")]
@@ -14,6 +14,16 @@ public partial class Boss2 : Enemy
     [Tooltip("패턴 종료 후 즉시 재공격하지 않고 추적하는 시간")]
     [SerializeField, Min(0f)] private float moveTime = 1.2f;
     [SerializeField] private Material groundMaterial;
+    [Header("Phase Two (HP 50%)")]
+    [Tooltip("2페이즈의 연속 내려찍기 예고/타격 후 간격 배율. 첫 예고와 모션-피해 지연은 유지합니다.")]
+    [SerializeField, Range(0.2f, 1f)] private float phaseTwoSlamIntervalMultiplier = 0.55f;
+    private bool phaseTwo;
+    private bool attackPhaseTwo;
+    public bool IsPhaseTwo => phaseTwo;
+    [Header("Boss Health HUD")]
+    [Tooltip("비워두면 씬의 기존 보스 체력 바를 찾아 플레이어 감지 시 표시합니다.")]
+    [SerializeField] private BossHealthHUD bossHealthHUD;
+    private bool healthHUDShown;
     private float nextAttackTime;
     private GameObject effectRoot;
     private Mesh effectMesh;
@@ -22,18 +32,50 @@ public partial class Boss2 : Enemy
     private readonly List<int> triangles = new List<int>();
 
     protected override bool CanAttack() => base.CanAttack() && Time.time >= nextAttackTime;
+    protected override bool AlwaysChasesPlayer => true;
     protected override bool WantsPriorityAttack => completedNormalAttacks >= 2;
-    protected override bool CanDealContactDamage => !specialInProgress;
+    protected override bool CanDealContactDamage => !specialInProgress && !IsEntering;
+
+    protected override void FixedUpdate()
+    {
+        if (IsEntering) { Rigidbody.linearVelocity = Vector2.zero; return; }
+        UpdatePhase();
+        base.FixedUpdate();
+        if (healthHUDShown || IsDead || Target == null || bossHealthHUD == null) return;
+        if (specialInProgress || Vector2.Distance(CenterPosition, Target.position) <= Mathf.Max(DetectionRange, AttackRange))
+        {
+            bossHealthHUD.Show(this);
+            healthHUDShown = true;
+        }
+    }
+
+    private void UpdatePhase()
+    {
+        // 한 번 전환되면 회복하더라도 유지한다. 재소환 Init에서만 초기화한다.
+        if (!phaseTwo && !IsDead && MaxHealth > 0f && Health > 0f && Health <= MaxHealth * 0.5f)
+        {
+            phaseTwo = true;
+        }
+        if (phaseTwo && !IsDead && phaseFlames == null) phaseFlames = BossFlameAura.Create(this);
+    }
+
+    private void HideHealthHUD()
+    {
+        if (bossHealthHUD != null) bossHealthHUD.Hide(this);
+        healthHUDShown = false;
+    }
 
     protected override IEnumerator AttackRoutine()
     {
+        UpdatePhase();
+        // 이미 예고한 패턴 도중에는 횟수/속도를 바꾸지 않고 다음 공격부터 강화한다.
+        attackPhaseTwo = phaseTwo;
         if (!BeginGroundEffect()) yield break;
         specialInProgress = completedNormalAttacks >= 2;
         if (specialInProgress)
         {
-            CreateSkillAnchors();
             // 일반공격 두 세트가 끝날 때마다 두 스킬 중 하나를 새로 고른다.
-            if (Random.Range(0, 2) == 0) yield return AlternatingFloorRoutine();
+            if (Random.Range(0, 2) == 0) yield return MeteorRoutine();
             else yield return ChargeRoutine();
             completedNormalAttacks = 0;
         }
@@ -55,19 +97,22 @@ public partial class Boss2 : Enemy
         Vector2 direction = HorizontalFacingDirection;
         LastMoveDirection = direction;
         // 한 칸은 항상 월드 1유닛으로 계산한다.
-        // 세 타격의 중심을 한 번만 결정한다. 플레이어가 움직여도 안전지대는 이동하지 않는다.
+        // 타격 중심은 한 번만 결정한다. 플레이어가 움직여도 안전지대는 이동하지 않는다.
         Vector2 center = CenterPosition + direction * 3f;
         Rect[] inner = { new Rect(center - Vector2.one * 1.5f, Vector2.one * 3f) };
         Rect[] ring = RingAreas(center, 9f, 3f);
         Rect[] outerRing = RingAreas(center, 15f, 9f);
-        yield return Slam(inner, direction, firstWarningTime);
-        yield return Slam(ring, direction, secondWarningTime);
-        yield return Slam(outerRing, direction, thirdWarningTime);
+        float interval = attackPhaseTwo ? Mathf.Clamp(phaseTwoSlamIntervalMultiplier, 0.2f, 1f) : 1f;
+        float hold = 0.25f * interval;
+        yield return Slam(inner, direction, firstWarningTime, hold);
+        yield return Slam(ring, direction, secondWarningTime * interval, hold);
+        if (attackPhaseTwo) yield return Slam(outerRing, direction, thirdWarningTime * interval, hold);
+        Rect[] lastArea = attackPhaseTwo ? outerRing : ring;
         float elapsed = 0f;
         float recovery = Mathf.Max(0.05f, recoveryTime);
         while (elapsed < recovery)
         {
-            Draw(outerRing, false, elapsed + 0.25f, 1f - elapsed / recovery);
+            Draw(lastArea, false, elapsed + hold, 1f - elapsed / recovery);
             yield return null;
             elapsed += Time.deltaTime;
         }
@@ -93,7 +138,7 @@ public partial class Boss2 : Enemy
         return true;
     }
 
-    private IEnumerator Slam(Rect[] areas, Vector2 direction, float warningTime)
+    private IEnumerator Slam(Rect[] areas, Vector2 direction, float warningTime, float holdTime)
     {
         float warning = Mathf.Max(0f, warningTime);
         float delay = Mathf.Max(0.01f, impactDelay);
@@ -117,7 +162,7 @@ public partial class Boss2 : Enemy
         foreach (Rect area in areas)
             if (DamagePlayerInBox(area.center, area.size)) break;
         elapsed = 0f;
-        while (elapsed < 0.25f)
+        while (elapsed < holdTime)
         {
             Draw(areas, false, elapsed, 1f);
             yield return null;
@@ -198,15 +243,27 @@ public partial class Boss2 : Enemy
     }
     protected override void OnInitialized()
     {
+        CancelEntrance();
+        ClearPhaseFlames();
         base.OnInitialized(); ClearGround(); ClearSkillObjects();
+        HideHealthHUD();
+        if (bossHealthHUD == null) bossHealthHUD = FindFirstObjectByType<BossHealthHUD>();
         completedNormalAttacks = 0; specialInProgress = false; nextAttackTime = 0f;
+        phaseTwo = false; attackPhaseTwo = false;
         skillCenter = CenterPosition;
     }
-    protected override void OnDeath() { ClearSkillObjects(); ClearGround(); base.OnDeath(); }
+    protected override void OnDeath() { CancelEntrance(); ClearPhaseFlames(); HideHealthHUD(); ClearSkillObjects(); ClearGround(); base.OnDeath(); }
     protected override void OnDisable()
     {
-        base.OnDisable(); ClearSkillObjects(); ClearGround();
+        CancelEntrance(); base.OnDisable(); ClearPhaseFlames(); HideHealthHUD(); ClearSkillObjects(); ClearGround();
         completedNormalAttacks = 0; specialInProgress = false;
     }
-    private void OnDestroy() { ClearSkillObjects(); ClearGround(); }
+    private void OnDestroy() { ClearPhaseFlames(); ClearSkillObjects(); ClearGround(); }
+
+    private BossFlameAura phaseFlames;
+    private void ClearPhaseFlames()
+    {
+        if (phaseFlames != null) { phaseFlames.gameObject.SetActive(false); Destroy(phaseFlames.gameObject); }
+        phaseFlames = null;
+    }
 }

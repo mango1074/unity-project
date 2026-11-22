@@ -58,11 +58,7 @@ public class ClickInteractor : MonoBehaviour
 
         if (rightClicked)
         {
-            ISecondaryInteractable secondaryInteractable =
-                hit.GetComponent<ISecondaryInteractable>() ??
-                hit.GetComponentInParent<ISecondaryInteractable>();
-
-            secondaryInteractable?.SecondaryInteract();
+            GetSecondaryInteractableUnderPointer()?.SecondaryInteract();
             return;
         }
 
@@ -82,6 +78,24 @@ public class ClickInteractor : MonoBehaviour
     public static bool IsPointerOverInteractable()
     {
         return Instance != null && Instance.GetColliderUnderPointer() != null;
+    }
+
+    // 줍기 전용 음식/아이템은 우클릭 조준을 막지 않는다. 테이블 등 실제 우클릭 기능만 우선한다.
+    public static bool IsPointerOverSecondaryInteractable()
+    {
+        return Instance != null && Instance.GetSecondaryInteractableUnderPointer() != null;
+    }
+
+    private ISecondaryInteractable GetSecondaryInteractableUnderPointer()
+    {
+        if (Mouse.current == null || targetCamera == null) return null;
+        Vector2 position = targetCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        foreach (Collider2D hit in Physics2D.OverlapPointAll(position, interactableLayer))
+        {
+            var secondary = hit.GetComponent<ISecondaryInteractable>() ?? hit.GetComponentInParent<ISecondaryInteractable>();
+            if (secondary != null) return secondary;
+        }
+        return null;
     }
 
     private Collider2D GetColliderUnderPointer()

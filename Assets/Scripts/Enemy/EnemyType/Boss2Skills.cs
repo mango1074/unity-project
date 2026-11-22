@@ -5,91 +5,33 @@ using UnityEngine;
 // Boss2의 특수 스킬 부분. 일반 내려찍기와 같은 경고/균열 메시를 사용한다.
 public partial class Boss2
 {
-    [Header("Alternating Floor Skill")]
-    [Tooltip("전투 중심을 기준으로 좌우로 나눌 범위. 1칸 = 월드 1유닛")]
-    [SerializeField] private Vector2 skillAreaSize = new Vector2(10f, 6f);
-    [SerializeField, Min(0.2f)] private float alternatingWarningTime = 1.6f;
-    [SerializeField, Min(1)] private int alternatingWaves = 3;
-    [SerializeField, Min(0f)] private float alternatingWaveGap = 0.35f;
-
     [Header("Charge Skill")]
     [SerializeField, Min(0.2f)] private float chargeWarningTime = 1.2f;
     [SerializeField, Min(0.1f)] private float chargeSpeed = 16f;
-    [SerializeField, Min(1f)] private float chargeDistance = 12f;
     [SerializeField, Min(0.5f)] private float chargeWidth = 2f;
-    [SerializeField, Min(0.1f)] private float wallStunTime = 2.2f;
+    [SerializeField, Min(0.1f)] private float wallStunTime = 3.5f;
     [SerializeField, Min(0.1f)] private float chargeMissRecovery = 0.6f;
-    [Tooltip("실제 벽 콜라이더만 검사합니다. 칼 걸이 트리거는 제외합니다.")]
+    [Tooltip("2페이즈 첫 충돌 후 두 번째 돌진 경고를 시작하기까지의 짧은 정지 시간")]
+    [SerializeField, Min(0f)] private float phaseTwoChargePause = 0.35f;
+    [Tooltip("실제 벽 콜라이더만 검사합니다. 트리거는 제외합니다.")]
     [SerializeField] private LayerMask chargeWallLayers = 1 << 7;
 
     private int completedNormalAttacks;
     private bool specialInProgress;
     private Vector2 skillCenter;
-    private readonly List<BossKnifeAnchor> skillAnchors = new List<BossKnifeAnchor>();
     private readonly List<RaycastHit2D> wallHits = new List<RaycastHit2D>();
     private const float WallSkin = 0.05f;
 
     public void SetSkillCenter(Vector2 center) => skillCenter = center;
 
-    private Rect SkillArea => new Rect(skillCenter - new Vector2(
-        Mathf.Max(4f, skillAreaSize.x), Mathf.Max(4f, skillAreaSize.y)) * 0.5f,
-        new Vector2(Mathf.Max(4f, skillAreaSize.x), Mathf.Max(4f, skillAreaSize.y)));
-
-    private IEnumerator AlternatingFloorRoutine()
-    {
-        Rect arena = SkillArea;
-        // 처음에는 플레이어가 서 있는 쪽부터 경고한다. 이후에는 무조건 좌우 교대한다.
-        bool hitLeft = Target == null || Target.position.x < arena.center.x;
-        for (int wave = 0; wave < Mathf.Max(1, alternatingWaves); wave++)
-        {
-            Rect left = new Rect(arena.xMin, arena.yMin, arena.width * 0.5f, arena.height);
-            Rect right = new Rect(arena.center.x, arena.yMin, arena.width * 0.5f, arena.height);
-            Rect danger = hitLeft ? left : right;
-            Rect safe = hitLeft ? right : left;
-            Vector2 direction = hitLeft ? Vector2.left : Vector2.right;
-            LastMoveDirection = direction;
-            float warning = Mathf.Max(0.2f, alternatingWarningTime);
-            float delay = Mathf.Max(0.01f, impactDelay);
-            float elapsed = 0f;
-            bool animated = false;
-            while (elapsed < warning + delay)
-            {
-                if (!animated && elapsed >= warning)
-                {
-                    PlayAttackAnimation(direction);
-                    animated = true;
-                }
-                DrawAlternating(danger, safe, true, elapsed / (warning + delay), 1f);
-                yield return null;
-                elapsed += Time.deltaTime;
-            }
-            // 빨간 예고 영역만 한 번 타격한다. 이동하는 동안에는 피해가 없다.
-            DamagePlayerInBox(danger.center, danger.size);
-            GroundSlamEffect.Play(danger.center, danger.size);
-            elapsed = 0f;
-            float linger = 0.25f + Mathf.Max(0f, alternatingWaveGap);
-            while (elapsed < linger)
-            {
-                DrawAlternating(danger, safe, false, elapsed, 1f - elapsed / linger);
-                yield return null;
-                elapsed += Time.deltaTime;
-            }
-            hitLeft = !hitLeft;
-        }
-    }
-
-    private void DrawAlternating(Rect danger, Rect safe, bool warning, float time, float alpha)
-    {
-        Draw(new[] { danger }, warning, time, alpha);
-        Box(safe, new Color(0.12f, 0.9f, 0.8f, 0.1f));
-        Line(safe.min, new Vector2(safe.xMax, safe.yMin), 0.04f, Color.cyan);
-        Line(new Vector2(safe.xMax, safe.yMin), safe.max, 0.04f, Color.cyan);
-        Line(safe.max, new Vector2(safe.xMin, safe.yMax), 0.04f, Color.cyan);
-        Line(new Vector2(safe.xMin, safe.yMax), safe.min, 0.04f, Color.cyan);
-        UploadGroundMesh();
-    }
-
     private IEnumerator ChargeRoutine()
+    {
+        int count = attackPhaseTwo ? 2 : 1;
+        for (int i = 0; i < count; i++)
+            yield return ChargeOnce(i == count - 1);
+    }
+
+    private IEnumerator ChargeOnce(bool stunOnImpact)
     {
         Vector2 origin = CenterPosition;
         Vector2 toward = Target != null ? Target.position - origin : HorizontalFacingDirection;
@@ -106,29 +48,44 @@ public partial class Boss2
             depth = Mathf.Max(depth, Mathf.Abs(direction.x) * size.x + Mathf.Abs(direction.y) * size.y);
             width = Mathf.Max(width, Mathf.Abs(side.x) * size.x + Mathf.Abs(side.y) * size.y);
         }
-        // 경고 시작 시 방향과 최대 도착점을 고정한다. 벽이 사라져도 예고 밖까지 달리지 않는다.
-        float planned = AvailableChargeDistance(bodies, direction, Mathf.Max(1f, chargeDistance), out bool plannedWall);
+        // 거리 제한 없이 실제 벽까지 예고한다. 방향은 경고 시작 시 고정한다.
+        float planned = AvailableChargeDistance(bodies, direction, Mathf.Infinity, out bool plannedWall);
+        // 벽이 전혀 없는 잘못된 전투장에서는 무한히 맵 밖으로 달리지 않는다.
+        if (!plannedWall)
+        {
+            yield return new WaitForSeconds(Mathf.Max(0.1f, chargeMissRecovery));
+            yield break;
+        }
         float warning = Mathf.Max(0.2f, chargeWarningTime);
         float delay = Mathf.Max(0.01f, impactDelay);
         float elapsed = 0f;
-        bool animated = false;
-        while (elapsed < warning + delay)
+        while (elapsed < warning)
         {
-            if (!animated && elapsed >= warning) { PlayAttackAnimation(direction); animated = true; }
             DrawChargeWarning(origin, direction, planned, depth, width, elapsed / (warning + delay));
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+        PlayAttackAnimation(direction);
+        elapsed = 0f;
+        while (elapsed < delay)
+        {
+            DrawChargeWarning(origin, direction, planned, depth, width, (warning + elapsed) / (warning + delay));
             yield return null;
             elapsed += Time.deltaTime;
         }
         bool hitPlayer = false;
         bool hitWall = false;
-        float traveled = 0f;
         var fixedFrame = new WaitForFixedUpdate();
-        do
+        while (!hitWall)
         {
             yield return fixedFrame;
-            float remaining = Mathf.Max(0f, planned - traveled);
+            // 경고 후 벽이 이동/사라져도 옛 도착점에서 멈추지 않고 현재 벽을 찾는다.
+            float wallDistance = AvailableChargeDistance(bodies, direction, Mathf.Infinity, out bool hasWall);
+            if (!hasWall) break;
+            DrawChargeWarning(origin, direction, Vector2.Distance(origin, CenterPosition) + wallDistance,
+                depth, width, 1f);
             // 마지막 이동도 조금 더 검사해 실제 벽 접촉 여부를 확인한다.
-            float step = Mathf.Min(Mathf.Max(0.1f, chargeSpeed) * Time.fixedDeltaTime, remaining);
+            float step = Mathf.Max(0.1f, chargeSpeed) * Time.fixedDeltaTime;
             float allowed = AvailableChargeDistance(bodies, direction, step + WallSkin * 2f, out bool wallAhead);
             hitWall = wallAhead && allowed <= step + 0.001f;
             step = Mathf.Min(step, allowed);
@@ -145,18 +102,18 @@ public partial class Boss2
                     new Vector2(step + depth, width), angle, PlayerInteractLayer);
                 if (hit != null) { DealDamageToPlayer(AttackDamage); hitPlayer = true; }
             }
-            traveled += step;
-            if (hitWall || remaining <= 0.001f || step <= 0f) break;
-        } while (traveled < planned - 0.001f);
+        }
 
         Rigidbody.linearVelocity = Vector2.zero;
-        // 계획된 벽이 그대로 있는지도 확인한다. 빈 공간에서 멈추면 기절하지 않는다.
-        if (!hitWall && plannedWall)
-            hitWall = AvailableChargeDistance(bodies, direction, WallSkin * 2f, out bool stillWall) <= WallSkin && stillWall;
         effectMesh.Clear();
         if (hitWall)
         {
             GroundSlamEffect.Play(CenterPosition, Vector2.one * 3f);
+            if (!stunOnImpact)
+            {
+                yield return new WaitForSeconds(Mathf.Max(0f, phaseTwoChargePause));
+                yield break;
+            }
             elapsed = 0f;
             while (elapsed < Mathf.Max(0.1f, wallStunTime))
             {
@@ -200,9 +157,6 @@ public partial class Boss2
         Vector2 end = origin + direction * (distance + depth * 0.5f);
         Quad(start - side, end - side, end + side, start + side,
             new Color(1f, 0.12f, 0.05f, Mathf.Lerp(0.15f, 0.65f, progress)));
-        Line(start, end, 0.06f, new Color(1f, 0.7f, 0.2f, 0.9f));
-        Line(end, end - direction * 0.7f + side * 0.5f, 0.08f, Color.yellow);
-        Line(end, end - direction * 0.7f - side * 0.5f, 0.08f, Color.yellow);
         UploadGroundMesh();
     }
 
@@ -219,27 +173,5 @@ public partial class Boss2
         UploadGroundMesh();
     }
 
-    private void CreateSkillAnchors()
-    {
-        ClearSkillObjects();
-        Rect area = SkillArea;
-        foreach (float x in new[] { -0.32f, 0.32f })
-        foreach (float y in new[] { -0.25f, 0.25f })
-        {
-            Vector2 position = area.center + new Vector2(area.width * x, area.height * y);
-            // 벽 내부에는 칼 걸이를 생성하지 않는다. 기존 플레이어 설치 기둥도 계속 사용할 수 있다.
-            var filter = new ContactFilter2D { useTriggers = false };
-            filter.SetLayerMask(chargeWallLayers);
-            var overlaps = new List<Collider2D>();
-            if (Physics2D.OverlapBox(position, new Vector2(0.7f, 0.9f), 0f, filter, overlaps) > 0) continue;
-            skillAnchors.Add(BossKnifeAnchor.Create(position));
-        }
-    }
-
-    private void ClearSkillObjects()
-    {
-        foreach (BossKnifeAnchor anchor in skillAnchors)
-            if (anchor != null) { anchor.gameObject.SetActive(false); Destroy(anchor.gameObject); }
-        skillAnchors.Clear();
-    }
+    private void ClearSkillObjects() => RestoreAirborne();
 }

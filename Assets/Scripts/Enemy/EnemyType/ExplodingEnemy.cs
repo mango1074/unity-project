@@ -11,9 +11,9 @@ public class ExplodingEnemy : Enemy
 
     private static readonly Vector2 ExplosionSize = new Vector2(4f, 4f);
 
-    // 감지는 detectRange, 자폭 시작은 부모의 AttackRange 검사로 구분한다.
+    // 감지 정책과 자폭 시작 거리(부모의 AttackRange 검사)를 구분한다.
     protected override bool CanAttack() => Target != null && !IsDead
-        && Vector2.Distance(CenterPosition, Target.position) <= Mathf.Max(0f, DetectionRange);
+        && CanDetectTarget(Vector2.Distance(CenterPosition, Target.position));
     protected override bool CanDealContactDamage => false;
     protected override bool CanMoveWhileAttacking => true;
 

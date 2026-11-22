@@ -165,6 +165,7 @@ public class EnemyTimeSpawner : MonoBehaviour
             if (state == EncounterState.Cancelled || state == EncounterState.Failed)
             { if (enemy != null) Destroy(enemy.gameObject); return; }
             if (enemy == null) { Fail("소환이 취소되거나 실패했습니다. 보스 단계로 건너뛰지 않습니다."); return; }
+            enemy.SetAlwaysChasePlayer(true);
             ownedEnemies.Add(enemy);
             if (isBoss)
             {

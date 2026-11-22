@@ -43,10 +43,7 @@ public class Boss1 : Enemy
     private Vector2 skillCenter;
     private Vector2 vanishedPosition;
     private bool isVanished;
-    private Renderer[] hiddenRenderers;
-    private bool[] previousRenderingOff;
-    private Collider2D[] hiddenColliders;
-    private bool[] previousColliderEnabled;
+    private BossAirborneState airborne;
 
     private GameObject flyingBlade;
 
@@ -63,6 +60,7 @@ public class Boss1 : Enemy
     }
 
     protected override bool WantsPriorityAttack => encounterActive && Time.time >= nextSkillAt;
+    protected override bool AlwaysChasesPlayer => true;
     protected override bool CanDealContactDamage => !isVanished;
 
     protected override IEnumerator AttackRoutine()
@@ -119,10 +117,10 @@ public class Boss1 : Enemy
             float t = elapsed / duration;
             // 착지의 역방향처럼 처음에는 빠르게 올라가고 위에서 감속한다.
             SetBodyPosition(vanishedPosition + Vector2.up * (height * (1f - (1f - t) * (1f - t))));
+            airborne.SetOpacity(1f - Mathf.SmoothStep(0f, 1f, t));
         }
 
-        for (int i = 0; i < hiddenRenderers.Length; i++)
-            if (hiddenRenderers[i] != null) hiddenRenderers[i].forceRenderingOff = true;
+        airborne.Hide();
         // 공중 좌표가 다음 패턴이나 풀 재사용의 기준 위치로 남지 않게 한다.
         SetBodyPosition(vanishedPosition);
     }
@@ -203,22 +201,8 @@ public class Boss1 : Enemy
     {
         vanishedPosition = Rigidbody.position;
         isVanished = true;
-        // GameObject를 비활성화하면 패턴 코루틴과 보스 HUD까지 멈추므로 외형/판정만 끈다.
-        // forceRenderingOff는 SPUM 애니메이션의 enabled/색상 키에 덮어써지지 않는다.
-        hiddenRenderers = GetComponentsInChildren<Renderer>(true);
-        previousRenderingOff = new bool[hiddenRenderers.Length];
-        for (int i = 0; i < hiddenRenderers.Length; i++)
-        {
-            previousRenderingOff[i] = hiddenRenderers[i].forceRenderingOff;
-            hiddenRenderers[i].forceRenderingOff = true;
-        }
-        hiddenColliders = GetComponentsInChildren<Collider2D>(true);
-        previousColliderEnabled = new bool[hiddenColliders.Length];
-        for (int i = 0; i < hiddenColliders.Length; i++)
-        {
-            previousColliderEnabled[i] = hiddenColliders[i].enabled;
-            hiddenColliders[i].enabled = false;
-        }
+        // GameObject는 유지해 코루틴/HUD를 멈추지 않고 외형과 피격 판정만 제어한다.
+        airborne = new BossAirborneState(this, Rigidbody);
     }
 
     private void SetBodyPosition(Vector2 position)
@@ -230,25 +214,19 @@ public class Boss1 : Enemy
 
     private void RestoreRenderers()
     {
-        if (hiddenRenderers == null) return;
-        for (int i = 0; i < hiddenRenderers.Length; i++)
-            if (hiddenRenderers[i] != null) hiddenRenderers[i].forceRenderingOff = previousRenderingOff[i];
+        airborne?.Show();
     }
 
     private void Reappear(Vector2? position = null)
     {
         if (!isVanished) return;
         // 정상 완료는 착지 위치, 중도 취소는 사라지기 전 위치로 복구한다.
-        SetBodyPosition(position ?? vanishedPosition);
-        Rigidbody.linearVelocity = Vector2.zero;
-        RestoreRenderers();
-        for (int i = 0; i < hiddenColliders.Length; i++)
-            if (hiddenColliders[i] != null)
-                hiddenColliders[i].enabled = !IsDead && previousColliderEnabled[i];
+        airborne?.Restore(position);
+        airborne = null;
         isVanished = false;
-        hiddenRenderers = null;
-        hiddenColliders = null;
     }
+
+    private void LateUpdate() => airborne?.ApplyOpacity();
 
     protected override void OnTriggerEnter2D(Collider2D collision)
     {
