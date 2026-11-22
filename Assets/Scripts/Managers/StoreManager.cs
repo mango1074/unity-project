@@ -13,7 +13,7 @@ public partial class StoreManager : MonoBehaviour
     public const int DailyMenuLimit = 3;
     private readonly List<CookingRecipe> dailyMenu = new List<CookingRecipe>(DailyMenuLimit);
 
-    public bool UsesDailyMenu => gameObject.scene.path == "Assets/Scenes/정은기.unity";
+    public bool UsesDailyMenu => TavernUiTheme.Supports(gameObject.scene.path);
     public IReadOnlyList<CookingRecipe> DailyMenu => dailyMenu;
     public bool DailyMenuConfirmed { get; private set; }
     public bool IsStoreOpen { get; private set; }

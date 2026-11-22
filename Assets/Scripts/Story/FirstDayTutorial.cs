@@ -1,0 +1,457 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public class FirstDayTutorial : MonoBehaviour
+{
+    private enum Goal
+    {
+        LeaveStore, TakeScroll, LearnRecipe, TakeIngredient, Gather, BuyTools, ConfirmMenu,
+        Cook, OpenStore, Serve, Hunt, PickUp, Settle
+    }
+
+    private enum Zone { Yard, Store, CaveHall, Cave, Farm, Forest }
+
+    [Serializable]
+    private class Step
+    {
+        public string title;
+        [TextArea(1, 3)] public string detail;
+        [HideInInspector] public Goal goal;
+
+        public Step(Goal goal, string title, string detail)
+        {
+            this.goal = goal;
+            this.title = title;
+            this.detail = detail;
+        }
+    }
+
+    [SerializeField] private bool playOnNewGame = true;
+    [Range(0, 23)] [SerializeField] private int startHour = 5;
+
+    [Header("첫 요리")]
+    [SerializeField] private CookingRecipe recipe;
+    [SerializeField] private Item scroll;
+    [Min(1)] [SerializeField] private int ingredientCount = 3;
+    [Min(1)] [SerializeField] private int requiredTools = 2;
+
+    [Header("길 안내")]
+    [SerializeField] private Transform storeExit;
+    [SerializeField] private Transform storeEntrance;
+    [SerializeField] private Transform caveEntrance;
+    [SerializeField] private Transform caveHallExit;
+    [SerializeField] private Transform caveGate;
+    [SerializeField] private Transform caveExit;
+    [SerializeField] private Transform farmExit;
+    [SerializeField] private Transform forestExit;
+    [SerializeField] private Transform scrollChest;
+    [SerializeField] private Transform ingredientChest;
+    [SerializeField] private Transform managementNpc;
+
+    [Header("안내 문구")]
+    [SerializeField] private Step[] steps =
+    {
+        new Step(Goal.LeaveStore, "가게 밖으로 나가기", "WASD로 움직여 아래쪽 문으로 나가세요."),
+        new Step(Goal.TakeScroll, "레시피 두루마리 꺼내기", "두루마리 상자를 좌클릭해 열고 '밤빛 버섯구이 레시피'를 클릭하세요.{0}"),
+        new Step(Goal.LearnRecipe, "레시피 배우기", "I로 인벤토리를 열어 두루마리를 클릭해 손에 들고, 창을 닫은 뒤 F를 누르세요."),
+        new Step(Goal.TakeIngredient, "재료 챙기기", "몬스터 재료 상자를 열고 '밤빛 버섯'을 Shift+클릭해 모두 꺼내세요."),
+        new Step(Goal.Gather, "재료 직접 채집하기", "열매나 둥지에 다가가 마우스 왼쪽 버튼을 꾹 누르고 있으세요. 다 자라면 다시 채집할 수 있어요."),
+        new Step(Goal.BuyTools, "조리 도구 사기", "'경영' 담당을 좌클릭하고 '설비 구매'에서 도마와 화로를 사세요."),
+        new Step(Goal.ConfirmMenu, "오늘의 메뉴 정하기", "E로 수첩을 열고 레시피북 목록을 내려 밤빛 버섯구이를 고른 뒤, '오늘의 메뉴'에서 등록하고 확정하세요."),
+        new Step(Goal.Cook, "첫 요리 만들기", "가게 안 화로를 좌클릭하고 E로 가열, 노란 온도에서 다시 E를 누르고 E로 꺼내세요."),
+        new Step(Goal.OpenStore, "가게 열기", "오전 6시에 문이 열립니다. 가게 안에 있어야 손님이 들어와요."),
+        new Step(Goal.Serve, "손님에게 서빙하기", "주문한 손님의 테이블에 요리를 들고 다가가 좌클릭하세요."),
+        new Step(Goal.Hunt, "몬스터 사냥하기", "손님을 다 맞았으면 사다리 아래 동굴에서 몬스터를 잡으세요. 좌클릭 베기 · 우클릭 칼 던지기"),
+        new Step(Goal.PickUp, "재료 줍기", "몬스터가 떨어뜨린 재료에 다가가 좌클릭하세요."),
+        new Step(Goal.Settle, "하루 정산하기", "영업은 20시에 끝나고, 남은 손님이 나가면 정산표가 나옵니다. 그때까지 장사하거나 사냥하세요.")
+    };
+    [SerializeField] private string endTitle = "첫날 안내 끝!";
+    [TextArea(1, 3)] [SerializeField] private string endDetail =
+        "낮에는 장사, 밤에는 사냥. 몬스터 요리로 최고의 식당을 만들어 보세요.";
+
+    private const float PollSeconds = 0.2f;
+    private const int ChestColumns = 6;
+    private const string NoIngredientHint = "재료가 떨어졌어요. 몬스터 재료 상자에서 밤빛 버섯을 더 꺼내세요.";
+    private const string NoDishHint = "낼 요리가 없어요. 화로에서 밤빛 버섯구이를 더 구우세요.";
+    private const string DishInBagHint = "요리가 인벤토리에 있어요. I를 눌러 클릭하면 손에 듭니다.";
+    private const string WaitGuestHint = "손님이 자리에 앉아 주문할 때까지 기다리세요.";
+
+    // 건너뛴 뒤 같은 실행에서 불러오기로 다시 뜨지 않게 한다.
+    private static bool skippedThisRun;
+
+    private TutorialPanel panel;
+    private InventoryManager inventory;
+    private int index = -1;
+    private int itemsBeforePickUp;
+    private float stepStartedAt;
+    private bool holdingClock;
+
+    public bool IsRunning => index >= 0;
+
+    private static DailyReportManager Report => DailyReportManager.Instance;
+    private Transform Player => Manager.Instance != null && Manager.Instance.player != null ? Manager.Instance.player.transform : null;
+    private Item Dish => recipe.ResultItem;
+    private Item Ingredient => recipe.Ingredients[0].Item;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => skippedThisRun = false;
+
+    private IEnumerator Start()
+    {
+        if (!playOnNewGame || recipe == null || scroll == null || GameSaveManager.Instance == null) yield break;
+        while (!IsSessionReady) yield return null;
+
+        bool isNewGame = GameSaveManager.Instance.CurrentSlot == 0;
+        if (isNewGame) skippedThisRun = false;
+        else if (skippedThisRun || !IsUnfinishedFirstDay) yield break;
+
+        inventory = FindAnyObjectByType<InventoryManager>();
+        if (inventory == null || Player == null || TimeManager.Instance == null) yield break;
+        if (isNewGame) SetStartTime();
+
+        panel = TutorialPanel.Create(transform, Skip);
+        for (index = 0; index < steps.Length; index++)
+        {
+            BeginStep();
+            if (IsDone(steps[index].goal)) continue;
+            while (!IsDone(steps[index].goal))
+            {
+                Refresh();
+                yield return new WaitForSecondsRealtime(PollSeconds);
+            }
+            panel.ShowDone(steps[index].title);
+            yield return new WaitForSecondsRealtime(0.9f);
+        }
+
+        index = -1;
+        ReleaseClock();
+        ProtectRating(false);
+        panel.Show(null, endTitle, endDetail, null);
+        float closeAt = Time.time + 10f;
+        while (Time.time < closeAt) yield return null;
+        panel.Close();
+    }
+
+    private void LateUpdate()
+    {
+        if (!IsRunning) return;
+        ProtectRating(true);
+        Goal goal = steps[index].goal;
+        // 준비하는 동안과 첫 손님을 맞을 때는 시간을 멈춘다.
+        bool hold = goal < Goal.OpenStore || goal == Goal.Serve;
+        TimeManager clock = TimeManager.Instance;
+        if (clock == null || (Report != null && Report.IsClosingOrShowing)) return;
+
+        if (hold && !clock.IsPaused)
+        {
+            clock.SetPaused(true);
+            holdingClock = true;
+        }
+        else if (!hold) ReleaseClock();
+    }
+
+    private void OnDisable()
+    {
+        ReleaseClock();
+        ProtectRating(false);
+    }
+
+    private static void ProtectRating(bool protect)
+    {
+        if (StoreRatingManager.Instance != null) StoreRatingManager.Instance.PreventDrop = protect;
+    }
+
+    private static bool IsSessionReady
+    {
+        get
+        {
+            GameSaveManager save = GameSaveManager.Instance;
+            return save != null && save.HasSession && !save.IsBusy && !save.MenuVisible;
+        }
+    }
+
+    private static bool IsUnfinishedFirstDay
+    {
+        get
+        {
+            TimeManager clock = TimeManager.Instance;
+            return clock != null && Report != null && Report.LifetimeSales == 0 && clock.CurrentYear == 1 &&
+                   clock.CurrentSeason == Season.Spring && clock.CurrentMonth == 1 && clock.CurrentDay == 1;
+        }
+    }
+
+    private void SetStartTime()
+    {
+        TimeManager clock = TimeManager.Instance;
+        clock.LoadTime(0, startHour, clock.CurrentDay, clock.CurrentMonth, clock.CurrentSeason, clock.CurrentYear);
+    }
+
+    private void ReleaseClock()
+    {
+        if (!holdingClock) return;
+        holdingClock = false;
+        if (TimeManager.Instance != null) TimeManager.Instance.SetPaused(false);
+    }
+
+    private void Skip()
+    {
+        skippedThisRun = true;
+        StopAllCoroutines();
+        index = -1;
+        ReleaseClock();
+        ProtectRating(false);
+        panel.Close();
+    }
+
+    private void BeginStep()
+    {
+        stepStartedAt = Time.time;
+        itemsBeforePickUp = CountAllItems();
+    }
+
+    private void Refresh()
+    {
+        Step step = steps[index];
+        string detail = step.detail;
+        Transform target = null;
+
+        switch (step.goal)
+        {
+            case Goal.LeaveStore: target = storeExit; break;
+            case Goal.TakeScroll:
+                target = scrollChest;
+                detail = detail.Replace("{0}", ScrollSlotHint);
+                break;
+            case Goal.TakeIngredient: target = ingredientChest; break;
+            case Goal.Gather: target = NearestGatherable(); break;
+            case Goal.BuyTools: target = managementNpc; break;
+            case Goal.Cook: target = CookTarget(ref detail); break;
+            case Goal.OpenStore: target = IsInStore ? null : storeEntrance; break;
+            case Goal.Serve: target = ServeTarget(ref detail); break;
+            case Goal.Hunt: target = HuntTarget(); break;
+            case Goal.PickUp: target = NearestPickUp(); break;
+        }
+
+        panel.Show($"첫날 안내 {index + 1} / {steps.Length}", step.title, detail, NextStop(target));
+    }
+
+    private bool IsDone(Goal goal)
+    {
+        StoreManager store = StoreManager.Instance;
+        switch (goal)
+        {
+            case Goal.LeaveStore:
+                return !IsInStore;
+            case Goal.TakeScroll:
+                return IsDone(Goal.LearnRecipe) || Count(scroll) > 0;
+            case Goal.LearnRecipe:
+                return RecipeBookManager.Instance != null && RecipeBookManager.Instance.IsUnlocked(recipe);
+            case Goal.TakeIngredient:
+                return Count(Ingredient) >= ingredientCount || HasDish || IsCooking;
+            case Goal.Gather:
+                return StoreExpansionManager.Instance.PurchasedCookingToolCount > 0 || HasGathered;
+            case Goal.BuyTools:
+                return StoreExpansionManager.Instance.PurchasedCookingToolCount >= requiredTools;
+            case Goal.ConfirmMenu:
+                return store.IsStoreOpen || store.DailyMenuConfirmed;
+            case Goal.Cook:
+                return HasDish;
+            case Goal.OpenStore:
+                return store.IsStoreOpen;
+            case Goal.Serve:
+                return Report != null && Report.LifetimeSales > 0;
+            case Goal.Hunt:
+                return HasDeadEnemy();
+            case Goal.Settle:
+                return Report != null && Report.History.Count > 0 && !Report.IsClosingOrShowing;
+            default:
+                return CountAllItems() > itemsBeforePickUp ||
+                       (Time.time - stepStartedAt > 2f && NearestPickUp() == null);
+        }
+    }
+
+    private Transform CookTarget(ref string detail)
+    {
+        if (Count(Ingredient) > 0 || IsCooking) return Station;
+        detail = NoIngredientHint;
+        return ingredientChest;
+    }
+
+    private Transform ServeTarget(ref string detail)
+    {
+        if (!HasDish) return RefillTarget(ref detail);
+        foreach (CustomerNPC customer in CustomerNPC.OrderingCustomers)
+        {
+            if (customer == null || customer.OrderTable == null) continue;
+            PlayerFoodHolder holder = inventory.ItemHolder;
+            if (holder != null && holder.HeldItem != Dish && Count(Dish) > 0) detail = DishInBagHint;
+            return customer.OrderTable.transform;
+        }
+        detail = WaitGuestHint;
+        return IsInStore ? null : storeEntrance;
+    }
+
+    private Transform RefillTarget(ref string detail)
+    {
+        if (Count(Ingredient) == 0 && !IsCooking)
+        {
+            detail = NoIngredientHint;
+            return ingredientChest;
+        }
+        detail = NoDishHint;
+        return Station;
+    }
+
+    private Transform HuntTarget()
+    {
+        if (ZoneOf(Player.position) != Zone.Cave) return caveGate;
+        Transform nearest = null;
+        float best = float.MaxValue;
+        foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsInactive.Exclude))
+        {
+            float distance = Vector2.Distance(enemy.transform.position, Player.position);
+            if (enemy.IsDead || distance >= best) continue;
+            best = distance;
+            nearest = enemy.transform;
+        }
+        return nearest;
+    }
+
+    private bool HasDeadEnemy()
+    {
+        foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsInactive.Exclude))
+            if (enemy.IsDead && Vector2.Distance(enemy.transform.position, Player.position) < 20f) return true;
+        return false;
+    }
+
+    private static bool HasGathered
+    {
+        get
+        {
+            foreach (GatherableResource resource in FindObjectsByType<GatherableResource>(FindObjectsInactive.Exclude))
+                if (!resource.IsAvailable) return true;
+            return false;
+        }
+    }
+
+    private Transform NearestGatherable()
+    {
+        Transform nearest = null;
+        float best = float.MaxValue;
+        foreach (GatherableResource resource in FindObjectsByType<GatherableResource>(FindObjectsInactive.Exclude))
+        {
+            float distance = Vector2.Distance(resource.transform.position, Player.position);
+            if (!resource.IsAvailable || ZoneOf(resource.transform.position) != Zone.Yard || distance >= best) continue;
+            best = distance;
+            nearest = resource.transform;
+        }
+        return nearest;
+    }
+
+    private Transform NearestPickUp()
+    {
+        Transform nearest = null;
+        float best = 15f;
+        foreach (ItemPickup pickup in FindObjectsByType<ItemPickup>(FindObjectsInactive.Exclude))
+        {
+            float distance = Vector2.Distance(pickup.transform.position, Player.position);
+            if (pickup.HasBeenPickedUp || distance >= best) continue;
+            best = distance;
+            nearest = pickup.transform;
+        }
+        return nearest;
+    }
+
+    // 두루마리는 그림이 모두 같아서 칸 위치를 알려 준다.
+    private string ScrollSlotHint
+    {
+        get
+        {
+            StorageChest chest = scrollChest.GetComponent<StorageChest>();
+            for (int i = 0; chest != null && i < chest.Items.Count; i++)
+                if (chest.Items[i] != null && chest.Items[i].item == scroll)
+                    return $" ({i / ChestColumns + 1}번째 줄 {i % ChestColumns + 1}번째 칸)";
+            return string.Empty;
+        }
+    }
+
+    private Transform Station
+    {
+        get
+        {
+            Stove stove = FindAnyObjectByType<Stove>();
+            return stove != null ? stove.transform : null;
+        }
+    }
+
+    private bool IsCooking
+    {
+        get
+        {
+            foreach (ICookingJobStation station in CookingRecipeIngredients.ActiveStations())
+                if (station.PendingOutput == Dish) return true;
+            return false;
+        }
+    }
+
+    private bool HasDish
+    {
+        get
+        {
+            if (Count(Dish) > 0) return true;
+            foreach (TableSlot table in StoreExpansionManager.Instance.GetAvailableTableSlots())
+                if (table != null && table.CurrentItem == Dish) return true;
+            return false;
+        }
+    }
+
+    private int Count(Item item)
+    {
+        int count = 0;
+        foreach (InventorySlot slot in inventory.items)
+            if (slot != null && slot.item == item) count += slot.count;
+        PlayerFoodHolder holder = inventory.ItemHolder;
+        if (holder != null && holder.HeldItem == item) count++;
+        return count;
+    }
+
+    private int CountAllItems()
+    {
+        int count = 0;
+        foreach (InventorySlot slot in inventory.items)
+            if (slot != null && slot.item != null) count += slot.count;
+        return count;
+    }
+
+    private bool IsInStore => ZoneOf(Player.position) == Zone.Store;
+
+    private Zone ZoneOf(Vector2 point)
+    {
+        if (point.y > 150f) return Zone.Store;
+        if (point.y < -45f) return point.x < 50f ? Zone.Farm : Zone.Forest;
+        if (point.x > -27f) return Zone.Yard;
+        return point.y > 0f ? Zone.Cave : Zone.CaveHall;
+    }
+
+    // 목적지가 다른 구역이면 거쳐 갈 문을 가리킨다.
+    private Transform NextStop(Transform target)
+    {
+        if (target == null) return null;
+        Zone here = ZoneOf(Player.position);
+        Zone there = ZoneOf(target.position);
+        if (here == there) return target;
+
+        switch (here)
+        {
+            case Zone.Store: return storeExit;
+            case Zone.Cave: return caveExit;
+            case Zone.CaveHall: return there == Zone.Cave ? caveGate : caveHallExit;
+            case Zone.Farm: return farmExit;
+            case Zone.Forest: return forestExit;
+            default:
+                return there == Zone.Store ? storeEntrance : there == Zone.Farm ? null : there == Zone.Forest ? null : caveEntrance;
+        }
+    }
+}

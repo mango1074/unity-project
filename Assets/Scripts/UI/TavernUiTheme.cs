@@ -5,7 +5,11 @@ using UnityEngine.UI;
 
 public static class TavernUiTheme
 {
-    private const string ScenePath = "Assets/Scenes/정은기.unity";
+    private static readonly string[] ScenePaths =
+    {
+        "Assets/Scenes/정은기.unity",
+        "Assets/Scenes/최이준.unity"
+    };
     private const string ResourcePath = "TavernUI/";
     private static readonly Vector2 ReferenceResolution = new Vector2(1280, 800);
 
@@ -19,7 +23,8 @@ public static class TavernUiTheme
 
     private static Sprite parchment, dark, button, inset, emblem, garnish, cornerHerbs;
 
-    public static bool Active => SceneManager.GetActiveScene().path == ScenePath;
+    public static bool Active => Supports(SceneManager.GetActiveScene().path);
+    internal static bool Supports(string scenePath) => System.Array.IndexOf(ScenePaths, scenePath) >= 0;
     public static Sprite Emblem => Active ? emblem ??= Resources.Load<Sprite>(ResourcePath + "Emblem") : null;
     public static Sprite Garnish => Active ? garnish ??= Resources.Load<Sprite>(ResourcePath + "Garnish") : null;
 
@@ -32,7 +37,7 @@ public static class TavernUiTheme
 
     private static void ApplyScene(Scene scene, LoadSceneMode mode)
     {
-        if (scene.path != ScenePath) return;
+        if (!Supports(scene.path)) return;
 
         var roots = scene.GetRootGameObjects();
         PlayerStatsWindow stats = null;

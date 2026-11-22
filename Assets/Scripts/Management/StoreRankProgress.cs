@@ -49,7 +49,7 @@ public partial class DailyReportManager
 
     private void InitializeRank()
     {
-        if (gameObject.scene.path == "Assets/Scenes/정은기.unity") rankCatalog = StoreRankCatalog.Load();
+        if (TavernUiTheme.Supports(gameObject.scene.path)) rankCatalog = StoreRankCatalog.Load();
     }
 
     private StoreRankSaveData CaptureRank() => rankCatalog == null ? null : new StoreRankSaveData
