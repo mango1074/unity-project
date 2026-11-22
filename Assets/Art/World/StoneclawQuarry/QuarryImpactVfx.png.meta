@@ -1,0 +1,765 @@
+fileFormatVersion: 2
+guid: 2aa50a665187f9e4d916a8adf75ef5ca
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7382186689859891990
+    second: QuarryImpactVfx_0
+  - first:
+      213: -1874437890391276693
+    second: QuarryImpactVfx_1
+  - first:
+      213: 3443358002927799049
+    second: QuarryImpactVfx_2
+  - first:
+      213: -6305720476738897208
+    second: QuarryImpactVfx_3
+  - first:
+      213: 4577383460569881198
+    second: QuarryImpactVfx_4
+  - first:
+      213: -1384808930487041742
+    second: QuarryImpactVfx_5
+  - first:
+      213: -2210395761810086440
+    second: QuarryImpactVfx_6
+  - first:
+      213: 5213743285946915887
+    second: QuarryImpactVfx_7
+  - first:
+      213: 5877996500846614632
+    second: QuarryImpactVfx_8
+  - first:
+      213: 5094043564549418575
+    second: QuarryImpactVfx_9
+  - first:
+      213: -3299069980375259088
+    second: QuarryImpactVfx_10
+  - first:
+      213: -4912885540750079665
+    second: QuarryImpactVfx_11
+  - first:
+      213: -8210167260475695572
+    second: QuarryImpactVfx_12
+  - first:
+      213: -6812530890889230310
+    second: QuarryImpactVfx_13
+  - first:
+      213: 3263151671803935283
+    second: QuarryImpactVfx_14
+  - first:
+      213: 2740273132423324244
+    second: QuarryImpactVfx_15
+  - first:
+      213: 3717081323193764545
+    second: QuarryImpactVfx_16
+  - first:
+      213: 2675801846983319487
+    second: QuarryImpactVfx_17
+  - first:
+      213: 6430594530484997198
+    second: QuarryImpactVfx_18
+  - first:
+      213: 2032923684451260549
+    second: QuarryImpactVfx_19
+  - first:
+      213: -4690538477073091529
+    second: QuarryImpactVfx_20
+  - first:
+      213: 8431265708513681888
+    second: QuarryImpactVfx_21
+  - first:
+      213: 5750779632224112024
+    second: QuarryImpactVfx_22
+  - first:
+      213: 9174425324519580965
+    second: QuarryImpactVfx_23
+  - first:
+      213: 1029964565019325348
+    second: QuarryImpactVfx_24
+  - first:
+      213: -1704554651586706896
+    second: QuarryImpactVfx_25
+  - first:
+      213: -2946251333892800458
+    second: QuarryImpactVfx_26
+  - first:
+      213: 7898894934978126220
+    second: QuarryImpactVfx_27
+  - first:
+      213: -1519241693670910614
+    second: QuarryImpactVfx_28
+  - first:
+      213: -3605458499355902464
+    second: QuarryImpactVfx_29
+  - first:
+      213: -2215308231825069435
+    second: QuarryImpactVfx_30
+  - first:
+      213: -3024594335628904680
+    second: QuarryImpactVfx_31
+  - first:
+      213: 8201871038165700238
+    second: QuarryImpactVfx_32
+  - first:
+      213: -7027962521310350627
+    second: QuarryImpactVfx_33
+  - first:
+      213: -8143579626617122956
+    second: QuarryImpactVfx_34
+  - first:
+      213: 4578975073100689692
+    second: QuarryImpactVfx_35
+  - first:
+      213: 310680736838832066
+    second: QuarryImpactVfx_36
+  - first:
+      213: -8727249256845327122
+    second: QuarryImpactVfx_37
+  - first:
+      213: 102168236282088899
+    second: QuarryImpactVfx_38
+  - first:
+      213: -8296807404248103459
+    second: QuarryImpactVfx_39
+  - first:
+      213: -2184880760025192199
+    second: QuarryImpactVfx_40
+  - first:
+      213: -3733419562453581963
+    second: QuarryImpactVfx_41
+  - first:
+      213: 5382916870713632694
+    second: QuarryImpactVfx_42
+  - first:
+      213: -8264864241144979017
+    second: QuarryImpactVfx_43
+  - first:
+      213: -4444935642702799195
+    second: QuarryImpactVfx_44
+  - first:
+      213: 1979103950322584290
+    second: QuarryImpactVfx_45
+  - first:
+      213: -2779584630844003607
+    second: QuarryImpactVfx_46
+  - first:
+      213: 7510114510013324434
+    second: QuarryImpactVfx_47
+  - first:
+      213: 1766037554906096538
+    second: QuarryImpactVfx_48
+  - first:
+      213: -6551147944277192162
+    second: QuarryImpactVfx_49
+  - first:
+      213: 1924219805045763791
+    second: QuarryImpactVfx_50
+  - first:
+      213: -3508651000502232704
+    second: QuarryImpactVfx_51
+  - first:
+      213: -8225554006047491583
+    second: QuarryImpactVfx_52
+  - first:
+      213: -6414634738198754031
+    second: QuarryImpactVfx_53
+  - first:
+      213: -125738856012845250
+    second: QuarryImpactVfx_54
+  - first:
+      213: -2583610959836224643
+    second: QuarryImpactVfx_55
+  - first:
+      213: 917655954726752249
+    second: QuarryImpactVfx_56
+  - first:
+      213: 5611654984497598702
+    second: QuarryImpactVfx_57
+  - first:
+      213: -3727489208270348004
+    second: QuarryImpactVfx_58
+  - first:
+      213: 1809835845852461919
+    second: QuarryImpactVfx_59
+  - first:
+      213: -5770329316733085793
+    second: QuarryImpactVfx_60
+  - first:
+      213: -6616032932799773274
+    second: QuarryImpactVfx_61
+  - first:
+      213: 4979781000045573940
+    second: QuarryImpactVfx_62
+  - first:
+      213: 393549729997424635
+    second: QuarryImpactVfx_63
+  - first:
+      213: 6345997080706498327
+    second: QuarryImpactVfx_64
+  - first:
+      213: -7717194236690175116
+    second: QuarryImpactVfx_65
+  - first:
+      213: -2362287205128609426
+    second: QuarryImpactVfx_66
+  - first:
+      213: 8836329577874689595
+    second: QuarryImpactVfx_67
+  - first:
+      213: -7670281373573352300
+    second: QuarryImpactVfx_68
+  - first:
+      213: -2231066015129521021
+    second: QuarryImpactVfx_69
+  - first:
+      213: 5448465638673075882
+    second: QuarryImpactVfx_70
+  - first:
+      213: 4533065909776787712
+    second: QuarryImpactVfx_71
+  - first:
+      213: 6839203688182208593
+    second: QuarryImpactVfx_72
+  - first:
+      213: -8944902551384442866
+    second: QuarryImpactVfx_73
+  - first:
+      213: 4740470498010395150
+    second: QuarryImpactVfx_74
+  - first:
+      213: -530122038001341946
+    second: QuarryImpactVfx_75
+  - first:
+      213: -4852519522318877177
+    second: QuarryImpactVfx_76
+  - first:
+      213: -2377645120477156363
+    second: QuarryImpactVfx_77
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: QuarryRockfall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f0678bed93f437543aa9aebe69df65c0
+      internalID: -1870410677
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryRockfall_02
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7df33b4127cb964b91b6af72f21c3fe
+      internalID: 1279651342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryRockfall_03
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c3f4db41876cbe4baa6399af71c00ea
+      internalID: 1165069172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryRockfall_04
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69555c0ca6611384f9bf727eac583262
+      internalID: -1643055371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryRockfall_05
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f0583affcfbdbaf4683f53da5ae76c06
+      internalID: -1149642220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryRockfall_06
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e6911eaa14583c45a26d19d90c5bdf9
+      internalID: 1089118754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryPincer_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6b933e9b06ae5f848befb5ee66c0f7b6
+      internalID: -2010553600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryPincer_02
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 90454e8d5679b1d44a3e832c59446da2
+      internalID: -1610779407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryPincer_03
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22166a25d4959384bb86e3d77909c561
+      internalID: 964399975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryPincer_04
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 32709bd37e9a24047ae0a2dc6e206f65
+      internalID: -631597635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryPincer_05
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9aa7156a3bed31e44840ebd19347d1fd
+      internalID: -1950552613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryPincer_06
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 83b0c5949e3da994c94b61fab230146d
+      internalID: -842585018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryCharge_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c5d397f1a38cfa34ca14c0d1fc44445f
+      internalID: 2068564805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryCharge_02
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b271f22555c9ae49a18e58291851ed6
+      internalID: -2034691687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryCharge_03
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 47dbd9c3f143606418e095fc70ee5cc0
+      internalID: -1319079007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryCharge_04
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c963f6cfd3ebaac40acf5e0252cebcea
+      internalID: -263867844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryCharge_05
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 62e2b18f7f7aaa04f86215d83d307bb5
+      internalID: 1133534737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: QuarryCharge_06
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ec94de2f06e2904fbf6dc1bf4bff397
+      internalID: -707373690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 4bd2399971801134da66cca151d8f5e3
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      QuarryCharge_01: 2068564805
+      QuarryCharge_02: -2034691687
+      QuarryCharge_03: -1319079007
+      QuarryCharge_04: -263867844
+      QuarryCharge_05: 1133534737
+      QuarryCharge_06: -707373690
+      QuarryPincer_01: -2010553600
+      QuarryPincer_02: -1610779407
+      QuarryPincer_03: 964399975
+      QuarryPincer_04: -631597635
+      QuarryPincer_05: -1950552613
+      QuarryPincer_06: -842585018
+      QuarryRockfall_01: -1870410677
+      QuarryRockfall_02: 1279651342
+      QuarryRockfall_03: 1165069172
+      QuarryRockfall_04: -1643055371
+      QuarryRockfall_05: -1149642220
+      QuarryRockfall_06: 1089118754
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,810 @@
+fileFormatVersion: 2
+guid: 2dd190fd82e558c468c059ad0304e146
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3827488690999064522
+    second: MooncapImpactVfx_0
+  - first:
+      213: -2471791008197081121
+    second: MooncapImpactVfx_1
+  - first:
+      213: -9188795037082210712
+    second: MooncapImpactVfx_2
+  - first:
+      213: -6669767856417085426
+    second: MooncapImpactVfx_3
+  - first:
+      213: -6311696479003668153
+    second: MooncapImpactVfx_4
+  - first:
+      213: -6424568267764370286
+    second: MooncapImpactVfx_5
+  - first:
+      213: 6109518693513869149
+    second: MooncapImpactVfx_6
+  - first:
+      213: 7480942809377043106
+    second: MooncapImpactVfx_7
+  - first:
+      213: -7823816756969453298
+    second: MooncapImpactVfx_8
+  - first:
+      213: 1519898780606595918
+    second: MooncapImpactVfx_9
+  - first:
+      213: 6546966904859159921
+    second: MooncapImpactVfx_10
+  - first:
+      213: 7327849740126302297
+    second: MooncapImpactVfx_11
+  - first:
+      213: -4691109105760535648
+    second: MooncapImpactVfx_12
+  - first:
+      213: -190208165935255333
+    second: MooncapImpactVfx_13
+  - first:
+      213: 9166621331422319449
+    second: MooncapImpactVfx_14
+  - first:
+      213: 7648106612028123725
+    second: MooncapImpactVfx_15
+  - first:
+      213: -7008739011575346569
+    second: MooncapImpactVfx_16
+  - first:
+      213: 2700562074335778707
+    second: MooncapImpactVfx_17
+  - first:
+      213: -5666142599102311912
+    second: MooncapImpactVfx_18
+  - first:
+      213: -1406474161945946746
+    second: MooncapImpactVfx_19
+  - first:
+      213: -3961922956695730865
+    second: MooncapImpactVfx_20
+  - first:
+      213: -4625417557706488583
+    second: MooncapImpactVfx_21
+  - first:
+      213: 6743467677816466302
+    second: MooncapImpactVfx_22
+  - first:
+      213: -7822843088279998175
+    second: MooncapImpactVfx_23
+  - first:
+      213: 1849430518803176803
+    second: MooncapImpactVfx_24
+  - first:
+      213: -4372430723258577576
+    second: MooncapImpactVfx_25
+  - first:
+      213: 1301808670765573407
+    second: MooncapImpactVfx_26
+  - first:
+      213: 4718173207550524590
+    second: MooncapImpactVfx_27
+  - first:
+      213: 4308919185019895098
+    second: MooncapImpactVfx_28
+  - first:
+      213: -8268881382539413399
+    second: MooncapImpactVfx_29
+  - first:
+      213: -4657287305279364226
+    second: MooncapImpactVfx_30
+  - first:
+      213: -9089472964143397622
+    second: MooncapImpactVfx_31
+  - first:
+      213: -1253596231465174020
+    second: MooncapImpactVfx_32
+  - first:
+      213: -1445108822222350290
+    second: MooncapImpactVfx_33
+  - first:
+      213: -6917486601814483468
+    second: MooncapImpactVfx_34
+  - first:
+      213: 8777343188277706265
+    second: MooncapImpactVfx_35
+  - first:
+      213: 7855141690541576809
+    second: MooncapImpactVfx_36
+  - first:
+      213: -19530419587271691
+    second: MooncapImpactVfx_37
+  - first:
+      213: 8819483227618576182
+    second: MooncapImpactVfx_38
+  - first:
+      213: -5721258337738578428
+    second: MooncapImpactVfx_39
+  - first:
+      213: -4361934942411016773
+    second: MooncapImpactVfx_40
+  - first:
+      213: 4091922377419825064
+    second: MooncapImpactVfx_41
+  - first:
+      213: -316074422677014924
+    second: MooncapImpactVfx_42
+  - first:
+      213: 1465583383143032239
+    second: MooncapImpactVfx_43
+  - first:
+      213: -3002883651060889701
+    second: MooncapImpactVfx_44
+  - first:
+      213: 5943951949740624619
+    second: MooncapImpactVfx_45
+  - first:
+      213: -5972540203431127863
+    second: MooncapImpactVfx_46
+  - first:
+      213: -1426804987946241963
+    second: MooncapImpactVfx_47
+  - first:
+      213: -1013119938765173199
+    second: MooncapImpactVfx_48
+  - first:
+      213: -2588551628212004526
+    second: MooncapImpactVfx_49
+  - first:
+      213: -5478969053613416496
+    second: MooncapImpactVfx_50
+  - first:
+      213: 151934285877931588
+    second: MooncapImpactVfx_51
+  - first:
+      213: -7130348229934719118
+    second: MooncapImpactVfx_52
+  - first:
+      213: 274114037081410148
+    second: MooncapImpactVfx_53
+  - first:
+      213: 1278195652963073918
+    second: MooncapImpactVfx_54
+  - first:
+      213: 7212573707547612555
+    second: MooncapImpactVfx_55
+  - first:
+      213: 8197001234563909007
+    second: MooncapImpactVfx_56
+  - first:
+      213: 8619551120199451918
+    second: MooncapImpactVfx_57
+  - first:
+      213: -4126681103005060033
+    second: MooncapImpactVfx_58
+  - first:
+      213: 4516355429542185869
+    second: MooncapImpactVfx_59
+  - first:
+      213: -4435599558902559535
+    second: MooncapImpactVfx_60
+  - first:
+      213: 6623285474816972779
+    second: MooncapImpactVfx_61
+  - first:
+      213: -2937601248751673174
+    second: MooncapImpactVfx_62
+  - first:
+      213: -6601673903919082916
+    second: MooncapImpactVfx_63
+  - first:
+      213: -6843137010905857253
+    second: MooncapImpactVfx_64
+  - first:
+      213: 9171839996622047216
+    second: MooncapImpactVfx_65
+  - first:
+      213: 6873518773924375358
+    second: MooncapImpactVfx_66
+  - first:
+      213: 2650374415930397881
+    second: MooncapImpactVfx_67
+  - first:
+      213: -7765905733027567070
+    second: MooncapImpactVfx_68
+  - first:
+      213: 602219863738124930
+    second: MooncapImpactVfx_69
+  - first:
+      213: 5939407138544488698
+    second: MooncapImpactVfx_70
+  - first:
+      213: 5746944229396208893
+    second: MooncapImpactVfx_71
+  - first:
+      213: -2796922312295664757
+    second: MooncapImpactVfx_72
+  - first:
+      213: -2560792413772987992
+    second: MooncapImpactVfx_73
+  - first:
+      213: -6890816982864325319
+    second: MooncapImpactVfx_74
+  - first:
+      213: 1603165316628006674
+    second: MooncapImpactVfx_75
+  - first:
+      213: -5949600501573288677
+    second: MooncapImpactVfx_76
+  - first:
+      213: 6623467331252403231
+    second: MooncapImpactVfx_77
+  - first:
+      213: 1011214646510081592
+    second: MooncapImpactVfx_78
+  - first:
+      213: 4507802152987179572
+    second: MooncapImpactVfx_79
+  - first:
+      213: -6324018379459265354
+    second: MooncapImpactVfx_80
+  - first:
+      213: -5049912880993987872
+    second: MooncapImpactVfx_81
+  - first:
+      213: 5443403759974250820
+    second: MooncapImpactVfx_82
+  - first:
+      213: 6344157571396348107
+    second: MooncapImpactVfx_83
+  - first:
+      213: 9015064722465730982
+    second: MooncapImpactVfx_84
+  - first:
+      213: 548224201981642502
+    second: MooncapImpactVfx_85
+  - first:
+      213: -4051703154759629021
+    second: MooncapImpactVfx_86
+  - first:
+      213: 3079303450830971829
+    second: MooncapImpactVfx_87
+  - first:
+      213: 5361440992894375497
+    second: MooncapImpactVfx_88
+  - first:
+      213: -4385139231338275800
+    second: MooncapImpactVfx_89
+  - first:
+      213: -2423744122660999434
+    second: MooncapImpactVfx_90
+  - first:
+      213: -7911857398117962719
+    second: MooncapImpactVfx_91
+  - first:
+      213: 349279522554096309
+    second: MooncapImpactVfx_92
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MooncapSpore_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea6a18b53a4bd214389aa62e01e33d42
+      internalID: 1277946458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapSpore_02
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 065a02e083e4b8843ab726413d779f0a
+      internalID: -1911112500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapSpore_03
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eaf55248e0ce5ff409acb2d348d611d3
+      internalID: 1822731468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapSpore_04
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3ee63f789d7fbb4d969fc9b48e6e721
+      internalID: -2135877362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapSpore_05
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 957c9c3a342b0e94a9e0e69d12e610ca
+      internalID: -2096756187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapSpore_06
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 80
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63ab90b255201954a8a647e1afcb1a8e
+      internalID: 923914459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MyceliumCross_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e24f8bc0708118a4d9ef7a358e84ff41
+      internalID: 187935464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MyceliumCross_02
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d2bb6076cdb8744d9c1539ec8f1cc08
+      internalID: 1759415624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MyceliumCross_03
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3cc6042d76f3cf34fb352fdfc037abdd
+      internalID: 848752959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MyceliumCross_04
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 962f40e22cb754b41b7aa09de186353a
+      internalID: -424143540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MyceliumCross_05
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0c7ef2c6bd56fae46959acad8a15845c
+      internalID: -2118719075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MyceliumCross_06
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 40
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: abbb61a1084901047979819849c036fc
+      internalID: 1444626221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapLanding_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 995dc00f840771549a12da5970855aaa
+      internalID: 1540500871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapLanding_02
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a630fa21eeb72342a94147638f4a843
+      internalID: 830494234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapLanding_03
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4781e02ca5b5ed54aa54473ef309090e
+      internalID: -655664733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapLanding_04
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d292516080e12a49adea5b77e1ed9f6
+      internalID: -1205642813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapLanding_05
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 86a7da05fc6f2cc4faa8b224eeadab9a
+      internalID: 1650788490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MooncapLanding_06
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 43eb1b7e07f8df04f9b47dd830318d0f
+      internalID: -183834596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: c38b074efb9c76f4bbf1e057b2b92af5
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MooncapLanding_01: 1540500871
+      MooncapLanding_02: 830494234
+      MooncapLanding_03: -655664733
+      MooncapLanding_04: -1205642813
+      MooncapLanding_05: 1650788490
+      MooncapLanding_06: -183834596
+      MooncapSpore_01: 1277946458
+      MooncapSpore_02: -1911112500
+      MooncapSpore_03: 1822731468
+      MooncapSpore_04: -2135877362
+      MooncapSpore_05: -2096756187
+      MooncapSpore_06: 923914459
+      MyceliumCross_01: 187935464
+      MyceliumCross_02: 1759415624
+      MyceliumCross_03: 848752959
+      MyceliumCross_04: -424143540
+      MyceliumCross_05: -2118719075
+      MyceliumCross_06: 1444626221
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

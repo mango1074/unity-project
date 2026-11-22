@@ -5,6 +5,7 @@ public class EnemySpawner : MonoBehaviour
 {
     [Header("소환 대기 시간(초)")]
     [SerializeField] private float spawnInterval = 5f;
+    [SerializeField] private bool spawnOnStart;
 
     // 현재 대기 시간 누적용 타이머
     private float timer = 0f;
@@ -14,6 +15,11 @@ public class EnemySpawner : MonoBehaviour
     {
         sequence = GetComponent<EnemySpawnSequence>();
         if (sequence == null) sequence = gameObject.AddComponent<EnemySpawnSequence>();
+    }
+
+    private void Start()
+    {
+        if (spawnOnStart) sequence.TrySpawn();
     }
 
     private void Update()

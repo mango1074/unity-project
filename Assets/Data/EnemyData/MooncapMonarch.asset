@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: MooncapMonarch
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 1
+  EnemyId: 104
+  EnemyName: "\uB2EC\uAC13 \uB300\uC655"
+  EnemyDesc: "\uBC84\uC12F\uB3D9\uAD74 \uC2EC\uBD80\uC758 \uAC70\uB300\uD55C \uBC84\uC12F.
+    \uD3EC\uC790 \uD3ED\uBC1C\uACFC \uC2ED\uC790 \uADE0\uC0AC\uB97C \uD3BC\uCE58\uACE0
+    \uB192\uC774 \uB6F0\uC5B4\uB4E4\uC5B4 \uBC14\uB2E5\uC744 \uB0B4\uB9AC\uCE5C\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 1.45
+  maxHealth: 120
+  damage: 13
+  contactDamage: 9
+  contactDamageInterval: 0.75
+  detectRange: 16
+  AttackRange: 11.2
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0
+  attackDur: 0.2
+  attackEnd: 0
+  deathDrops:
+  - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
+    chancePercent: 100
+  - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
+    chancePercent: 100
+  - item: {fileID: 11400000, guid: e9a8bc60c06351d4bb6b008957bad2e7, type: 2}
+    chancePercent: 100

@@ -25,6 +25,16 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: 493117bf3e7d4305b63f11789a5e2313, type: 3}
   - data: {fileID: 11400000, guid: b77c3e851a51ce74b96eb6d35d3cba2a, type: 2}
     icon: {fileID: 21300000, guid: c18c1a26a0e463defc5f9bacda14113e, type: 3}
+  - data: {fileID: 11400000, guid: 2a318540582550449abf4f4d75c325f0, type: 2}
+    icon: {fileID: 21300000, guid: 775d0f54f7c048aab0823db27cbe31f9, type: 3}
+  - data: {fileID: 11400000, guid: b28439e3888a794408f52d3705c65ae9, type: 2}
+    icon: {fileID: 21300000, guid: f47431beb6f94a899c88223b1f492902, type: 3}
+  - data: {fileID: 11400000, guid: 2516c1da97cce404eb2b2293d1185639, type: 2}
+    icon: {fileID: -1557545302, guid: 2b2c25961224fd748b42832a36a08605, type: 3}
+  - data: {fileID: 11400000, guid: 0d19f95b4f30d0a4489266e5d89fe919, type: 2}
+    icon: {fileID: 21300000, guid: 08a99e83022e17a4ba7024cad42516ae, type: 3}
+  - data: {fileID: 11400000, guid: a3e656367c53bff48873c7b0e89ca48c, type: 2}
+    icon: {fileID: 21300000, guid: c0d295064ac526f4c9b03161430e15d6, type: 3}
   monsterIngredients:
   - {fileID: 11400000, guid: 53c20af26c9e2cd4db4eead60afc86d2, type: 2}
   - {fileID: 11400000, guid: 6f3c30e60cf555d41b5940b421ff9d10, type: 2}

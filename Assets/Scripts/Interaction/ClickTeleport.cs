@@ -69,6 +69,7 @@ public class CLickTeleport : MonoBehaviour, IInteractable
             "StageExit" => "보스 전투",
             "StageEnter" or "GoblinCaveArrival" => "고블린 동굴",
             "CaveArrival" => "좀비 동굴",
+            "NightcapCaveArrival" => "밤빛 버섯동굴",
             _ => null
         };
         if (place == null) return;

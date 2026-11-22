@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: QuarryStoneclaw
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 103
+  EnemyName: "\uB3CC\uAECD\uC9C8 \uC9D1\uAC8C"
+  EnemyDesc: "\uCC44\uC11D\uC7A5 \uC595\uC740 \uBB3C\uAC00\uC5D0 \uC0AC\uB294 \uC9D1\uAC8C.
+    \uC815\uBA74\uC744 \uB9C9\uACE0 \uC9D1\uAC8C\uB97C \uD718\uB450\uB978 \uB4A4
+    \uC7A0\uC2DC \uBE48\uD2C8\uC744 \uBCF4\uC778\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 1.55
+  maxHealth: 24
+  damage: 9
+  contactDamage: 5
+  contactDamageInterval: 0.75
+  detectRange: 5.2
+  AttackRange: 1.58
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0
+  attackDur: 0.2
+  attackEnd: 0
+  deathDrops:
+  - item: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}
+    chancePercent: 100

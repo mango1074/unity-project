@@ -28,3 +28,13 @@ MonoBehaviour:
     location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uCE7C \uB4E0 \uBAAC\uC2A4\uD130"
   - enemy: {fileID: 11400000, guid: d8f2d848ebaf31b40b344544526876e4, type: 2}
     location: "\uACE0\uBE14\uB9B0 \uB3D9\uAD74 \xB7 \uBCF4\uC2A4"
+  - enemy: {fileID: 11400000, guid: 2a318540582550449abf4f4d75c325f0, type: 2}
+    location: "\uBC24\uBE5B \uBC84\uC12F\uB3D9\uAD74 \xB7 \uBC84\uC12F\uBC2D"
+  - enemy: {fileID: 11400000, guid: b28439e3888a794408f52d3705c65ae9, type: 2}
+    location: "\uBC24\uBE5B \uBC84\uC12F\uB3D9\uAD74 \xB7 \uC9C0\uD558 \uC6C5\uB369\uC774"
+  - enemy: {fileID: 11400000, guid: 2516c1da97cce404eb2b2293d1185639, type: 2}
+    location: "\uB3CC\uC9D1\uAC8C \uCC44\uC11D\uC7A5 \xB7 \uB3CC\uAECD\uC9C8 \uC9D1\uAC8C"
+  - enemy: {fileID: 11400000, guid: 0d19f95b4f30d0a4489266e5d89fe919, type: 2}
+    location: "\uB3CC\uC9D1\uAC8C \uCC44\uC11D\uC7A5 \xB7 \uCC44\uC11D\uC7A5 \uC9D1\uAC8C\uC655"
+  - enemy: {fileID: 11400000, guid: a3e656367c53bff48873c7b0e89ca48c, type: 2}
+    location: "\uBC24\uBE5B \uBC84\uC12F\uB3D9\uAD74 \xB7 \uB2EC\uAC13 \uB300\uC655"
