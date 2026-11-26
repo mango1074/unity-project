@@ -178,6 +178,7 @@ public class GatherableResource : MonoBehaviour, IInteractable
     {
         EndGathering();
         GiveYields();
+        Sfx.Play(SfxId.Gather);
 
         isAvailable = false;
         minutesUntilRegrow = Mathf.Max(1, Mathf.RoundToInt(regrowGameHours * 60f));

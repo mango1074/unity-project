@@ -66,6 +66,7 @@ public class ItemPickup : MonoBehaviour, IInteractable
             return;
         }
 
+        Sfx.Play(SfxId.Pickup);
         if (destroyAfterPickup)
         {
             hasBeenPickedUp = true;

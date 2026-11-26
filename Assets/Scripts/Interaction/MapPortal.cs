@@ -64,6 +64,7 @@ public class MapPortal : MonoBehaviour
         }
 
         EnsureFadeOverlay();
+        Sfx.Play(SfxId.Portal);
         fadeLabel.text = destination.areaName;
         yield return Fade(0f, 1f);
 

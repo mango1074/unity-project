@@ -14,10 +14,12 @@ public class BgmZone : MonoBehaviour
     [SerializeField] private int priority;
     [Tooltip("보스전 중이면 보스 음악으로 바뀝니다.")]
     [SerializeField] private bool combat;
+    [SerializeField] private FootstepSurface footstep;
 
     public static IReadOnlyList<BgmZone> All => zones;
     public int Priority => priority;
     public bool Combat => combat;
+    public FootstepSurface Footstep => footstep;
     public float Area => size.x * size.y;
 
     public AudioClip GetClip(bool night) => night && nightClip != null ? nightClip : dayClip;

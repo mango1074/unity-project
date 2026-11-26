@@ -195,6 +195,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             stoveHUD?.HeatStart();
             ShowHeatingInstruction();
             StartCoroutine(HeatUpRoutine());
+            Sfx.Play(SfxId.CookStart);
             return;
         }
 
@@ -374,6 +375,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
         cookedPriceAdjustment = ingredientPriceAdjustment + (isCookingSuccessful ? successBonus : -failurePenalty);
 
         stoveHUD?.HeatStop();
+        Sfx.Play(isCookingSuccessful ? SfxId.CookSuccess : SfxId.CookFail);
 
         stoveHUD?.FoodImageChange(pendingResult);
         ShowHeatingResult();
@@ -410,6 +412,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
         stoveHUD?.FoodImageChange(outputItem);
         cookedResultGrade = outputGrade;
         RecordCollectedResult();
+        Sfx.Play(SfxId.CookCollect);
         ResetStationState();
         CloseUI();
     }

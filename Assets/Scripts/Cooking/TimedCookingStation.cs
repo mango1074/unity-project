@@ -285,6 +285,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
         UpdateFoodImage(ingredientInStation, Color.white);
         UpdateProgressUI();
         SetStatus(GetCookingInstruction());
+        Sfx.Play(SfxId.CookStart);
         return true;
     }
 
@@ -430,6 +431,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
             attemptedFlips++;
             RecordAction(inTime);
             cookingMotion?.Flip();
+            Sfx.Play(SfxId.CookFlip);
             UpdateProgressUI();
             SetStatus(inTime ? $"뒤집기 성공! {attemptedFlips}/{activeWorkload.FlipActions}"
                 : $"뒤집기 타이밍 실패 {attemptedFlips}/{activeWorkload.FlipActions} · 계속 조리할 수 있습니다");
@@ -455,6 +457,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
         cookingMotion?.StopAction();
         isCookingComplete = true;
         isCookingSuccessful = failedActions == 0;
+        Sfx.Play(isCookingSuccessful ? SfxId.CookSuccess : SfxId.CookFail);
         uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
         cookedResultGrade = GetResultGrade();
         cookedPriceAdjustment = ingredientPriceAdjustment + successfulActions * successBonus - failedActions * failurePenalty;
@@ -488,6 +491,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
 
         cookedResultGrade = outputGrade;
         RecordCollectedResult();
+        Sfx.Play(SfxId.CookCollect);
         ResetStationState();
         HideUI();
     }

@@ -171,6 +171,7 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
         completedSlices++;
         cookingProgress = Mathf.Clamp01((float)completedSlices / requiredSlices);
         cookingMotion?.Chop();
+        Sfx.Play(SfxId.Chop);
         PlaySliceEffect();
         UpdateProgressUI();
         if (completedSlices >= requiredSlices)
@@ -385,6 +386,7 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
         isCooking = false;
         UpdateProgressUI();
         RecordCollectedResult();
+        Sfx.Play(SfxId.CookCollect);
         UpdateFoodImage(pendingResult, Color.white);
         SetStatus(GetGradeResultMessage(preparedGrade));
 
