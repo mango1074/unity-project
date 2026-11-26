@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: HerbSoupRecipe
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: dish_13a823e56b8f39e4b841de6563ea550d
-  displayName: "\uD5C8\uBE0C \uC218\uD504"
-  description: "\uD5C8\uBE0C\uB97C \uB3C4\uB9C8\uC5D0\uC11C \uB2E4\uC9C4 \uB4A4 \uB0C4\uBE44\uC5D0\uC11C
-    \uB053\uC774\uB294 \uC218\uD504\uC785\uB2C8\uB2E4."
+  displayName: "\uBC24\uBE5B \uD5C8\uBE0C \uC218\uD504"
+  description: "\uD5A5\uAE0B\uD55C \uD5C8\uBE0C \uAD6D\uBB3C\uC5D0 \uBC24\uBE5B \uBC84\uC12F\uC744
+    \uB744\uC6CC \uBC24\uD558\uB298\uCC98\uB7FC \uBE5B\uB098\uB294 \uC218\uD504."
   icon: {fileID: 21300000, guid: c44f7070f69147346c770978c210476c, type: 3}
   resultItem: {fileID: 11400000, guid: 13a823e56b8f39e4b841de6563ea550d, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: f12498d61cc93c642b403bc6238dd25b, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
     amount: 1
   steps:
   - inputItem: {fileID: 11400000, guid: f12498d61cc93c642b403bc6238dd25b, type: 2}

@@ -117078,6 +117078,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeBookManager
   recipeDatabase: {fileID: 11400000, guid: 91ab22fa5a450d44b8956df4ea05b323, type: 2}
   requireRecipeUnlockItems: 1
+  starterRecipes:
+  - {fileID: 11400000, guid: da50c51e78f0339428b696ab2a719384, type: 2}
+  - {fileID: 11400000, guid: a873388876039724fb6f8ff14b1c9de2, type: 2}
+  - {fileID: 11400000, guid: 78c7b4d2839ccff49a6e4c9b1dec9e9c, type: 2}
+  - {fileID: 11400000, guid: d7605d6fc3cc6c148870a4545337e537, type: 2}
+  - {fileID: 11400000, guid: 9b1ceba05a2fb7741a78918ba9ae343b, type: 2}
+  - {fileID: 11400000, guid: b6c6287ee2e17004c857d6754c188d89, type: 2}
   saveFileName: recipe-book.json
   saveAutomatically: 1
   masteryGainPerDish: 5
@@ -403170,6 +403177,10 @@ PrefabInstance:
       value: Home Storage Chest - Recipe Scrolls
       objectReference: {fileID: 0}
     - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: slotCount
+      value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
       propertyPath: storageId
       value: home-front-recipe-scrolls
       objectReference: {fileID: 0}
@@ -403179,7 +403190,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
       propertyPath: starterItems.Array.size
-      value: 21
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
       propertyPath: starterItems.Array.data[0].item
@@ -403274,6 +403285,34 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: a9fb0d140b723c84090a599423de7eed, type: 2}
     - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[21].item
+      value: 
+      objectReference: {fileID: 11400000, guid: 88528a2a048b74846b66034272bd6de4, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[22].item
+      value: 
+      objectReference: {fileID: 11400000, guid: ba862f09062637d46b2d420b89fa4fdd, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[23].item
+      value: 
+      objectReference: {fileID: 11400000, guid: 8ea4f0f977de6a543b434cc41cac79a7, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[24].item
+      value: 
+      objectReference: {fileID: 11400000, guid: d9b5c737b6b58c848b038176d50db987, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[25].item
+      value: 
+      objectReference: {fileID: 11400000, guid: b856b3f5fece92a4fb8b498cd7da726a, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[26].item
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fc183a64218adb43a1d81964934a49a, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[27].item
+      value: 
+      objectReference: {fileID: 11400000, guid: da02b5c92a95c8444913f0cafd3bfe55, type: 2}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
       propertyPath: starterItems.Array.data[2].count
       value: 1
       objectReference: {fileID: 0}
@@ -403347,6 +403386,34 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
       propertyPath: starterItems.Array.data[20].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[21].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[22].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[23].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[24].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[25].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[26].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8275849370966113595, guid: 7198f729e6cfbd54ebeec50882fb447f, type: 3}
+      propertyPath: starterItems.Array.data[27].count
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []

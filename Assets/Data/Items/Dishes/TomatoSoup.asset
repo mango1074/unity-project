@@ -14,14 +14,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemType: 2
   itemId: 1038
-  itemName: "\uD1A0\uB9C8\uD1A0 \uC218\uD504"
-  description: "\uC0C1\uD07C\uD558\uACE0 \uB530\uB73B\uD55C \uD1A0\uB9C8\uD1A0 \uC218\uD504."
+  itemName: "\uB9C8\uC218 \uD1A0\uB9C8\uD1A0 \uC2A4\uD29C"
+  description: "\uC0C8\uCF64\uD55C \uD1A0\uB9C8\uD1A0 \uAD6D\uBB3C\uC5D0 \uB2E8\uB2E8\uD55C
+    \uB9C8\uC218\uC0B4\uC744 \uD479 \uB053\uC5EC \uB0B8 \uC2A4\uD29C."
   icon: {fileID: 21300000, guid: 7d32c51ef86b6c4be71d7361df0cc3be, type: 3}
+  recipeToUnlock: {fileID: 0}
   effectType: 1
-  price: 250
+  price: 480
   heal: 0
   effectRate: 0
   heatProfile: 0
   equipmentSlot: 0
   defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
   processResults: []

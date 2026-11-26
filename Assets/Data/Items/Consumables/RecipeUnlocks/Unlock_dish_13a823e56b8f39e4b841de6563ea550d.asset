@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: Unlock_dish_13a823e56b8f39e4b841de6563ea550d
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 3
+  itemId: 3129
+  itemName: "\uBC24\uBE5B \uD5C8\uBE0C \uC218\uD504 \uB808\uC2DC\uD53C"
+  description: "\uC190\uC5D0 \uB4E4\uACE0 F\uB97C \uB204\uB974\uBA74 \uD574\uB2F9
+    \uC694\uB9AC \uB808\uC2DC\uD53C\uB97C \uBC30\uC6CC\uC694."
+  icon: {fileID: 21300000, guid: 834b9c62a2e21db4598b94ec3e1fd1e2, type: 3}
+  recipeToUnlock: {fileID: 11400000, guid: d81b373a76e1d184b8d8f083bc4c3b6d, type: 2}
+  effectType: 0
+  price: 0
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
+  processResults: []

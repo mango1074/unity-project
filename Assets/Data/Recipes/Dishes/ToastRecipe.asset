@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: ToastRecipe
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: dish_36c03448bdecc4642a614cde2420bc07
-  displayName: "\uD1A0\uC2A4\uD2B8"
-  description: "\uD1A0\uC2A4\uD2B8 \uC870\uB9AC\uBC95\uC785\uB2C8\uB2E4. \uD45C\uC2DC\uB41C
-    \uC7AC\uB8CC\uB97C \uC900\uBE44\uD558\uACE0 \uC544\uB798 \uC21C\uC11C\uB85C \uC870\uB9AC\uD558\uC138\uC694."
+  displayName: "\uBC88\uAC1C\uC54C \uD1A0\uC2A4\uD2B8"
+  description: "\uC9C1\uC811 \uAD6C\uC6B4 \uBE75\uC5D0 \uBC88\uAC1C\uC54C\uC744 \uC62C\uB824
+    \uCC0C\uB9BF\uD558\uAC8C \uBD80\uCE5C \uD1A0\uC2A4\uD2B8."
   icon: {fileID: 21300000, guid: 17f1a2fa50eb886f1981fa83c03626e5, type: 3}
   resultItem: {fileID: 11400000, guid: 36c03448bdecc4642a614cde2420bc07, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: 97f2e91ae2caaa14d81f3e15942560a1, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: a320f9404f3c4fa46aaf13def5bc7861, type: 2}
     amount: 1
   steps:
   - inputItem: {fileID: 11400000, guid: 97f2e91ae2caaa14d81f3e15942560a1, type: 2}

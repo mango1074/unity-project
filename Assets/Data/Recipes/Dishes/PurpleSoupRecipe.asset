@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: PurpleSoupRecipe
   m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
   recipeId: dish_6962708f3b8de874494dee2973ed1943
-  displayName: "\uBCF4\uB77C \uCC44\uC18C \uC218\uD504"
-  description: "\uBCF4\uB77C \uCC44\uC18C \uC218\uD504 \uC870\uB9AC\uBC95\uC785\uB2C8\uB2E4.
-    \uD45C\uC2DC\uB41C \uC7AC\uB8CC\uB97C \uC900\uBE44\uD558\uACE0 \uC544\uB798 \uC21C\uC11C\uB85C
-    \uC870\uB9AC\uD558\uC138\uC694."
+  displayName: "\uC2EC\uD64D \uBCF4\uB77C \uCC44\uC18C \uC218\uD504"
+  description: "\uBCF4\uB77C \uCC44\uC18C \uC218\uD504\uC5D0 \uC2EC\uD64D \uB4F1\uC2EC\uC744
+    \uACC1\uB4E4\uC778 \uAE4A\uACE0 \uC9C4\uD55C \uD55C \uADF8\uB987."
   icon: {fileID: 21300000, guid: 72f5e1e14598f25b53ffea179d4fe9d7, type: 3}
   resultItem: {fileID: 11400000, guid: 6962708f3b8de874494dee2973ed1943, type: 2}
   ingredients:
   - item: {fileID: 11400000, guid: e4b1ccfed4f5a7a49be5a1a2656fd87a, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 6f3c30e60cf555d41b5940b421ff9d10, type: 2}
     amount: 1
   steps:
   - inputItem: {fileID: 11400000, guid: e4b1ccfed4f5a7a49be5a1a2656fd87a, type: 2}

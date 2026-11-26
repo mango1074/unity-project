@@ -27,6 +27,8 @@ public class RecipeBookManager : MonoBehaviour
 
     [SerializeField] private RecipeDatabase recipeDatabase;
     [SerializeField] private bool requireRecipeUnlockItems;
+    [Tooltip("두루마리 없이 처음부터 알고 있는 레시피입니다.")]
+    [SerializeField] private List<CookingRecipe> starterRecipes = new List<CookingRecipe>();
     [SerializeField] private string saveFileName = "recipe-book.json";
     [SerializeField] private bool saveAutomatically = true;
     [Min(0.1f)]
@@ -478,6 +480,9 @@ public class RecipeBookManager : MonoBehaviour
 
     private void AddDefaultRecipes()
     {
+        foreach (CookingRecipe recipe in starterRecipes)
+            if (recipe != null && recipe.IsValid && IsListedRecipe(recipe)) unlockedRecipeIds.Add(recipe.RecipeId);
+
         if (requireRecipeUnlockItems) return;
         if (recipeDatabase == null)
         {
