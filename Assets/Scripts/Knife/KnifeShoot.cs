@@ -13,6 +13,8 @@ public class KnifeShoot : MonoBehaviour
     [SerializeField, Min(0.01f)] private float previewDashGap = 0.15f;
     [Header("Knife Pillar")]
     [SerializeField, Min(1)] private int maxPillarCount = 1;
+    public int PillarCapacity => Manager.Instance != null && Manager.Instance.Stats != null && Manager.Instance.Stats.HasBaseData
+        ? Manager.Instance.Stats.MaxPillarCount : Mathf.Max(0, maxPillarCount);
     [SerializeField] private Vector2 pillarColliderSize = new Vector2(0.65f, 0.8f);
     [SerializeField] private Vector2 pillarColliderOffset = Vector2.zero;
     [SerializeField] private Vector3 pillarInstallOffset = Vector3.zero;
@@ -199,11 +201,16 @@ public class KnifeShoot : MonoBehaviour
         if (obstacleLayer < 0 || Manager.Instance.isKnifeStuck)
             return;
 
-        while (installedPillars.Count >= maxPillarCount)
+        int capacity = PillarCapacity;
+        if (capacity == 0) return;
+        while (installedPillars.Count >= capacity)
         {
             GameObject oldestPillar = installedPillars.Dequeue();
             if (oldestPillar != null)
+            {
+                oldestPillar.SetActive(false);
                 Destroy(oldestPillar);
+            }
         }
 
         GameObject pillar = new GameObject("Knife Pillar");
@@ -275,6 +282,7 @@ public class KnifeShoot : MonoBehaviour
 
     private void Shoot() // 마우스 방향으로 칼을 생성하고 발사
     {
+        if (Manager.Instance == null || Manager.Instance.knifeNum <= 0) return;
         lastFireTime = Time.time;
         Manager.Instance.knifeNum--;
 

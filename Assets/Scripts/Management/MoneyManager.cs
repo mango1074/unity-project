@@ -30,10 +30,14 @@ public class MoneyManager : MonoBehaviour
         }
 
         Instance = this;
+<<<<<<< Updated upstream
         currentMoney = Mathf.Max(0, startingMoney);
 #if UNITY_EDITOR
         if (useTestStartingMoney) currentMoney = Mathf.Max(0, testStartingMoney);
 #endif
+=======
+        currentMoney = Mathf.Max(0, GameplayTestSettings.StartingMoney(startingMoney));
+>>>>>>> Stashed changes
     }
 
     public void AddMoney(int amount)

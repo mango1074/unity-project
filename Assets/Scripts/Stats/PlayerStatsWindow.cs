@@ -219,6 +219,7 @@ public class PlayerStatsWindow : MonoBehaviour
         {
             Item item = equipment != null ? equipment.GetEquipped((EquipmentSlotType)i) : null;
             if (equipmentNames[i] != null) equipmentNames[i].text = item != null ? item.itemName : "미장착";
+            if (equipmentNames[i] != null) equipmentNames[i].color = EquipmentRarityStyle.NameColor(item, true);
             if (i < equipmentIcons.Length && equipmentIcons[i] != null)
             {
                 equipmentIcons[i].sprite = item != null ? item.icon : null;

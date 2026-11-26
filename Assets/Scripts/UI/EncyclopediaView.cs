@@ -265,6 +265,7 @@ internal sealed class EncyclopediaView
         if (!entry.Known) return;
 
         var name = Label(cell, "Name", entry.Name, 0, 59, 0, 22, 13, TavernUiTheme.Ink, TextAnchor.MiddleCenter);
+        if (entry.Equipment != null) name.color = EquipmentRarityStyle.NameColor(entry.Equipment);
         name.rectTransform.anchorMax = new Vector2(1, 1);
         name.rectTransform.offsetMin = new Vector2(4, -81);
         name.rectTransform.offsetMax = new Vector2(-4, -59);
@@ -288,7 +289,12 @@ internal sealed class EncyclopediaView
                 {
                     equipmentIcon.sprite = entry.Icon;
                     equipmentTitle.text = entry.Name;
+<<<<<<< Updated upstream
                     equipmentDetails.text = isEquipment ? EquipmentPresentation.Describe(entry.Equipment) : entry.Description;
+=======
+                    equipmentTitle.color = EquipmentRarityStyle.NameColor(entry.Equipment);
+                    equipmentDetails.text = EquipmentPresentation.Describe(entry.Equipment);
+>>>>>>> Stashed changes
                 }
             }
             else if (hovered == handler)

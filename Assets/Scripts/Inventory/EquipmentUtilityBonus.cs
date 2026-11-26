@@ -35,7 +35,9 @@ public static class EquipmentPresentation
     {
         if (item == null) return "";
         var text = new StringBuilder();
-        text.Append(SlotName(item.equipmentSlot)).AppendLine(" · 착용 중 적용");
+        text.Append(EquipmentRarityStyle.Name(item.equipmentRarity)).Append(" · ")
+            .Append(EquipmentRarityStyle.Discipline(item.equipmentDiscipline)).Append(" · ")
+            .Append(SlotName(item.equipmentSlot)).AppendLine(" · 착용 중 적용");
         if (!string.IsNullOrWhiteSpace(item.description)) text.AppendLine(item.description).AppendLine();
         text.Append(DescribeEffects(item));
         return text.ToString().TrimEnd();

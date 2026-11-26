@@ -15,6 +15,11 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
 
     [SerializeField] private Item[] starterEquipment = new Item[0];
     [SerializeField] private StartingInventoryItem[] starterItems = Array.Empty<StartingInventoryItem>();
+    [Header("Test / Normal Start")]
+    [Tooltip("위 시작 목록을 테스트 모드에서만 지급하고, 평상시에는 아래 목록을 지급합니다.")]
+    [SerializeField] private bool separateTestContents;
+    [SerializeField] private Item[] normalStarterEquipment = Array.Empty<Item>();
+    [SerializeField] private StartingInventoryItem[] normalStarterItems = Array.Empty<StartingInventoryItem>();
     private bool starterEquipmentGranted;
     public bool StarterEquipmentGranted => starterEquipmentGranted;
 
@@ -47,13 +52,14 @@ public sealed class StorageChest : MonoBehaviour, IInteractable
         var staged = new List<InventorySlot>();
         foreach (var slot in items) staged.Add(new InventorySlot { item = slot.item, count = slot.count,
             dishGrade = slot.dishGrade, priceAdjustment = slot.priceAdjustment });
-        foreach (var item in starterEquipment)
+        bool normalStart = separateTestContents && !GameplayTestSettings.AllowsTestGrants;
+        foreach (var item in normalStart ? normalStarterEquipment : starterEquipment)
         {
             if (item == null) continue;
             if (!ItemStackTransfer.CanAdd(staged, Capacity, item, DishGrade.None, 0, 1, out _)) return;
             ItemStackTransfer.AddChecked(staged, item, DishGrade.None, 0, 1);
         }
-        foreach (var entry in starterItems)
+        foreach (var entry in normalStart ? normalStarterItems : starterItems)
         {
             if (entry?.item == null || entry.count <= 0) continue;
             int count = Mathf.Min(entry.count, ItemStackTransfer.MaxStackCount);

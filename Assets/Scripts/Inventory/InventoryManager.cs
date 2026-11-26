@@ -374,7 +374,7 @@ public class InventoryManager : MonoBehaviour
     {
         inventoryPanel.SetActive(false);
 
-        if (useTestStartingItems)
+        if (useTestStartingItems && GameplayTestSettings.AllowsTestGrants)
         {
             AddTestStartingItems();
         }

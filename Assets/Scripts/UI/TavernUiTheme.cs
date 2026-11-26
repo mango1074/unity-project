@@ -8,7 +8,8 @@ public static class TavernUiTheme
     private static readonly string[] ScenePaths =
     {
         "Assets/Scenes/정은기.unity",
-        "Assets/Scenes/최이준.unity"
+        "Assets/Scenes/최이준.unity",
+        "Assets/Scenes/김민규.unity"
     };
     private const string ResourcePath = "TavernUI/";
     private static readonly Vector2 ReferenceResolution = new Vector2(1280, 800);

@@ -203,7 +203,7 @@ internal sealed class StatJournalOverview
             gearIcons[i].enabled = gearIcons[i].sprite != null;
             gearIcons[i].color = hasIcon ? Color.white : new Color32(36, 26, 24, 200);
             gearLabels[i].text = item != null ? item.itemName : "미장착";
-            gearLabels[i].color = item != null ? TavernUiTheme.Cream : Muted;
+            gearLabels[i].color = item != null ? EquipmentRarityStyle.NameColor(item, true) : Muted;
         }
 
         RefreshFood(stats, consumer);

@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: Cooking_Rare_Chest
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 4
+  itemId: 4049
+  itemName: "\uC740\uBE5B \uC8FC\uBC29\uC7A5 \uC870\uB9AC\uBCF5"
+  description: "\uC12C\uC138\uD55C \uC190\uB180\uB9BC\uACFC \uC548\uC815\uC801\uC778
+    \uBD88 \uC870\uC808\uC744 \uB3D5\uB294 \uC8FC\uBC29 \uC7A5\uBE44\uC785\uB2C8\uB2E4."
+  icon: {fileID: 21300000, guid: 1255fc36b74a9d048b2442e008d8e934, type: 3}
+  recipeToUnlock: {fileID: 0}
+  effectType: 0
+  price: 100
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 1
+  equipmentRarity: 2
+  equipmentDiscipline: 3
+  equipmentTint: {r: 0.52156866, g: 0.73333335, b: 0.8862745, a: 1}
+  equipmentVisualSprite: {fileID: 0}
+  equipmentVisualOffset: {x: 0, y: 0}
+  equipmentVisualScale: {x: 1, y: 1}
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 18
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 4.5
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 6
+    monsterYieldChance: 0
+  processResults: []
