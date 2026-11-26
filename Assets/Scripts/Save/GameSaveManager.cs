@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 
 [DefaultExecutionOrder(-10000)]
 [DisallowMultipleComponent]
@@ -16,6 +17,9 @@ public sealed partial class GameSaveManager : MonoBehaviour
     [SerializeField] private string gameplayScene = "Assets/Scenes/정은기.unity";
     [SerializeField] private string saveFileName = "game-save.json";
     [SerializeField] private bool separateEditorSaves = true;
+    [SerializeField] private Tilemap revisedTownGround;
+    [SerializeField] private Transform revisedTownArrival;
+    [SerializeField] private Rect previousTownBounds;
     private readonly Dictionary<string, ItemPickup> initialPickups = new Dictionary<string, ItemPickup>();
     private InventoryManager inventory;
     private PlayerFoodHolder holder;
@@ -310,10 +314,13 @@ public sealed partial class GameSaveManager : MonoBehaviour
             heldItem = Pack(holder.HeldItem, holder.HeldDishGrade, holder.HeldPriceAdjustment),
             trayItem = Pack(holder.TrayDish?.item, holder.TrayDish?.dishGrade ?? DishGrade.None, holder.TrayDish?.priceAdjustment ?? 0),
             menuService = StoreManager.Instance?.CaptureMenuService(),
+            staff = StoreManager.Instance?.Staff?.Capture(),
             dailyMenuRecipeIds = StoreManager.Instance?.CaptureDailyMenu(),
             dailyMenuConfirmed = StoreManager.Instance != null && StoreManager.Instance.DailyMenuConfirmed,
             recipeBook = RecipeBookManager.Instance.CaptureSaveJson(), minute = clock.CurrentMinute, hour = clock.CurrentHour,
             day = clock.CurrentDay, month = clock.CurrentMonth, season = (int)clock.CurrentSeason, year = clock.CurrentYear,
+            sleepFatigueMinutes = clock.SleepFatigueStatus.RemainingMinutes,
+            sleepFatiguePercent = clock.SleepFatigueStatus.PenaltyPercent,
             ratingHistory = StoreRatingManager.Instance.CaptureHistory(),
             dailyReport = DailyReportManager.Instance != null ? DailyReportManager.Instance.CaptureState() : new DailyReportSaveData()
         };
@@ -321,6 +328,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         data.tableStyles = expansion.CaptureTableStyles();
         data.storeTileEdits = expansion.CaptureInteriorTiles();
         data.cookingToolPlacements = expansion.CaptureCookingToolPlacements();
+        data.testCookingTools = expansion.CaptureTestCookingTools();
         data.storeRelocations = expansion.CaptureRelocations();
         data.skippedExpansionTiles = expansion.SkippedExpansionTiles;
         var counter = expansion.PlacementMode?.ServingCounter;
@@ -332,8 +340,12 @@ public sealed partial class GameSaveManager : MonoBehaviour
         for (int i = 0; i < data.upgradeLevels.Length; i++) data.upgradeLevels[i] = CookingToolUpgradeManager.Instance.GetLevel(i);
         for (int i = 0; i < 4; i++) data.equipment[i] = itemCatalog.GetId(EquipmentManager.Instance.GetEquipped((EquipmentSlotType)i));
         foreach (InventorySlot slot in inventory.items)
-            if (slot != null && slot.item != null && slot.count > 0)
-                data.inventory.Add(Pack(slot.item, slot.dishGrade, slot.priceAdjustment, slot.count));
+        {
+            if (slot == null || slot.item == null || slot.count <= 0) continue;
+            var entry = Pack(slot.item, slot.dishGrade, slot.priceAdjustment, slot.count);
+            entry.inventoryPosition = slot.displayPosition;
+            data.inventory.Add(entry);
+        }
         var consumer = progression.GetComponent<PlayerFoodConsumer>();
         var sources = new HashSet<string>();
         if (consumer != null && consumer.Foods != null)
@@ -363,6 +375,25 @@ public sealed partial class GameSaveManager : MonoBehaviour
         return data;
     }
 
+    private Vector3 ResolveSavedPlayerPosition(Vector3 position, Transform player)
+    {
+        if (revisedTownGround == null || revisedTownArrival == null || !previousTownBounds.Contains(position))
+            return position;
+        if (!revisedTownGround.HasTile(revisedTownGround.WorldToCell(position)))
+            return revisedTownArrival.position;
+
+        var body = player.GetComponent<BoxCollider2D>();
+        if (body == null) return position;
+        var center = position + player.TransformVector(body.offset);
+        var scale = new Vector2(Mathf.Abs(player.lossyScale.x), Mathf.Abs(player.lossyScale.y));
+        var size = Vector2.Scale(body.size, scale) * 0.9f;
+        Physics2D.SyncTransforms();
+        foreach (var collider in Physics2D.OverlapBoxAll(center, size, player.eulerAngles.z))
+            if (!collider.isTrigger && (collider is TilemapCollider2D || collider is CompositeCollider2D))
+                return revisedTownArrival.position;
+        return position;
+    }
+
     private void Restore(GameSaveData data)
     {
         Discoveries.Restore(data);
@@ -371,17 +402,15 @@ public sealed partial class GameSaveManager : MonoBehaviour
         expansion.RestoreTablePlacements(data.tablePlacements);
         expansion.RestoreTableStyles(data.tableStyles);
         expansion.RestoreStoreDesign(data.storeTileEdits, data.cookingToolPlacements);
+        expansion.RestoreTestCookingTools(data.testCookingTools);
         expansion.RestoreRelocations(data.storeRelocations, data.skippedExpansionTiles);
-        var counterItem = data.servingCounterItem;
-        expansion.PlacementMode?.ServingCounter?.RestoreItem(
-            counterItem != null ? itemCatalog.Resolve(counterItem.id) : null,
-            counterItem?.grade ?? DishGrade.None, counterItem?.adjustment ?? 0);
         CookingToolUpgradeManager.Instance.RestoreLevels(data.upgradeLevels);
         MoneyManager.Instance.RestoreMoney(data.money);
         var progression = PlayerProgression.Current;
-        progression.transform.position = data.playerPosition;
+        Vector3 playerPosition = ResolveSavedPlayerPosition(data.playerPosition, progression.transform);
+        progression.transform.position = playerPosition;
         var body = progression.GetComponent<Rigidbody2D>();
-        if (body != null) { body.position = data.playerPosition; body.linearVelocity = Vector2.zero; body.angularVelocity = 0; }
+        if (body != null) { body.position = playerPosition; body.linearVelocity = Vector2.zero; body.angularVelocity = 0; }
         progression.RestoreProgression(data.progression);
         var equipped = new Item[4];
         for (int i = 0; i < 4; i++) equipped[i] = itemCatalog.Resolve(data.equipment[i]);
@@ -391,10 +420,14 @@ public sealed partial class GameSaveManager : MonoBehaviour
         {
             var item = itemCatalog.Resolve(entry.id);
             inventory.items.Add(new InventorySlot
-            { item = item, count = Mathf.Min(entry.count, ItemStackTransfer.MaxStackCount),
-                dishGrade = entry.grade, priceAdjustment = entry.adjustment });
+            {
+                item = item, count = Mathf.Min(entry.count, ItemStackTransfer.MaxStackCount),
+                dishGrade = entry.grade, priceAdjustment = entry.adjustment,
+                displayPosition = entry.inventoryPosition
+            });
             Discoveries.Discover(item);
         }
+        inventory.NotifyItemsChanged();
         RestoreStorageChests(data.chests);
         holder.TryTakeItem(out _);
         holder.TryTakeFood(out _);
@@ -411,10 +444,17 @@ public sealed partial class GameSaveManager : MonoBehaviour
         StoreRatingManager.Instance.RestoreHistory(data.ratingHistory);
         // 개장 이벤트가 정산 정보를 초기화하므로 날짜/시간을 먼저, 당일 실적을 나중에 복원합니다.
         TimeManager.Instance.LoadTime(data.minute, data.hour, data.day, data.month, (Season)data.season, data.year);
+        TimeManager.Instance.RestoreSleepFatigue(new SleepFatigue(data.sleepFatigueMinutes, data.sleepFatiguePercent));
         StoreManager.Instance?.RestoreDailyMenu(data.dailyMenuRecipeIds, data.dailyMenuConfirmed, data.menuService);
         expansion.RestoreExpansionProgress(data.expansionProgress);
         TimeManager.Instance.SetPaused(false);
         DailyReportManager.Instance?.RestoreState(data.dailyReport);
+        var counterItem = data.servingCounterItem;
+        var counterDish = counterItem?.hasItem == true ? itemCatalog.Resolve(counterItem.id) : null;
+        var staff = StoreManager.Instance?.Staff;
+        if (staff != null) staff.Restore(data.staff, counterDish, counterItem?.grade ?? DishGrade.None, counterItem?.adjustment ?? 0);
+        else expansion.PlacementMode?.ServingCounter?.RestoreItem(counterDish,
+            counterItem?.grade ?? DishGrade.None, counterItem?.adjustment ?? 0);
         holder.TakeTrayDish();
         var tray = data.trayItem;
         bool returnTrayDish = tray?.hasItem == true &&
@@ -433,7 +473,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         foreach (SavedDrop drop in data.drops)
             RestoreDroppedItem(drop.position, itemCatalog.Resolve(drop.item.id), drop.item.grade, drop.item.adjustment, drop.item.count);
         RecoverLegacyPreparedDishes(data);
-        if (returnTrayDish) RecoverStoredDish(tray, data.playerPosition + Vector3.left * 0.65f);
+        if (returnTrayDish) RecoverStoredDish(tray, playerPosition + Vector3.left * 0.65f);
         Physics2D.SyncTransforms();
     }
 
@@ -481,7 +521,9 @@ public sealed partial class GameSaveManager : MonoBehaviour
             skills.repeatCount >= 0 && skills.cookingCount >= 0 && skills.tablePurchases >= 0 && skills.saleCount >= 0, "스킬 누적 기록이 올바르지 않습니다.");
         Require(data.inventory != null && data.inventory.Count <= inventory.MaxSlotCount && data.equipment != null && data.equipment.Length == 4, "인벤토리 정보가 올바르지 않습니다.");
         ValidateStorageChests(data.chests);
-        ValidateCookingJobs(data.cookingJobs ?? data.ovenJobs);
+        Require(StoreExpansionManager.Instance.CanRestoreTestCookingTools(data.testCookingTools),
+            "테스트 조리 도구 배치 정보가 올바르지 않습니다.");
+        ValidateCookingJobs(data.cookingJobs ?? data.ovenJobs, data.testCookingTools);
         foreach (SavedItem entry in data.inventory) ValidateItem(entry);
         if (data.heldItem != null && data.heldItem.hasItem) { ValidateItem(data.heldItem); Require(data.heldItem.count == 1, "손에 든 아이템 수량이 올바르지 않습니다."); }
         for (int i = 0; i < 4; i++)
@@ -496,11 +538,15 @@ public sealed partial class GameSaveManager : MonoBehaviour
         Require(RecipeBookManager.IsValidSaveJson(data.recipeBook), "레시피 정보가 올바르지 않습니다.");
         Require(data.minute >= 0 && data.minute < 60 && data.hour >= 0 && data.hour < 24 && data.day >= 1 && data.day <= 10 &&
             data.month >= 1 && data.month <= 3 && data.season >= 0 && data.season < 4 && data.year >= 1, "날짜 정보가 올바르지 않습니다.");
+        Require(new SleepFatigue(data.sleepFatigueMinutes, data.sleepFatiguePercent).IsValid, "수면 피로 정보가 올바르지 않습니다.");
         Require(data.ratingHistory != null && data.ratingHistory.Length <= 1000, "가게 평점 정보가 올바르지 않습니다.");
         foreach (DishGrade grade in data.ratingHistory) Require((int)grade >= 1 && (int)grade <= 5, "평점 등급이 올바르지 않습니다.");
         var report = data.dailyReport;
         Require(report != null && report.revenue >= 0 && report.servedCount >= 0 && report.leftCount >= 0 && report.turnedAwayCount >= 0 && report.gradeSum >= 0 && Finite(report.ratingAtDayStart), "정산 정보가 올바르지 않습니다.");
         Require(StoreRankSaveData.IsValid(report.rankProgress), "가게 랭크 정보가 올바르지 않습니다.");
+        Require(StoreStaffSaveData.IsValid(data.staff) && report.staffServed >= 0 &&
+            report.shiftStaff >= 0 && report.shiftStaff <= (data.staff?.employees ?? 0) &&
+            (!report.dayInProgress || report.shiftStaff == 0 || data.staff?.unpaidWages == 0), "직원 고용 정보가 올바르지 않습니다.");
         Require(StoreTraffic.IsValid(report.periods), "시간대별 영업 정보가 올바르지 않습니다.");
         if (report.history != null)
         {
@@ -508,6 +554,8 @@ public sealed partial class GameSaveManager : MonoBehaviour
                 Require(record.day >= 1 && record.day <= 10 && record.month >= 1 && record.month <= 3 &&
                     (int)record.season >= 0 && (int)record.season < 4 && record.year >= 1 &&
                     record.revenue >= 0 && record.servedCount >= 0 && record.leftCount >= 0 && record.turnedAwayCount >= 0 &&
+                    record.staffServed >= 0 && record.staffWagesPaid >= 0 && record.staffWagesUnpaid >= 0 &&
+                    (long)record.staffWagesPaid + record.staffWagesUnpaid <= StoreStaff.MaximumEmployees * StoreStaff.DailyWage &&
                     Finite(record.averageGrade) && Finite(record.ratingBefore) && Finite(record.ratingAfter) && StoreTraffic.IsValid(record.periods) && StoreRankRecap.IsValid(record.rankRecap),
                     "정산 기록이 올바르지 않습니다.");
         }
@@ -566,7 +614,3 @@ public sealed partial class GameSaveManager : MonoBehaviour
     [ContextMenu("Save/Load Game (Play Mode)")]
     private void LoadFromInspector() { if (Application.isPlaying) menu?.ConfirmLoad(); }
 }
-
-
-
-

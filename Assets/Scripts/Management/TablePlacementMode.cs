@@ -6,20 +6,24 @@ using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 [DefaultExecutionOrder(-210)]
-internal sealed class TablePlacementMode : MonoBehaviour
+internal sealed partial class TablePlacementMode : MonoBehaviour
 {
     private static readonly Color ValidColor = new Color32(144, 224, 122, 255);
     private static readonly Color InvalidColor = new Color32(235, 102, 83, 255);
     private const string Instructions = "금색 선: 편집 경계   ·   휠: 확대/축소   ·   휠 버튼 드래그: 이동";
     private enum Brush { Furniture, Floor, Wall, Door, Erase }
+    private enum SeatAccess { Open, Blocked, ServingBlocked, CustomerBlocked }
 
     private StoreExpansionManager store;
     private Manager playerManager;
     private Camera worldCamera;
     private TableSlot selectedTable;
+    private TableSlot[] selectedSeats;
     private Collider2D selectionCollider;
     private Transform furnitureRoot;
     private int furnitureIndex;
+    private StoreTestCookingTool selectedTestTool;
+    private bool newTestTool;
     private Brush brush;
     private StorePlacementPanel palette;
     private StorePlacementCategory category;
@@ -34,11 +38,6 @@ internal sealed class TablePlacementMode : MonoBehaviour
     private TableAreaMarker preview;
     private readonly List<TableAreaMarker> seatMarkers = new List<TableAreaMarker>();
     private readonly List<bool> previewSeatAccess = new List<bool>();
-    private readonly List<List<Vector2>> customerPaths = new List<List<Vector2>>();
-    private readonly List<List<Vector2>> playerPaths = new List<List<Vector2>>();
-    private readonly List<LineRenderer> routeLines = new List<LineRenderer>();
-    private Material routeMaterial;
-    private const string RouteLegend = "하늘색: 플레이어 동선   ·   금색: 손님 동선";
     private readonly Dictionary<TableSlot, bool> seatAccess = new Dictionary<TableSlot, bool>();
     private CustomerSpawner customerSpawner;
     private StorePlacementGrid placementGrid;
@@ -70,7 +69,11 @@ internal sealed class TablePlacementMode : MonoBehaviour
         if (routeMaterial != null) Destroy(routeMaterial);
     }
 
-    private void InvalidateSeatAccess() => seatAccess.Clear();
+    private void InvalidateSeatAccess()
+    {
+        seatAccess.Clear();
+        staffPlacementDirty = true;
+    }
 
     private void Update()
     {
@@ -84,7 +87,8 @@ internal sealed class TablePlacementMode : MonoBehaviour
 
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            if (palette.IsChoosingStyle) BackToTablePlacement();
+            if (palette.CloseRouteOptions()) return;
+            if (palette.IsChoosingStyle) BackToPlacement();
             else Close();
             return;
         }
@@ -100,10 +104,15 @@ internal sealed class TablePlacementMode : MonoBehaviour
         if (mouse == null) return;
         bool overPanel = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         if (UpdateEditorCamera(floor, mouse, overPanel)) return;
-        if (overPanel) return;
+        if (overPanel)
+        {
+            ClearSeatHover();
+            return;
+        }
+        if (mouse.leftButton.wasPressedThisFrame && palette.CloseRouteOptions()) return;
         if (palette.IsChoosingStyle)
         {
-            if (mouse.rightButton.wasPressedThisFrame) BackToTablePlacement();
+            if (mouse.rightButton.wasPressedThisFrame) BackToPlacement();
             return;
         }
         if (mouse.rightButton.wasPressedThisFrame)
@@ -125,30 +134,40 @@ internal sealed class TablePlacementMode : MonoBehaviour
             return;
         }
 
+        if (TryShowHoveredSeat(pointer)) return;
+        ClearSeatHover();
+
         var cell = floor.WorldToCell(pointer);
         if (previewCell == cell && !clicked) return;
         previewCell = cell;
+        routeProblem?.Hide();
         preview ??= new TableAreaMarker(transform, "StorePlacementPreview");
 
         if (brush != Brush.Furniture)
         {
             bool canPaint = TryPaintCell(cell, brush, clicked, out string paintReason, showRoutes: true);
-            var tileBounds = new Bounds(floor.GetCellCenterWorld(cell), (Vector3)floor.cellSize);
+            var tileBounds = StorePlacementGrid.GetPlacementBounds(floor, cell, Vector2.zero);
             preview.Show(tileBounds, canPaint ? ValidColor : InvalidColor);
             SetMessage(string.IsNullOrEmpty(paintReason) ? "좌클릭: 적용   ·   우클릭: 선택 취소" : paintReason);
             if (canPaint && clicked)
             {
                 palette.SetBalance(MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0);
                 palette.Refresh(keepScroll: true);
+                RefreshRoutes();
             }
             return;
         }
 
-        var from = floor.WorldToCell(selectionCollider.transform.position);
-        Vector3 delta = floor.GetCellCenterWorld(cell) - floor.GetCellCenterWorld(from);
-        var bounds = GetFootprint(furnitureRoot, selectionCollider);
-        bounds.center += delta;
-        var seats = selectedTable != null ? furnitureRoot.GetComponentsInChildren<TableSlot>() : null;
+        if (selectedTestTool != null && !selectedTestTool.Placed)
+        {
+            PreviewTestCookingTool(cell, clicked);
+            return;
+        }
+
+        var footprint = GetFootprint(furnitureRoot, selectionCollider);
+        var bounds = StorePlacementGrid.GetPlacementBounds(floor, cell, footprint.size);
+        Vector3 delta = (Vector2)(bounds.center - footprint.center);
+        var seats = selectedSeats;
         previewSeatAccess.Clear();
         bool valid = ValidateMove(furnitureRoot, selectionCollider, selectedTable, delta, out string reason,
             previewSeatAccess, showRoutes: true);
@@ -165,9 +184,12 @@ internal sealed class TablePlacementMode : MonoBehaviour
         furnitureRoot.position += delta;
         Physics2D.SyncTransforms();
         InvalidateSeatAccess();
-        if (selectedTable != null) store.RecordTablePlacement(furnitureIndex, furnitureRoot.localPosition);
-        else store.RecordCookingToolPlacement(furnitureIndex, furnitureRoot.localPosition);
-        store.ClearRelocation(selectedTable == null, furnitureIndex);
+        if (selectedTestTool == null)
+        {
+            if (selectedTable != null) store.RecordTablePlacement(furnitureIndex, furnitureRoot.localPosition);
+            else store.RecordCookingToolPlacement(furnitureIndex, furnitureRoot.localPosition);
+            store.ClearRelocation(selectedTable == null, furnitureIndex);
+        }
         ClearSelection();
         palette.Refresh(keepScroll: true);
         RefreshRoutes();
@@ -181,6 +203,133 @@ internal sealed class TablePlacementMode : MonoBehaviour
         brush = Brush.Furniture;
         material = null;
         SetMessage(category >= StorePlacementCategory.Floors ? "왼쪽 목록에서 사용할 타일을 선택하세요." : Instructions);
+    }
+
+    private void BrowseTestCookingTools()
+    {
+        if (!store.CanPlaceTestCookingTools) return;
+        ClearSelection();
+        palette.ShowStyles("조리 도구 테스트 배치", GetTestCookingToolRows);
+        SetMessage("놓을 도구를 고르세요. 종류마다 4개씩 무료로 시험할 수 있습니다.");
+    }
+
+    private IEnumerable<StorePlacementPanel.Row> GetTestCookingToolRows()
+    {
+        for (int i = 0; i < store.CookingToolCount; i++)
+        {
+            if (!store.HasTestCookingToolTemplate(i)) continue;
+            int index = i;
+            int remaining = store.RemainingTestCookingTools(index);
+            var tool = store.GetCookingTool(index);
+            yield return new StorePlacementPanel.Row
+            {
+                Name = tool.DisplayName + $" · {remaining}개 추가 가능",
+                Icon = GetCookingToolIcon(tool.ToolRoot.transform),
+                Key = "test-tool-type:" + index,
+                Select = remaining > 0 ? () => BeginTestCookingToolPlacement(index) : null
+            };
+        }
+    }
+
+    private void BeginTestCookingToolPlacement(int index)
+    {
+        palette.ShowPlacementList();
+        var tool = store.CreateTestCookingTool(index);
+        if (tool != null) SelectTestCookingTool(tool, isNew: true);
+    }
+
+    private static Sprite GetCookingToolIcon(Transform root) =>
+        root.GetComponentInChildren<CookingToolMotion>(true)?.EquipmentPreview ??
+        root.GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+
+    private void SelectTestCookingTool(StoreTestCookingTool tool, bool isNew = false)
+    {
+        ClearSelection();
+        if (tool.Placed && tool.Station.HasPendingWork)
+        {
+            SetMessage("조리를 끝내고 결과를 가져간 뒤 도구를 옮기거나 회수할 수 있습니다.");
+            return;
+        }
+        selectedTestTool = tool;
+        newTestTool = isNew;
+        brush = Brush.Furniture;
+        SelectFurniture(tool.Root, tool.Interaction, tool.ToolIndex);
+        palette.SetSelection(tool.SaveKey);
+        palette.SetTestToolSelected(!isNew);
+    }
+
+    private void RemoveSelectedTestCookingTool()
+    {
+        var tool = selectedTestTool;
+        if (tool == null || newTestTool) return;
+        if ((tool.Placed && tool.Station.HasPendingWork) || tool.PackedJob != null)
+        {
+            SetMessage("조리를 끝내고 결과를 가져간 뒤 도구를 회수할 수 있습니다.");
+            return;
+        }
+        ClearSelection();
+        store.RemoveTestCookingTool(tool);
+        Physics2D.SyncTransforms();
+        InvalidateSeatAccess();
+        palette.Refresh(keepScroll: true);
+        RefreshRoutes();
+        SetMessage("테스트 도구를 회수했습니다.");
+    }
+
+    private void PreviewTestCookingTool(Vector3Int cell, bool clicked)
+    {
+        bool valid = TryPlaceTestCookingTool(selectedTestTool, cell, clicked, out var bounds, out string reason,
+            showRoutes: true);
+        if (clicked && valid)
+        {
+            newTestTool = false;
+            ClearSelection();
+            InvalidateSeatAccess();
+            palette.Refresh(keepScroll: true);
+            RefreshRoutes();
+            SetMessage("테스트 도구를 배치했습니다. " + Instructions);
+            return;
+        }
+        preview.Show(bounds, valid ? ValidColor : InvalidColor);
+        SetMessage(valid ? "좌클릭: 테스트 도구 배치   ·   우클릭: 취소" : reason);
+    }
+
+    internal bool TryReplaceTestCookingTool(StoreTestCookingTool tool) =>
+        TryPlaceTestCookingTool(tool, null, true, out _, out _);
+
+    private bool TryPlaceTestCookingTool(StoreTestCookingTool tool, Vector3Int? cell, bool commit,
+        out Bounds bounds, out string reason, bool showRoutes = false)
+    {
+        var original = tool.Root.position;
+        tool.Root.gameObject.SetActive(true);
+        Physics2D.SyncTransforms();
+        bool placed = false;
+        try
+        {
+            var footprint = GetFootprint(tool.Root, tool.Interaction);
+            bounds = cell.HasValue
+                ? StorePlacementGrid.GetPlacementBounds(store.ActiveLayout.PlacementFloor, cell.Value, footprint.size)
+                : footprint;
+            Vector3 delta = (Vector2)(bounds.center - footprint.center);
+            bool valid = ValidateMove(tool.Root, tool.Interaction, null, delta, out reason, showRoutes: showRoutes);
+            if (commit && valid)
+            {
+                tool.Root.position += delta;
+                Physics2D.SyncTransforms();
+                store.FinishTestCookingToolPlacement(tool);
+                placed = true;
+            }
+            return valid;
+        }
+        finally
+        {
+            if (!placed)
+            {
+                tool.Root.gameObject.SetActive(false);
+                tool.Root.position = original;
+                Physics2D.SyncTransforms();
+            }
+        }
     }
 
     private void SelectMaterial(StoreDesignMaterials.Entry entry)
@@ -233,6 +382,7 @@ internal sealed class TablePlacementMode : MonoBehaviour
         playerManager.isInteracting = true;
         Time.timeScale = 0f;
         IsOpen = true;
+        RefreshEditorLighting();
         var floor = store.ActiveLayout.PlacementFloor;
         var bounds = StoreViewBounds(floor);
         fittedSize = Mathf.Max(bounds.size.y * 0.5f + 1.1f, (bounds.size.x + 2f) / (worldCamera.aspect * 1.46f));
@@ -240,6 +390,8 @@ internal sealed class TablePlacementMode : MonoBehaviour
         pan = Vector2.zero;
         FrameEditorCamera(floor);
         placementGrid = new StorePlacementGrid(transform, floor, store);
+        routeView = StoreRouteView.Hidden;
+        showCrossings = false;
         RefreshRoutes();
         SetMessage(Instructions);
         palette.Show();
@@ -254,9 +406,11 @@ internal sealed class TablePlacementMode : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        RefreshEditorLighting();
         placementGrid?.Dispose();
         placementGrid = null;
         ClearSelection();
+        routeProblem?.Hide();
         HideRoutes();
         if (message != null) message.transform.parent.gameObject.SetActive(false);
         palette?.Hide();
@@ -276,6 +430,12 @@ internal sealed class TablePlacementMode : MonoBehaviour
         var onClose = returnTo;
         returnTo = null;
         if (reopenManagement) onClose?.Invoke();
+    }
+
+    private static void RefreshEditorLighting()
+    {
+        foreach (var overlay in FindObjectsByType<DayNightOverlay>(FindObjectsSortMode.None))
+            overlay.UpdateOverlay();
     }
 
     private static Bounds StoreViewBounds(Tilemap floor)
@@ -319,6 +479,8 @@ internal sealed class TablePlacementMode : MonoBehaviour
                 FrameEditorCamera(floor);
             }
             lastPanPointer = pointer;
+            ClearSeatHover();
+            routeProblem?.Hide();
             preview?.Hide();
             HideSeatMarkers();
             previewCell = null;
@@ -339,6 +501,16 @@ internal sealed class TablePlacementMode : MonoBehaviour
                 return;
             }
         }
+        for (int i = 0; i < store.PurchasedTableCount; i++)
+        {
+            var root = store.ActiveLayout.GetTableRoot(i);
+            var table = root != null ? root.GetComponentInChildren<TableSlot>() : null;
+            if (table == null) continue;
+            var bounds = GetFootprint(root, table.GetComponent<Collider2D>());
+            if (!bounds.Contains(new Vector3(pointer.x, pointer.y, bounds.center.z))) continue;
+            SelectTable(root, table, i);
+            return;
+        }
         for (int i = 0; i < store.PurchasedCookingToolCount; i++)
         {
             var tool = store.GetCookingTool(i)?.ToolRoot;
@@ -349,7 +521,14 @@ internal sealed class TablePlacementMode : MonoBehaviour
                 return;
             }
         }
-        SetMessage("구매한 테이블이나 조리 도구를 선택하세요.");
+        foreach (var testTool in store.TestCookingTools)
+        {
+            if (!testTool.Placed || !testTool.Interaction.OverlapPoint(pointer)) continue;
+            if (category != StorePlacementCategory.Tools) palette.ShowTools();
+            SelectTestCookingTool(testTool);
+            return;
+        }
+        SetMessage("테이블이나 조리 도구를 선택하세요.");
     }
 
     private void SelectTable(Transform root, TableSlot table, int index)
@@ -360,6 +539,7 @@ internal sealed class TablePlacementMode : MonoBehaviour
         { SetMessage("손님이 이용 중인 테이블은 옮길 수 없습니다."); return; }
         brush = Brush.Furniture;
         selectedTable = table;
+        selectedSeats = seats;
         SelectFurniture(root, table.GetComponent<Collider2D>(), index);
         palette.SetTableSelected(true);
         palette.SetSelection($"table-{index}");
@@ -369,7 +549,7 @@ internal sealed class TablePlacementMode : MonoBehaviour
         foreach (var seat in seats) previewSeatAccess.Add(CanUseSeat(floor, spawner, seat));
         int usable = ShowSeatMarkers(seats, Vector3.zero, previewSeatAccess);
         RefreshRoutes();
-        SetMessage($"{usable}/{seats.Length}석 사용 가능   ·   놓을 바닥 칸을 클릭하세요.");
+        SetMessage($"{usable}/{seats.Length}석 사용 가능   ·   의자에 마우스를 올리면 경로를 볼 수 있어요.");
     }
 
     private void SelectCookingTool(Transform root, ICookingJobStation job, Collider2D interaction, int index)
@@ -408,11 +588,23 @@ internal sealed class TablePlacementMode : MonoBehaviour
                 var tool = store.GetCookingTool(index);
                 var root = tool?.ToolRoot != null ? tool.ToolRoot.transform : null;
                 if (!TryGetStation(root, out _, out var job, out var collider)) continue;
-                var renderer = root.GetComponentInChildren<SpriteRenderer>();
                 yield return new StorePlacementPanel.Row { Name = tool.DisplayName +
                     (store.NeedsRelocation(true, index) ? " · 재배치" : ""),
-                    Icon = renderer != null ? renderer.sprite : null, ToolName = tool.DisplayName,
+                    Icon = GetCookingToolIcon(root), ToolName = tool.DisplayName,
                     Key = $"tool-{index}", Select = () => SelectCookingTool(root, job, collider, index) };
+            }
+            foreach (var testTool in store.TestCookingTools)
+            {
+                if (newTestTool && testTool == selectedTestTool) continue;
+                var tool = store.GetCookingTool(testTool.ToolIndex);
+                yield return new StorePlacementPanel.Row
+                {
+                    Name = tool.DisplayName + " · 테스트" + (testTool.Placed ? "" : " · 재배치"),
+                    Icon = GetCookingToolIcon(tool.ToolRoot.transform),
+                    ToolName = tool.DisplayName,
+                    Key = testTool.SaveKey,
+                    Select = () => SelectTestCookingTool(testTool)
+                };
             }
             yield break;
         }
@@ -435,14 +627,61 @@ internal sealed class TablePlacementMode : MonoBehaviour
         preview?.Hide();
         HideSeatMarkers();
         string categoryName = chair ? "의자 외형" : "테이블 외형";
-        palette.ShowStyles(chair, $"{furnitureIndex + 1}번 테이블 · {categoryName}");
+        palette.ShowStyles($"{furnitureIndex + 1}번 테이블 · {categoryName}", () => GetFurnitureStyles(chair));
         palette.SetSelection("style:" + store.GetTableStyle(furnitureIndex, chair));
         SetMessage("외형을 선택하면 가게에 바로 적용됩니다.");
     }
 
-    private void BackToTablePlacement()
+    private void BrowseChairCounts()
     {
-        palette.ShowTables();
+        if (selectedTable == null) return;
+        preview?.Hide();
+        int count = furnitureRoot.GetComponentsInChildren<TableSlot>().Length;
+        palette.ShowStyles($"{furnitureIndex + 1}번 테이블 · 의자 수", GetChairCountRows);
+        palette.SetSelection("chairs:" + count);
+        SetMessage("의자 수를 선택하세요. 손님과 서빙 동선이 확보된 자리만 추가할 수 있어요.");
+    }
+
+    private IEnumerable<StorePlacementPanel.Row> GetChairCountRows()
+    {
+        for (int count = 1; count <= StoreTableSeating.MaxChairs; count++)
+        {
+            int candidate = count;
+            yield return new StorePlacementPanel.Row
+            {
+                Name = $"의자 {candidate}개",
+                Icon = store.GetTableStyleIcon(furnitureIndex, true),
+                Key = "chairs:" + candidate,
+                Select = () => ApplyChairCount(candidate)
+            };
+        }
+    }
+
+    private void ApplyChairCount(int count)
+    {
+        if (selectedTable == null) return;
+        if (!store.TrySetTableChairCount(furnitureIndex, count, out string reason))
+        {
+            SetMessage(reason);
+            return;
+        }
+
+        var seats = furnitureRoot.GetComponentsInChildren<TableSlot>();
+        selectedTable = seats[0];
+        selectedSeats = seats;
+        selectionCollider = selectedTable.GetComponent<Collider2D>();
+        palette.SetSelection("chairs:" + count);
+        previewSeatAccess.Clear();
+        var floor = store.ActiveLayout.PlacementFloor;
+        foreach (var seat in seats) previewSeatAccess.Add(CanUseSeat(floor, GetCustomerSpawner(), seat));
+        int usable = ShowSeatMarkers(seats, Vector3.zero, previewSeatAccess);
+        RefreshRoutes();
+        SetMessage($"{furnitureIndex + 1}번 테이블 · 의자 {count}개 · {usable}/{count}석 사용 가능");
+    }
+
+    private void BackToPlacement()
+    {
+        palette.ShowPlacementList();
         if (selectedTable != null) SelectTable(furnitureRoot, selectedTable, furnitureIndex);
     }
 
@@ -483,14 +722,23 @@ internal sealed class TablePlacementMode : MonoBehaviour
 
     private void ClearSelection()
     {
+        if (newTestTool) store.RemoveTestCookingTool(selectedTestTool);
+        selectedTestTool = null;
+        newTestTool = false;
+        palette?.SetTestToolSelected(false);
         palette?.SetTableSelected(false);
         palette?.SetSelection(null);
+        bool restoreRoutes = hoveredSeat != null || previewCell.HasValue;
         selectedTable = null;
+        selectedSeats = null;
+        hoveredSeat = null;
         selectionCollider = null;
         furnitureRoot = null;
         previewCell = null;
         preview?.Hide();
+        routeProblem?.Hide();
         HideSeatMarkers();
+        if (restoreRoutes) RefreshRoutes();
     }
 
     private void HideSeatMarkers()
@@ -540,9 +788,17 @@ internal sealed class TablePlacementMode : MonoBehaviour
                 reason = "가구와 의자를 가게 바닥 안에 놓아 주세요.";
                 return false;
             }
+            if (store.Bedroom?.IntersectsPlacement(floor, bounds) == true ||
+                (seats != null && store.Bedroom != null && System.Array.Exists(seats,
+                    seat => store.Bedroom.ReservesCell(floor.WorldToCell(seat.SeatPosition)))))
+            {
+                reason = "침실과 침실 입구는 비워 주세요.";
+                return false;
+            }
             if (HasObstacle(root, Physics2D.OverlapBoxAll(bounds.center, (Vector2)bounds.size - Vector2.one * 0.06f, 0),
                     includeInteractables: true) ||
                 (seats != null && System.Array.Exists(seats, seat => HasObstacle(null, Physics2D.OverlapCircleAll(seat.SeatPosition, 0.32f), true))) ||
+                (seats != null && HasOverlappingChairs(seats)) ||
                 IntersectsDoorway(floor, bounds))
             {
                 reason = "가구나 의자가 다른 물건, 벽 또는 문과 겹칩니다.";
@@ -560,6 +816,37 @@ internal sealed class TablePlacementMode : MonoBehaviour
             root.position = original;
             Physics2D.SyncTransforms();
         }
+    }
+
+    internal bool ValidateChairLayout(Transform table, out string reason)
+    {
+        var seats = table.GetComponentsInChildren<TableSlot>();
+        var floor = store.ActiveLayout.PlacementFloor;
+        var spawner = GetCustomerSpawner();
+        if (HasOverlappingChairs(seats))
+        {
+            reason = "다른 테이블의 의자와 겹칩니다. 먼저 테이블을 옮겨 주세요.";
+            return false;
+        }
+
+        foreach (var seat in seats)
+        {
+            if (CanUseSeat(floor, spawner, seat)) continue;
+            reason = "모든 의자에 앉고 서빙할 수 있는 공간을 남겨 주세요.";
+            return false;
+        }
+
+        return ValidateLayoutAccess(out reason);
+    }
+
+    private bool HasOverlappingChairs(TableSlot[] seats)
+    {
+        var all = store.GetAvailableTableSlots();
+        foreach (var seat in seats)
+            foreach (var other in all)
+                if (other != seat && Vector2.SqrMagnitude((Vector2)(seat.SeatPosition - other.SeatPosition)) < 0.65f * 0.65f)
+                    return true;
+        return false;
     }
 
     private bool TryPaintCell(Vector3Int cell, Brush tool, bool commit, out string reason, bool showRoutes)
@@ -679,19 +966,10 @@ internal sealed class TablePlacementMode : MonoBehaviour
         return true;
     }
 
-    private bool ValidateLayoutAccess(out string reason, bool showRoutes = false)
-    {
-        if (!showRoutes) return CheckLayoutAccess(out reason, null, null);
-        customerPaths.Clear();
-        playerPaths.Clear();
-        bool valid = CheckLayoutAccess(out reason, customerPaths, playerPaths);
-        DrawRoutes();
-        return valid;
-    }
-
-    private bool CheckLayoutAccess(out string reason, List<List<Vector2>> customerRoutes,
+    private bool CheckLayoutAccess(out string reason, out Vector2? problem, List<List<Vector2>> customerRoutes,
         List<List<Vector2>> playerRoutes)
     {
+        problem = null;
         var floor = store.ActiveLayout.PlacementFloor;
         var spawner = GetCustomerSpawner();
         Vector2 entrance = StoreEntrance(floor, spawner);
@@ -699,16 +977,28 @@ internal sealed class TablePlacementMode : MonoBehaviour
             ? (Vector2)Manager.Instance.player.transform.position : entrance;
         if (!OnFloor(floor, player)) player = entrance;
 
-        if (!AddPlayerPath(entrance, player, playerRoutes) ||
-            (TriggerTeleport.StoreExitEntrance is Vector2 exit && OnFloor(floor, exit) &&
-                !AddPlayerPath(entrance, exit, playerRoutes)))
+        if (!AddPlayerPath(entrance, player, playerRoutes))
         {
-            reason = "플레이어가 입구와 출구를 오갈 수 있도록 길을 남겨 주세요.";
+            reason = "플레이어가 출입구로 가는 길이 막혀요.";
+            problem = entrance;
             return false;
         }
-        if (spawner != null && !spawner.TryFindQueuePathsForPlacement(customerRoutes))
+        if (TriggerTeleport.StoreExitEntrance is Vector2 exit && OnFloor(floor, exit) &&
+            !AddPlayerPath(entrance, exit, playerRoutes))
         {
-            reason = "손님이 모든 대기 자리에 서고 출구로 갈 수 있도록 길을 남겨 주세요.";
+            reason = "플레이어가 출구로 가는 길이 막혀요.";
+            problem = exit;
+            return false;
+        }
+        if (store.Bedroom != null && !AddPlayerPath(entrance, store.Bedroom.ApproachPoint, playerRoutes))
+        {
+            reason = "침실 입구로 가는 길이 막혀요.";
+            problem = store.Bedroom.ApproachPoint;
+            return false;
+        }
+        if (spawner != null && !spawner.TryFindQueuePathsForPlacement(customerRoutes, out problem))
+        {
+            reason = "손님의 대기 자리 또는 출구로 가는 길이 막혀요.";
             return false;
         }
         for (int i = 0; i < store.PurchasedTableCount; i++)
@@ -716,35 +1006,60 @@ internal sealed class TablePlacementMode : MonoBehaviour
             var root = store.ActiveLayout.GetTableRoot(i);
             if (root == null) continue;
             var seats = root.GetComponentsInChildren<TableSlot>();
-            bool usable = seats.Length == 0;
+            if (seats.Length == 0) continue;
+            bool usable = false;
+            SeatAccess failure = SeatAccess.Blocked;
+            var failedSeat = seats[0];
             foreach (var seat in seats)
             {
-                if (!CanUseSeat(floor, spawner, seat, customerRoutes, playerRoutes)) continue;
-                usable = true;
-                if (customerRoutes == null && playerRoutes == null) break;
+                var access = CheckSeatAccess(floor, spawner, seat, customerRoutes);
+                if (access == SeatAccess.Open)
+                {
+                    usable = true;
+                    if (customerRoutes == null) break;
+                }
+                else if (failure == SeatAccess.Blocked && access != SeatAccess.Blocked)
+                {
+                    failure = access;
+                    failedSeat = seat;
+                }
             }
             if (usable) continue;
-            reason = $"{i + 1}번 테이블에 손님이 출입하고 플레이어가 서빙할 수 있는 자리를 남겨 주세요.";
+            reason = $"{i + 1}번 테이블 · {SeatAccessMessage(failure)}";
+            problem = failedSeat.SeatPosition;
             return false;
         }
 
-        for (int i = 0; i < store.PurchasedCookingToolCount; i++)
+        foreach (var tool in ActiveCookingTools())
         {
-            var tool = store.GetCookingTool(i);
-            var root = tool?.ToolRoot != null ? tool.ToolRoot.transform : null;
-            if (!TryGetStation(root, out var station, out var job, out var interaction)) continue;
-            var bounds = GetFootprint(root, interaction);
-            Vector2 anchor = station.transform.position;
-            float reach = job.InteractionDistance;
+            var bounds = GetFootprint(tool.Root, tool.Interaction);
+            Vector2 anchor = tool.Station.transform.position;
+            float reach = tool.Job.InteractionDistance;
             if (!CanReachInteraction(floor, bounds, entrance, anchor, reach,
                 point => Vector2.Distance(point, anchor) <= reach, playerRoutes))
             {
-                reason = $"{tool.DisplayName}에 접근해서 조리할 수 있는 공간이 필요합니다.";
+                reason = $"{tool.Name}에 접근해서 조리할 수 있는 공간이 필요합니다.";
+                problem = anchor;
                 return false;
             }
         }
         reason = string.Empty;
         return true;
+    }
+
+    private IEnumerable<(Transform Root, Component Station, ICookingJobStation Job, Collider2D Interaction, string Name)>
+        ActiveCookingTools()
+    {
+        for (int i = 0; i < store.PurchasedCookingToolCount; i++)
+        {
+            var tool = store.GetCookingTool(i);
+            var root = tool?.ToolRoot != null ? tool.ToolRoot.transform : null;
+            if (TryGetStation(root, out var station, out var job, out var interaction))
+                yield return (root, station, job, interaction, tool.DisplayName);
+        }
+        foreach (var tool in store.TestCookingTools)
+            if (tool.Root.gameObject.activeInHierarchy)
+                yield return (tool.Root, tool.Component, tool.Station, tool.Interaction, store.GetCookingTool(tool.ToolIndex).DisplayName);
     }
 
     private CustomerSpawner GetCustomerSpawner()
@@ -764,24 +1079,37 @@ internal sealed class TablePlacementMode : MonoBehaviour
         return usable;
     }
 
-    private static bool CanUseSeat(Tilemap floor, CustomerSpawner spawner, TableSlot seat,
-        List<List<Vector2>> customerRoutes = null, List<List<Vector2>> playerRoutes = null)
+    private static bool CanUseSeat(Tilemap floor, CustomerSpawner spawner, TableSlot seat) =>
+        CheckSeatAccess(floor, spawner, seat) == SeatAccess.Open;
+
+    private static SeatAccess CheckSeatAccess(Tilemap floor, CustomerSpawner spawner, TableSlot seat,
+        List<List<Vector2>> customerRoutes = null, List<List<Vector2>> servingRoutes = null, Vector2? servingStart = null)
     {
         if (floor == null || spawner == null || !OnFloor(floor, seat.SeatPosition) ||
             HasObstacle(null, Physics2D.OverlapCircleAll(seat.SeatPosition, 0.26f), true))
-            return false;
+            return SeatAccess.Blocked;
+
         var interaction = seat.GetComponent<Collider2D>();
         var bounds = interaction.bounds;
         float reach = Manager.Instance != null ? Manager.Instance.interactDistance : 0f;
-        var servingPath = playerRoutes != null ? new List<List<Vector2>>() : null;
-        if (!CanReachInteraction(floor, bounds, StoreEntrance(floor, spawner), bounds.center,
+        var servingPath = servingRoutes != null ? new List<List<Vector2>>() : null;
+        if (!CanReachInteraction(floor, bounds, servingStart ?? StoreEntrance(floor, spawner), bounds.center,
             Mathf.Max(bounds.extents.x, bounds.extents.y) + reach,
-            point => Vector2.Distance(point, interaction.ClosestPoint(point)) <= reach, servingPath) ||
-            !spawner.CanReachSeatForPlacement(seat.SeatPosition, customerRoutes))
-            return false;
-        if (servingPath != null) playerRoutes.AddRange(servingPath);
-        return true;
+            point => Vector2.Distance(point, interaction.ClosestPoint(point)) <= reach, servingPath))
+            return SeatAccess.ServingBlocked;
+        if (!spawner.CanReachSeatForPlacement(seat.SeatPosition, customerRoutes))
+            return SeatAccess.CustomerBlocked;
+
+        if (servingPath != null) servingRoutes.AddRange(servingPath);
+        return SeatAccess.Open;
     }
+
+    private static string SeatAccessMessage(SeatAccess access) => access switch
+    {
+        SeatAccess.ServingBlocked => "서빙할 길이 막혀요.",
+        SeatAccess.CustomerBlocked => "손님이 좌석에 오갈 길이 막혀요.",
+        _ => "사용할 수 있는 좌석을 하나 이상 남겨 주세요."
+    };
 
     private static Vector2 StoreEntrance(Tilemap floor, CustomerSpawner spawner)
     {
@@ -799,56 +1127,11 @@ internal sealed class TablePlacementMode : MonoBehaviour
         return true;
     }
 
-    private void RefreshRoutes()
+    internal static bool TryGetStation(Transform root, out Component station, out ICookingJobStation job,
+        out Collider2D interaction, bool includeInactive = false)
     {
-        if (IsOpen) ValidateLayoutAccess(out _, showRoutes: true);
-    }
-
-    private void HideRoutes()
-    {
-        foreach (var line in routeLines) line.enabled = false;
-    }
-
-    private void DrawRoutes()
-    {
-        HideRoutes();
-        var shader = Shader.Find("Sprites/Default");
-        if (shader == null) return;
-        if (routeMaterial == null) routeMaterial = new Material(shader);
-        int index = 0;
-        Draw(playerPaths, new Color32(119, 222, 255, 210), 0.11f, 107);
-        Draw(customerPaths, new Color32(255, 194, 89, 220), 0.055f, 108);
-
-        void Draw(List<List<Vector2>> paths, Color color, float width, int order)
-        {
-            foreach (var path in paths)
-            {
-                if (path.Count < 2) continue;
-                if (index == routeLines.Count)
-                {
-                    var line = new GameObject("StoreRoute", typeof(LineRenderer)).GetComponent<LineRenderer>();
-                    line.transform.SetParent(transform, false);
-                    line.sharedMaterial = routeMaterial;
-                    line.numCornerVertices = 2;
-                    line.numCapVertices = 2;
-                    routeLines.Add(line);
-                }
-                var renderer = routeLines[index++];
-                renderer.startWidth = renderer.endWidth = width;
-                renderer.startColor = renderer.endColor = color;
-                renderer.sortingOrder = order;
-                renderer.positionCount = path.Count;
-                for (int i = 0; i < path.Count; i++)
-                    renderer.SetPosition(i, new Vector3(path[i].x, path[i].y, -0.2f));
-                renderer.enabled = true;
-            }
-        }
-    }
-
-    internal static bool TryGetStation(Transform root, out Component station, out ICookingJobStation job, out Collider2D interaction)
-    {
-        if (root != null && root.gameObject.activeInHierarchy)
-            foreach (var component in root.GetComponentsInChildren<MonoBehaviour>())
+        if (root != null && (includeInactive || root.gameObject.activeInHierarchy))
+            foreach (var component in root.GetComponentsInChildren<MonoBehaviour>(includeInactive))
                 if (component is ICookingJobStation candidate && component.TryGetComponent(out Collider2D collider))
                 {
                     station = component;
@@ -983,27 +1266,29 @@ internal sealed class TablePlacementMode : MonoBehaviour
             message.rectTransform.offsetMax = new Vector2(-12, -4);
             var stats = FindAnyObjectByType<PlayerStatsWindow>();
             var sample = stats != null ? stats.GetComponentInChildren<Text>(true) : null;
-            message.font = sample != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            message.font = GameFonts.Resolve(sample != null ? sample.font : null);
             message.fontSize = 19;
             message.color = TavernUiTheme.Cream;
             message.alignment = TextAnchor.MiddleCenter;
             message.raycastTarget = false;
             palette = new StorePlacementPanel(hud.transform, message.font, GetRows, SelectCategory, SelectEraser, Close,
-                BrowseFurnitureStyles, BackToTablePlacement, GetFurnitureStyles);
+                BrowseFurnitureStyles, BrowseChairCounts, BackToPlacement, BrowseTestCookingTools, RemoveSelectedTestCookingTool,
+                SetRouteView, ToggleRouteCrossings);
         }
         ((RectTransform)message.transform.parent).anchoredPosition = new Vector2(IsOpen ? 155 : 0, -20);
         message.transform.parent.gameObject.SetActive(true);
-        message.text = IsOpen ? text + "\n" + RouteLegend : text;
+        message.text = text;
     }
 
-    private void CreateServingCounter()
+    private void CreateServingCounter(bool forStaff = false)
     {
-        var stove = FindAnyObjectByType<Stove>(FindObjectsInactive.Include);
+        var stove = forStaff ? null : FindAnyObjectByType<Stove>(FindObjectsInactive.Include);
         var sprite = Resources.Load<Sprite>("TavernUI/ServingCounter");
-        if (stove == null || sprite == null) return;
-        var root = new GameObject("서빙대");
+        if (sprite == null || (!forStaff && stove == null)) return;
+        var root = new GameObject(forStaff ? "직원 전달대" : "서빙대");
         root.transform.SetParent(transform, false);
-        root.transform.position = stove.transform.position + new Vector3(-1.1f, 1.05f, 0);
+        if (stove != null) root.transform.position = stove.transform.position + new Vector3(-1.1f, 1.05f, 0);
+        if (forStaff) root.transform.localScale = Vector3.one * .8f;
         root.layer = LayerMask.NameToLayer("Interactable");
         var renderer = root.AddComponent<SpriteRenderer>();
         renderer.sprite = sprite;

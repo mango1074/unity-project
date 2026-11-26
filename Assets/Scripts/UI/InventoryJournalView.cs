@@ -13,6 +13,9 @@ internal sealed class InventoryJournalView
     private readonly RectTransform panel;
     private readonly Text capacity;
     private readonly Text money;
+    private readonly Button handAction;
+    private readonly Text handActionLabel;
+    private readonly Text handStatus;
     private int lastUsed = -1;
     private int? lastMoney;
     private bool slotsFramed;
@@ -103,10 +106,41 @@ internal sealed class InventoryJournalView
             Label(gear, slot.name + "Label", caption, 108, row, 127, 66, 19, TavernUiTheme.Ink, font);
         }
 
-        var help = MakeRect(Window, "Controls", 40, 562, size.x - 80, 83);
+        float helpWidth = size.x - 80;
+        var help = MakeRect(Window, "Controls", 40, 562, helpWidth, 83);
         TavernUiTheme.SkinSolidInset(help.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
-        Label(help, "Pickup", "좌클릭  손에 들기·교체   ·   같은 묶음이나 빈 칸 좌클릭  내려놓기", 18, 5, 950, 35, 18, TavernUiTheme.Ink, font);
-        Label(help, "Unequip", "장비를 들고 맞는 칸 클릭  장착·교체   ·   빈손으로 클릭  해제   ·   Esc  닫기", 18, 40, 950, 33, 17, TavernUiTheme.Ink, font);
+
+        if (inventory.UsesCursorSelection)
+        {
+            Label(help, "Pickup", "좌클릭  묶음 이동   ·   휠 클릭  손에 들기   ·   장비 칸 클릭  장착   ·   Esc  취소",
+                18, 5, helpWidth - 200, 35, 17, TavernUiTheme.Ink, font);
+            handStatus = Label(help, "HandStatus", "", 18, 40, helpWidth - 200, 33, 17, TavernUiTheme.Ink, font);
+            var actionRect = MakeRect(help, "HandAction", helpWidth - 168, 18, 150, 47);
+            var image = actionRect.gameObject.AddComponent<Image>();
+            handAction = actionRect.gameObject.AddComponent<Button>();
+            handAction.targetGraphic = image;
+            handAction.onClick.AddListener(() =>
+            {
+                inventory.ApplyHandAction();
+                RefreshHandControls();
+            });
+            TavernUiTheme.SkinButton(handAction);
+
+            var icon = MakeRect(actionRect, "HandIcon", 18, 11, 24, 24).gameObject.AddComponent<Image>();
+            icon.sprite = Resources.Load<Sprite>("TavernUI/InventoryHand");
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            icon.enabled = icon.sprite != null;
+            handActionLabel = Label(actionRect, "Label", "손에 들기", 49, 0, 85, 47, 19, TavernUiTheme.Ink, font);
+            handActionLabel.alignment = TextAnchor.MiddleCenter;
+        }
+        else
+        {
+            Label(help, "Pickup", "좌클릭  손에 들기·교체   ·   같은 묶음이나 빈 칸 좌클릭  내려놓기",
+                18, 5, 950, 35, 18, TavernUiTheme.Ink, font);
+            Label(help, "Unequip", "장비를 들고 맞는 칸 클릭  장착·교체   ·   빈손으로 클릭  해제   ·   Esc  닫기",
+                18, 40, 950, 33, 17, TavernUiTheme.Ink, font);
+        }
     }
 
     internal void SetVisible(bool visible)
@@ -146,10 +180,30 @@ internal sealed class InventoryJournalView
             money.text = $"소지금  {balance:N0}원";
         }
 
+        RefreshHandControls();
+
         int used = inventory.items.Count;
         if (used == lastUsed) return;
         lastUsed = used;
         capacity.text = $"{used} / {inventory.MaxSlotCount} 칸";
+    }
+
+    private void RefreshHandControls()
+    {
+        if (handAction == null) return;
+
+        var selected = inventory.CursorStack;
+        var held = inventory.ItemHolder?.HeldItem;
+        string buttonLabel = selected == null && held != null ? "손 비우기" : "손에 들기";
+        if (handActionLabel.text != buttonLabel) handActionLabel.text = buttonLabel;
+
+        bool canUse = selected != null || held != null;
+        if (handAction.interactable != canUse) handAction.interactable = canUse;
+
+        string status = inventory.CursorStatus ??
+            (selected != null ? $"집은 묶음  {selected.item.itemName} ×{selected.count:N0}"
+                : held != null ? $"손에 든 아이템  {held.itemName}" : "손에 든 아이템 없음");
+        if (handStatus.text != status) handStatus.text = status;
     }
 
     private static RectTransform Section(RectTransform parent, string name, string caption,

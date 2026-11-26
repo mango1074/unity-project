@@ -87,6 +87,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 36c03448bdecc4642a614cde2420bc07, type: 2}
   - {fileID: 11400000, guid: 7ad8f33a3a78df54d8b1a6280f7965cd, type: 2}
   - {fileID: 11400000, guid: 3641bd40c31c1b94e844ad308f54e4ec, type: 2}
+  - {fileID: 11400000, guid: ac4700538db94e444bc8a73e389bc459, type: 2}
+  - {fileID: 11400000, guid: f968677a8b5568649bde52df1d13cd26, type: 2}
+  - {fileID: 11400000, guid: ca634b94163f6d049812211274267344, type: 2}
+  - {fileID: 11400000, guid: 897c23ef7de172d4694ead0de77a8afe, type: 2}
+  - {fileID: 11400000, guid: 0a7b7e164ae627b43a758a0e9a0fef0d, type: 2}
+  - {fileID: 11400000, guid: 8dd5cd67e298d4c418c613ffed6a23d9, type: 2}
+  - {fileID: 11400000, guid: a7539a5f3c19652439770dd1b76b4bdb, type: 2}
   monsterDishes:
   - {fileID: 11400000, guid: 29d51346e9d6d6041a0fb1dd3f512976, type: 2}
   - {fileID: 11400000, guid: f79456e517403e44aa95a7cb76ce2bfb, type: 2}
@@ -116,3 +123,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 13a823e56b8f39e4b841de6563ea550d, type: 2}
   - {fileID: 11400000, guid: 36c03448bdecc4642a614cde2420bc07, type: 2}
   - {fileID: 11400000, guid: 6962708f3b8de874494dee2973ed1943, type: 2}
+  - {fileID: 11400000, guid: ac4700538db94e444bc8a73e389bc459, type: 2}
+  - {fileID: 11400000, guid: f968677a8b5568649bde52df1d13cd26, type: 2}
+  - {fileID: 11400000, guid: ca634b94163f6d049812211274267344, type: 2}
+  - {fileID: 11400000, guid: 897c23ef7de172d4694ead0de77a8afe, type: 2}
+  - {fileID: 11400000, guid: 0a7b7e164ae627b43a758a0e9a0fef0d, type: 2}
+  - {fileID: 11400000, guid: 8dd5cd67e298d4c418c613ffed6a23d9, type: 2}
+  - {fileID: 11400000, guid: a7539a5f3c19652439770dd1b76b4bdb, type: 2}

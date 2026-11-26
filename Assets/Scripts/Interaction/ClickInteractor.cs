@@ -75,6 +75,14 @@ public class ClickInteractor : MonoBehaviour
         }
     }
 
+    internal static bool IsPointingAt(Component target)
+    {
+        if (Instance == null || EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return false;
+        var hit = Instance.GetColliderUnderPointer();
+        return hit != null && ReferenceEquals(target, hit.GetComponentInParent<IInteractable>());
+    }
+
     public static bool IsPointerOverInteractable()
     {
         return Instance != null && Instance.GetColliderUnderPointer() != null;

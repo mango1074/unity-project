@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 internal sealed class EncyclopediaView
 {
-    private enum Category { Dishes, NormalIngredients, MonsterIngredients, Monsters, Equipment }
+    private enum Category { Dishes, NormalIngredients, MonsterIngredients, Monsters, Equipment, Locations }
 
     private readonly struct Entry
     {
@@ -12,13 +12,15 @@ internal sealed class EncyclopediaView
         public readonly Sprite Icon;
         public readonly bool Known;
         public readonly Item Equipment;
+        public readonly string Description;
 
-        public Entry(string name, Sprite icon, bool known, Item equipment = null)
+        public Entry(string name, Sprite icon, bool known, Item equipment = null, string description = null)
         {
             Name = name;
             Icon = icon;
             Known = known;
             Equipment = equipment;
+            Description = description;
         }
     }
 
@@ -30,10 +32,11 @@ internal sealed class EncyclopediaView
     private readonly Font font;
     private readonly ScrollRect scroll;
     private readonly GameObject description;
-    private readonly Button[] categories = new Button[5];
+    private readonly Button[] categories = new Button[System.Enum.GetValues(typeof(Category)).Length];
     private readonly Text equipmentTitle, equipmentDetails;
     private readonly Image equipmentIcon;
     private readonly EncyclopediaMonsterCatalog monsterCatalog;
+    private readonly EncyclopediaLocation[] locations;
     private Category category;
     private EncyclopediaEntryHover hovered;
 
@@ -44,6 +47,8 @@ internal sealed class EncyclopediaView
     {
         this.font = font;
         monsterCatalog = Resources.Load<EncyclopediaMonsterCatalog>("TavernUI/Bestiary/MonsterCatalog");
+        locations = Resources.LoadAll<EncyclopediaLocation>("TavernUI/Bestiary/Locations");
+        System.Array.Sort(locations, (a, b) => string.CompareOrdinal(a.Id, b.Id));
         panel = Rect(parent, "EncyclopediaPanel", 0, 0, 0, 0);
         panel.anchorMin = Vector2.zero;
         panel.anchorMax = Vector2.one;
@@ -71,6 +76,8 @@ internal sealed class EncyclopediaView
         AddCategory(Category.MonsterIngredients, "몬스터 재료", FindIngredientIcon(true) ?? monsterIcon);
         AddCategory(Category.Monsters, "몬스터", monsterIcon);
         AddCategory(Category.Equipment, "장비", FindEquipmentIcon());
+        if (locations.Length > 0)
+            AddCategory(Category.Locations, "지역", locations[0].Icon);
 
         var gridFrame = Rect(Window, "Entries", 135, 97, size.x - 421, size.y - 131);
         TavernUiTheme.SkinSolidInset(gridFrame.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
@@ -160,6 +167,7 @@ internal sealed class EncyclopediaView
         for (int i = 0; i < categories.Length; i++)
         {
             var control = categories[i];
+            if (control == null) continue;
             var colors = control.colors;
             colors.normalColor = i == (int)category ? Color.white : new Color32(197, 161, 131, 255);
             control.colors = colors;
@@ -179,6 +187,14 @@ internal sealed class EncyclopediaView
     {
         var entries = new List<Entry>();
         var save = GameSaveManager.Instance;
+        if (category == Category.Locations)
+        {
+            foreach (var location in locations)
+                entries.Add(new Entry(location.DisplayName, location.Icon,
+                    save != null && save.Discoveries.KnowsLocation(location.Id), description: location.Description));
+            return entries;
+        }
+
         if (category == Category.Monsters)
         {
             if (monsterCatalog == null) return entries;
@@ -264,14 +280,15 @@ internal sealed class EncyclopediaView
                 hovered = handler;
                 description.SetActive(true);
                 bool isEquipment = entry.Equipment != null;
-                equipmentIcon.gameObject.SetActive(isEquipment);
-                equipmentTitle.gameObject.SetActive(isEquipment);
-                equipmentDetails.gameObject.SetActive(isEquipment);
-                if (isEquipment)
+                bool showDetails = isEquipment || !string.IsNullOrEmpty(entry.Description);
+                equipmentIcon.gameObject.SetActive(showDetails);
+                equipmentTitle.gameObject.SetActive(showDetails);
+                equipmentDetails.gameObject.SetActive(showDetails);
+                if (showDetails)
                 {
                     equipmentIcon.sprite = entry.Icon;
                     equipmentTitle.text = entry.Name;
-                    equipmentDetails.text = EquipmentPresentation.Describe(entry.Equipment);
+                    equipmentDetails.text = isEquipment ? EquipmentPresentation.Describe(entry.Equipment) : entry.Description;
                 }
             }
             else if (hovered == handler)

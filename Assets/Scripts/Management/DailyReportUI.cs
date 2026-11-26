@@ -76,7 +76,7 @@ public class DailyReportUI : MonoBehaviour
 
         if (revenueText != null)
         {
-            revenueText.text = $"매출　　　{report.Revenue:N0}원";
+            revenueText.text = $"매출　{report.Revenue:N0}원" + FormatStaffWages(report);
         }
 
         if (customerText != null)
@@ -84,7 +84,7 @@ public class DailyReportUI : MonoBehaviour
             customerText.text =
                 $"손님　　　{report.TotalCustomerCount}명"
                 + $"　(서빙 {report.ServedCount} · 이탈 {report.LeftWithoutFoodCount}"
-                + $" · 마감 {report.TurnedAwayCount})";
+                + $" · 마감 {report.TurnedAwayCount})" + StaffPlates(report);
         }
 
         if (gradeText != null)
@@ -116,11 +116,11 @@ public class DailyReportUI : MonoBehaviour
             trafficWindowSize = trafficWindow.sizeDelta;
             var stats = FindAnyObjectByType<PlayerStatsWindow>(FindObjectsInactive.Include);
             var sample = stats != null ? stats.GetComponentInChildren<Text>(true) : null;
-            Font font = sample != null && sample.font != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = GameFonts.Resolve(sample != null ? sample.font : null);
             trafficView = new StoreTrafficReportView(trafficWindow, font, 40, 312, trafficWindowSize.x - 80);
-            rankRecapView = new StoreRankRecapView(trafficWindow, font, trafficWindowSize.x - 80);
+            rankRecapView = new StoreRankRecapView(trafficWindow, font, trafficWindowSize.x - 80, 322 + StoreTrafficReportView.Height);
         }
-        trafficWindow.sizeDelta = trafficWindowSize + Vector2.up * (rankRecap != null ? 297 : 158);
+        trafficWindow.sizeDelta = trafficWindowSize + Vector2.up * (StoreTrafficReportView.Height + (rankRecap != null ? 141 : 2));
         rankRecapView.Show(rankRecap);
         trafficView.Show(periods);
         Canvas.ForceUpdateCanvases();
@@ -137,6 +137,17 @@ public class DailyReportUI : MonoBehaviour
 
         Confirmed?.Invoke();
     }
+
+    internal static string FormatStaffWages(DailyReport report)
+    {
+        return report.StaffWagesPaid == 0 && report.StaffWagesUnpaid == 0 ? "" :
+            $"  ·  급여 {report.StaffWagesPaid:N0}원" +
+            (report.StaffWagesUnpaid > 0 ? $"  ·  미지급 {report.StaffWagesUnpaid:N0}원" : "");
+    }
+
+    internal static string StaffPlates(DailyReport report) =>
+        report.StaffServed > 0 || report.StaffWagesPaid > 0 || report.StaffWagesUnpaid > 0
+            ? $"  ·  직원 서빙 {report.StaffServed}접시" : "";
 
     internal static string FormatAverageGrade(DailyReport report)
     {

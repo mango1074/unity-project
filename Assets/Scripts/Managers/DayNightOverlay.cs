@@ -34,15 +34,17 @@ public class DayNightOverlay : MonoBehaviour
             return;
         }
 
+        bool useDaylight = StoreExpansionManager.Instance?.PlacementMode?.IsOpen == true;
 #if UNITY_EDITOR
-        if (Manager.Instance != null && Manager.Instance.DisableDayNightOverlayForTesting)
+        useDaylight |= Manager.Instance != null && Manager.Instance.DisableDayNightOverlayForTesting;
+#endif
+        if (useDaylight)
         {
             Color clearColor = overlayImage.color;
             clearColor.a = 0f;
             overlayImage.color = clearColor;
             return;
         }
-#endif
         float hourFraction = (clock.CurrentHour + clock.CurrentMinute / 60f) / 24f;
 
         // 정오(0.5)에 가장 밝고, 자정(0/1)에 가장 어두운 코사인 곡선

@@ -5,7 +5,7 @@ using BossEffect = BossAttackVfx.Effect;
 [RequireComponent(typeof(Rigidbody2D), typeof(Animator))]
 public sealed class DungeonBoss : Enemy
 {
-    private enum BossStyle { Mooncap, Stoneclaw }
+    private enum BossStyle { Mooncap, Stoneclaw, HoneyQueen }
 
     private readonly struct StrikeZone
     {
@@ -113,6 +113,15 @@ public sealed class DungeonBoss : Enemy
                 default: yield return FallingCap(); break;
             }
         }
+        else if (style == BossStyle.HoneyQueen)
+        {
+            switch (pattern)
+            {
+                case 0: yield return HoneySplatter(); break;
+                case 1: yield return WingGust(); break;
+                default: yield return ShellCharge(); break;
+            }
+        }
         else
         {
             switch (pattern)
@@ -160,6 +169,30 @@ public sealed class DungeonBoss : Enemy
         ClearWarnings();
         attackVfx?.Play(BossEffect.Impact, zone.Center, zone.Size, Vector2.zero);
         StrikePlayer(zone.Center, zone.Size);
+    }
+
+    private IEnumerator HoneySplatter()
+    {
+        Vector2 target = Target.position;
+        Vector2 aim = AimDirection();
+        Vector2 side = Vector2.Perpendicular(aim) * 2.45f;
+        Vector2 size = Vector2.one * (IsEnraged ? 2.6f : 2.25f);
+        yield return TelegraphAndStrike(Windup, BossEffect.Burst, Vector2.zero,
+            new StrikeZone(InsideArena(target), size),
+            new StrikeZone(InsideArena(target + aim * 1.8f + side), size),
+            new StrikeZone(InsideArena(target + aim * 1.8f - side), size));
+    }
+
+    private IEnumerator WingGust()
+    {
+        Vector2 origin = CenterPosition;
+        Vector2 aim = AimDirection();
+        Vector2 side = Vector2.Perpendicular(aim);
+        Vector2 size = aim.x == 0f ? new Vector2(2.3f, 8.5f) : new Vector2(8.5f, 2.3f);
+        Vector2 front = origin + aim * 2.15f;
+        yield return TelegraphAndStrike(Windup + 0.08f, BossEffect.Line, aim,
+            new StrikeZone(front + side * 2.55f, size),
+            new StrikeZone(front - side * 2.55f, size));
     }
 
     private IEnumerator PincerSweep()

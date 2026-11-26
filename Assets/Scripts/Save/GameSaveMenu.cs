@@ -22,7 +22,7 @@ public sealed class GameSaveMenu : MonoBehaviour
     public void Initialize(GameSaveManager manager)
     {
         owner = manager;
-        font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 24);
+        font = GameFonts.Regular;
         var canvasObject = new GameObject("SaveMenuCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasObject.transform.SetParent(transform, false);
         Canvas canvas = canvasObject.GetComponent<Canvas>();

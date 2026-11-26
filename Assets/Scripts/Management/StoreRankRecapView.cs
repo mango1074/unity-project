@@ -38,9 +38,9 @@ internal sealed class StoreRankRecapView
     private readonly Text title, progress, unlocks;
     private readonly Image icon;
 
-    internal StoreRankRecapView(RectTransform parent, Font font, float width)
+    internal StoreRankRecapView(RectTransform parent, Font font, float width, float y)
     {
-        root = StoreEditorControls.Rect(parent, "RankRecap", 40, 478, width, 125);
+        root = StoreEditorControls.Rect(parent, "RankRecap", 40, y, width, 125);
         var paper = root.gameObject.AddComponent<Image>();
         TavernUiTheme.SkinSolidInset(paper, TavernUiTheme.SlotPaper);
         paper.raycastTarget = false;

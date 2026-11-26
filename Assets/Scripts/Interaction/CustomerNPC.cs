@@ -231,9 +231,9 @@ public class CustomerNPC : MonoBehaviour
     private void ChooseRandomTableSlot()
     {
         if ((queuePoint != null && waitingCustomers.Count > 0) || !TryChooseAvailableTableSlot())
-        {
             MoveToQueueOrLeave();
-        }
+        else
+            StoreManager.Instance?.Staff?.GuideToSeat(targetTableSlot);
     }
 
     private bool TryChooseAvailableTableSlot()
@@ -339,6 +339,7 @@ public class CustomerNPC : MonoBehaviour
         if (IsFirstInQueue() && TryChooseAvailableTableSlot())
         {
             LeaveQueue();
+            StoreManager.Instance?.Staff?.GuideToSeat(targetTableSlot);
         }
     }
 
@@ -551,6 +552,18 @@ public class CustomerNPC : MonoBehaviour
         StartLeaving();
     }
 
+    internal bool CanReceiveStaffDish(TableSlot seat, Item dish) =>
+        isActiveAndEnabled && dish != null && seat != null && seat.isActiveAndEnabled &&
+        OrderTable == seat && patienceRemaining > 0f && order?.Matches(dish) == true &&
+        seat.ReservedCustomer == this && !seat.HasItem();
+
+    internal bool ReceiveStaffDish(TableSlot seat, Item dish, DishGrade grade, int adjustment)
+    {
+        if (!CanReceiveStaffDish(seat, dish) || !seat.TryServe(dish, grade, adjustment)) return false;
+        TryEatFood();
+        return true;
+    }
+
     private void TryEatFood()
     {
         if (targetTableSlot == null || !targetTableSlot.HasItem())
@@ -604,6 +617,12 @@ public class CustomerNPC : MonoBehaviour
 
         yield return new WaitForSeconds(eatTime);
 
+        eatingRoutine = null;
+        FinishMeal();
+    }
+
+    private void FinishMeal()
+    {
         DishGrade eatenGrade = DishGrade.None;
         int eatenPriceAdjustment = 0;
         Item eatenItem = targetTableSlot != null
@@ -611,6 +630,7 @@ public class CustomerNPC : MonoBehaviour
             : null;
 
         int payment = 0;
+        int reputationTip = 0;
 
         if (eatenItem != null)
         {
@@ -619,12 +639,14 @@ public class CustomerNPC : MonoBehaviour
             int revenue = Mathf.Max(0, Mathf.RoundToInt(basePrice * payMultiplier));
             if (PlayerProgression.Current?.Skills != null)
                 revenue = PlayerProgression.Current.Skills.RecordSale(revenue, eatenGrade, servedWaitRatio);
-            payment = revenue;
+            if (StoreManager.Instance?.UsesDailyMenu == true && DailyReportManager.Instance != null)
+                reputationTip = StoreTraffic.CalculateReputationTip(eatenItem.price,
+                    DailyReportManager.Instance.PreviousServiceRating, servedWaitRatio);
+            payment = revenue + reputationTip;
 
-            if (moneyManager != null)
-            {
-                moneyManager.AddMoney(revenue);
-            }
+            if (moneyManager != null) moneyManager.AddMoney(payment);
+            if (reputationTip > 0)
+                GameSaveManager.Instance?.SetNotice($"결제 {payment:N0}원 · 평점 팁 +{reputationTip:N0}원");
         }
 
         // 식사 완료 시 실제로 조리된 요리의 등급을 가게 평점에 반영
@@ -636,12 +658,41 @@ public class CustomerNPC : MonoBehaviour
 
         if (DailyReportManager.Instance != null && eatenItem != null)
         {
-            DailyReportManager.Instance.RecordServedDish(payment, eatenGrade, arrivalPeriod, eatenItem.itemId, servedRushPeriod);
+            DailyReportManager.Instance.RecordServedDish(payment, eatenGrade, arrivalPeriod, eatenItem.itemId, servedRushPeriod, reputationTip);
         }
+
+        if (eatenItem != null && StoreManager.Instance?.Staff?.SeatCleaningUnlocked == true)
+            targetTableSlot?.MarkSeatForCleaning();
 
         FinishMenuOrder(eatenItem != null);
         StartLeaving();
-        eatingRoutine = null;
+    }
+
+    internal static void FinishServiceForSleep()
+    {
+        foreach (var customer in FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude))
+        {
+            if (customer.state == CustomerState.WaitingForFood) customer.TryEatFood();
+            switch (customer.state)
+            {
+                case CustomerState.Eating:
+                    if (customer.eatingRoutine != null) customer.StopCoroutine(customer.eatingRoutine);
+                    customer.eatingRoutine = null;
+                    customer.FinishMeal();
+                    break;
+                case CustomerState.WaitingForFood:
+                    customer.LeaveWithoutFood();
+                    break;
+                case CustomerState.Leaving:
+                    break;
+                default:
+                    DailyReportManager.Instance?.RecordCustomerTurnedAway(customer.arrivalPeriod);
+                    customer.StartLeaving();
+                    break;
+            }
+            customer.gameObject.SetActive(false);
+            Destroy(customer.gameObject);
+        }
     }
 
     private void MoveToExit()

@@ -27,15 +27,19 @@ public sealed class GameSaveData
     public List<string> dailyMenuRecipeIds;
     public bool dailyMenuConfirmed;
     public StoreMenuServiceSave menuService;
+    public StoreStaffSaveData staff;
     public List<int> discoveredItems;
     public List<int> discoveredMonsters;
+    public List<string> discoveredLocations;
     public int minute, hour, day, month, season, year;
+    public int sleepFatigueMinutes, sleepFatiguePercent;
     public DishGrade[] ratingHistory;
     public DailyReportSaveData dailyReport;
     public List<SavedTablePlacement> tablePlacements;
     public List<SavedTableStyle> tableStyles;
     public List<SavedStoreTile> storeTileEdits;
     public List<SavedCookingToolPlacement> cookingToolPlacements;
+    public List<SavedTestCookingTool> testCookingTools;
     public List<SavedStoreRelocation> storeRelocations;
     public int skippedExpansionTiles;
     public SavedItem servingCounterItem;
@@ -52,6 +56,7 @@ public sealed class SavedItem
     public int count = 1;
     public DishGrade grade;
     public int adjustment;
+    public int inventoryPosition;
 }
 
 [Serializable]
@@ -98,6 +103,7 @@ public sealed class DailyReportSaveData
 {
     public bool dayInProgress;
     public int revenue, servedCount, leftCount, turnedAwayCount, gradeSum;
+    public int staffServed, shiftStaff;
     public float ratingAtDayStart;
     public StorePeriodReport[] periods;
     public StoreRankSaveData rankProgress;
@@ -110,6 +116,9 @@ public struct SavedDailyReport
     public int day, month, year;
     public Season season;
     public int revenue, servedCount, leftCount, turnedAwayCount;
+    public int staffServed, staffWagesPaid, staffWagesUnpaid;
+    public bool ratingSampleCountKnown;
+    public int ratingSamples;
     public float averageGrade, ratingBefore, ratingAfter;
     public StorePeriodReport[] periods;
     public StoreRankRecap rankRecap;
@@ -121,9 +130,14 @@ public struct SavedDailyReport
         this.season = season;
         this.year = year;
         revenue = report.Revenue;
+        staffServed = report.StaffServed;
+        staffWagesPaid = report.StaffWagesPaid;
+        staffWagesUnpaid = report.StaffWagesUnpaid;
         servedCount = report.ServedCount;
         leftCount = report.LeftWithoutFoodCount;
         turnedAwayCount = report.TurnedAwayCount;
+        ratingSampleCountKnown = false;
+        ratingSamples = 0;
         averageGrade = report.AverageGrade;
         ratingBefore = report.RatingBefore;
         ratingAfter = report.RatingAfter;
@@ -134,8 +148,6 @@ public struct SavedDailyReport
     internal string DateLabel => $"{year}년 {TimeManager.FormatSeason(season)} {month}월 {day}일";
 
     internal DailyReport ToReport() =>
-        new DailyReport(day, revenue, servedCount, leftCount, turnedAwayCount, averageGrade, ratingBefore, ratingAfter, periods);
+        new DailyReport(day, revenue, servedCount, leftCount, turnedAwayCount, averageGrade, ratingBefore, ratingAfter, periods,
+            staffServed, staffWagesPaid, staffWagesUnpaid);
 }
-
-
-

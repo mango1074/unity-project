@@ -4,6 +4,7 @@ public sealed class DiscoveryJournal
 {
     private readonly HashSet<int> items = new HashSet<int>();
     private readonly HashSet<int> monsters = new HashSet<int>();
+    private readonly HashSet<string> locations = new HashSet<string>(System.StringComparer.Ordinal);
 
 #if UNITY_EDITOR
     private bool revealAllForTesting;
@@ -41,12 +42,33 @@ public sealed class DiscoveryJournal
         return enemy != null && monsters.Contains(enemy.EnemyId);
     }
 
+    internal const string DepthCrossroads = "depth-crossroads";
+    internal event System.Action LocationsChanged;
+
+    internal bool HasVisitedLocation(string locationId) => locations.Contains(locationId);
+
+    public void DiscoverLocation(string locationId)
+    {
+        if (!string.IsNullOrEmpty(locationId) && locations.Add(locationId))
+            LocationsChanged?.Invoke();
+    }
+
+    public bool KnowsLocation(string locationId)
+    {
+#if UNITY_EDITOR
+        if (revealAllForTesting) return !string.IsNullOrEmpty(locationId);
+#endif
+        return locations.Contains(locationId);
+    }
+
     public void Capture(GameSaveData data)
     {
         data.discoveredItems = new List<int>(items);
         data.discoveredMonsters = new List<int>(monsters);
+        data.discoveredLocations = new List<string>(locations);
         data.discoveredItems.Sort();
         data.discoveredMonsters.Sort();
+        data.discoveredLocations.Sort(System.StringComparer.Ordinal);
     }
 
     public void Restore(GameSaveData data)
@@ -56,7 +78,10 @@ public sealed class DiscoveryJournal
 #endif
         items.Clear();
         monsters.Clear();
+        locations.Clear();
         if (data?.discoveredItems != null) items.UnionWith(data.discoveredItems);
         if (data?.discoveredMonsters != null) monsters.UnionWith(data.discoveredMonsters);
+        if (data?.discoveredLocations != null) locations.UnionWith(data.discoveredLocations);
+        LocationsChanged?.Invoke();
     }
 }

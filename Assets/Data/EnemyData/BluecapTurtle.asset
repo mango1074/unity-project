@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: BluecapTurtle
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 110
+  EnemyName: "\uCCAD\uAC13 \uAC70\uBD81"
+  EnemyDesc: "\uB4F1\uC5D0 \uD478\uB978 \uBC84\uC12F \uAC13\uC774 \uC790\uB780\uB2E4.
+    \uB2E4\uAC00\uC624\uBA74 \uB2E8\uB2E8\uD55C \uB4F1\uAECD\uC9C8\uB85C \uBAB8\uC744
+    \uC9C0\uD0A8\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 1.35
+  maxHealth: 36
+  damage: 9
+  contactDamage: 5
+  contactDamageInterval: 0.8
+  detectRange: 5.65
+  AttackRange: 1.7
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0
+  attackDur: 0.2
+  attackEnd: 0
+  deathDrops:
+  - item: {fileID: 11400000, guid: 70d8fccf89ac77d4e9d00322e46c7e52, type: 2}
+    chancePercent: 100

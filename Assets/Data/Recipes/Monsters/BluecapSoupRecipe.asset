@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: BluecapSoupRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_bluecap_soup
+  displayName: "\uCCAD\uAC13 \uBC84\uC12F\uC218\uD504"
+  description: "\uCCAD\uAC13 \uBC84\uC12F\uACFC \uC6B0\uC720\uB97C \uD568\uAED8 \uB053\uC778
+    \uBD80\uB4DC\uB7EC\uC6B4 \uC218\uD504."
+  icon: {fileID: -408951054, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  resultItem: {fileID: 11400000, guid: 897c23ef7de172d4694ead0de77a8afe, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 70d8fccf89ac77d4e9d00322e46c7e52, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: ca573f2455a42974fb1d0e2ab477a405, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 70d8fccf89ac77d4e9d00322e46c7e52, type: 2}
+    processType: 4
+    outputItem: {fileID: 11400000, guid: 897c23ef7de172d4694ead0de77a8afe, type: 2}
+  unlockedByDefault: 0

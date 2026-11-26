@@ -191,7 +191,7 @@ public sealed class BlacksmithUI : MonoBehaviour
 
     private void Build(Font dialogueFont)
     {
-        font = dialogueFont != null ? dialogueFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = GameFonts.Resolve(dialogueFont);
         canvasRoot = new GameObject("BlacksmithCanvas", typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasRoot.transform.SetParent(transform, false);

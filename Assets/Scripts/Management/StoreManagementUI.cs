@@ -272,6 +272,7 @@ public partial class StoreManagementUI : MonoBehaviour
                 cookingToolButtonText.text = $"{toolName} 구매 ({toolPrice:N0}원)";
             }
         }
+        RefreshStaffPage();
     }
 
     private void SetStatus(string message)
@@ -282,4 +283,3 @@ public partial class StoreManagementUI : MonoBehaviour
         }
     }
 }
-

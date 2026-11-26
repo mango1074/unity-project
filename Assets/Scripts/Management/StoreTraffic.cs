@@ -7,11 +7,16 @@ public enum StoreTrafficPeriod { Morning, Lunch, Afternoon, Dinner }
 public struct StorePeriodReport
 {
     public int arrivals, served, left, turnedAway, revenue, peakQueue;
+    public int full, soldOut, reputationTips;
+    public bool recordsAdmission;
 }
 
 internal static class StoreTraffic
 {
     internal const int PeriodCount = 4;
+    internal const int MinimumRatingSamples = 5;
+    internal const float ReputationTipThreshold = 8f;
+    internal const float ReputationTipRate = 0.05f;
     private const int LunchStart = 11, LunchEnd = 14, DinnerStart = 17, DinnerEnd = 20;
     private static readonly string[] Names = { "오전", "점심", "오후", "저녁" };
 
@@ -44,13 +49,26 @@ internal static class StoreTraffic
         return seconds * IntervalMultiplier(rating);
     }
 
+    internal static StorePeriodReport[] StartDay()
+    {
+        var records = new StorePeriodReport[PeriodCount];
+        for (int i = 0; i < records.Length; i++) records[i].recordsAdmission = true;
+        return records;
+    }
+
+    internal static int CalculateReputationTip(int menuPrice, float appliedRating, float waitedFraction) =>
+        appliedRating >= ReputationTipThreshold && waitedFraction <= 0.5f
+            ? Mathf.RoundToInt(Mathf.Max(0, menuPrice) * ReputationTipRate)
+            : 0;
+
     internal static bool IsValid(StorePeriodReport[] periods)
     {
         if (periods == null || periods.Length == 0) return true;
         if (periods.Length != PeriodCount) return false;
         foreach (var record in periods)
             if (record.arrivals < 0 || record.served < 0 || record.left < 0 || record.turnedAway < 0 ||
-                record.revenue < 0 || record.peakQueue < 0) return false;
+                record.revenue < 0 || record.peakQueue < 0 || record.full < 0 || record.soldOut < 0 ||
+                record.reputationTips < 0 || record.reputationTips > record.revenue) return false;
         return true;
     }
 }

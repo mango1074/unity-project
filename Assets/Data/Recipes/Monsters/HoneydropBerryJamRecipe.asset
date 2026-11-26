@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: HoneydropBerryJamRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_honeydrop_berry_jam
+  displayName: "\uAFC0\uBC29\uC6B8 \uBCA0\uB9AC\uC7BC"
+  description: "\uAFC0\uBC29\uC6B8 \uC824\uACFC \uBE14\uB8E8\uBCA0\uB9AC\uB97C \uCC9C\uCC9C\uD788
+    \uC878\uC5EC \uB9CC\uB4E0 \uC7BC."
+  icon: {fileID: 1441969239, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  resultItem: {fileID: 11400000, guid: a7539a5f3c19652439770dd1b76b4bdb, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 041592ee41370614fad5d718815d25f4, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 3330fcc41c0944a499ea73db9861c402, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 041592ee41370614fad5d718815d25f4, type: 2}
+    processType: 4
+    outputItem: {fileID: 11400000, guid: a7539a5f3c19652439770dd1b76b4bdb, type: 2}
+  unlockedByDefault: 0

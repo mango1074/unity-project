@@ -5,7 +5,7 @@ using UnityEngine;
 
 [DefaultExecutionOrder(-100)]
 [DisallowMultipleComponent]
-public class RecipeBookManager : MonoBehaviour
+public partial class RecipeBookManager : MonoBehaviour
 {
     [Serializable]
     private class RecipeBookSaveData
@@ -13,6 +13,7 @@ public class RecipeBookManager : MonoBehaviour
         public List<string> unlockedRecipeIds = new List<string>();
         public List<RecipeMasterySaveData> recipeMasteries = new List<RecipeMasterySaveData>();
         public string trackedRecipeId;
+        public RecipeResearchProgress research;
     }
 
     [Serializable]
@@ -55,19 +56,20 @@ public class RecipeBookManager : MonoBehaviour
     public RecipeDatabase Database => recipeDatabase;
     internal bool RequiresRecipeUnlockItems => requireRecipeUnlockItems;
     public CookingRecipe TrackedRecipe => recipeDatabase != null &&
-        recipeDatabase.TryGetRecipe(trackedRecipeId, out var recipe) && IsUnlocked(recipe) ? recipe : null;
-    private string SavedTrackedRecipeId => unlockedRecipeIds.Contains(trackedRecipeId) ? trackedRecipeId : null;
+        recipeDatabase.TryGetRecipe(trackedRecipeId, out var recipe) && (IsUnlocked(recipe) || IsTrialRecipe(recipe)) ? recipe : null;
+    private string SavedTrackedRecipeId => unlockedRecipeIds.Contains(trackedRecipeId) ||
+        research.IsApproved(trackedRecipeId) ? trackedRecipeId : null;
 
     internal void ToggleTrackedRecipe(CookingRecipe recipe)
     {
-        if (!IsUnlocked(recipe)) return;
+        if (!IsUnlocked(recipe) && !IsTrialRecipe(recipe)) return;
         trackedRecipeId = trackedRecipeId == recipe.RecipeId ? null : recipe.RecipeId;
         if (saveAutomatically) Save();
     }
 
     internal void TrackRecipe(CookingRecipe recipe)
     {
-        if (!IsUnlocked(recipe) || trackedRecipeId == recipe.RecipeId) return;
+        if ((!IsUnlocked(recipe) && !IsTrialRecipe(recipe)) || trackedRecipeId == recipe.RecipeId) return;
         trackedRecipeId = recipe.RecipeId;
         if (saveAutomatically) Save();
     }
@@ -263,13 +265,20 @@ public class RecipeBookManager : MonoBehaviour
         return grade;
     }
 
-    internal DishGrade RollGrade(CookingRecipe recipe) => RollDishGrade(GetGradeChances(recipe));
+    internal DishGrade RollGrade(CookingRecipe recipe)
+    {
+        var grade = RollDishGrade(GetGradeChances(recipe));
+        return grade == DishGrade.Failed && IsTrialRecipe(recipe) ? DishGrade.Low : grade;
+    }
 
     internal DishGrade PreviewDishGrade(CookingRecipe recipe, DishGrade roll) =>
         PlayerProgression.Current?.Skills?.PreviewDish(recipe, roll, GetMastery(recipe), GetCookCount(recipe)) ?? roll;
 
     internal void RecordCollectedDish(CookingRecipe recipe, DishGrade grade, bool successful)
     {
+        if (grade > DishGrade.Failed && IsTrialRecipe(recipe) && UnlockRecipe(recipe))
+            GameSaveManager.Instance?.SetNotice($"새 레시피 기록 · {recipe.DisplayName}");
+
         var player = PlayerProgression.Current;
         player?.Skills?.RecordDish(recipe, grade);
         if (successful && grade > DishGrade.Failed)
@@ -317,7 +326,8 @@ public class RecipeBookManager : MonoBehaviour
             {
                 unlockedRecipeIds = new List<string>(unlockedRecipeIds),
                 recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values),
-                trackedRecipeId = SavedTrackedRecipeId
+                trackedRecipeId = SavedTrackedRecipeId,
+                research = research
             };
 #if UNITY_EDITOR
             if (testMasterySessionActive)
@@ -350,6 +360,7 @@ public class RecipeBookManager : MonoBehaviour
     private void LoadFromDisk()
     {
         trackedRecipeId = null;
+        research = default;
         unlockedRecipeIds.Clear();
         masteryByRecipeId.Clear();
 
@@ -368,6 +379,7 @@ public class RecipeBookManager : MonoBehaviour
             }
 
             trackedRecipeId = data.trackedRecipeId;
+            if (data.research.IsValid) research = data.research;
             for (int i = 0; i < data.unlockedRecipeIds.Count; i++)
             {
                 string recipeId = data.unlockedRecipeIds[i];
@@ -409,7 +421,8 @@ public class RecipeBookManager : MonoBehaviour
         {
             unlockedRecipeIds = new List<string>(unlockedRecipeIds),
             recipeMasteries = new List<RecipeMasterySaveData>(masteryByRecipeId.Values),
-            trackedRecipeId = SavedTrackedRecipeId
+            trackedRecipeId = SavedTrackedRecipeId,
+            research = research
         };
 #if UNITY_EDITOR
         if (testMasterySessionActive) data.recipeMasteries = savedMasteriesBeforeTest;
@@ -423,7 +436,7 @@ public class RecipeBookManager : MonoBehaviour
         try
         {
             var data = JsonUtility.FromJson<RecipeBookSaveData>(json);
-            if (data?.unlockedRecipeIds == null || data.recipeMasteries == null) return false;
+            if (data?.unlockedRecipeIds == null || data.recipeMasteries == null || !data.research.IsValid) return false;
             foreach (var entry in data.recipeMasteries)
                 if (entry == null || string.IsNullOrWhiteSpace(entry.recipeId) || float.IsNaN(entry.mastery) ||
                     float.IsInfinity(entry.mastery) || entry.mastery < 0 || entry.mastery > 100 || entry.cookCount < 0) return false;
@@ -435,6 +448,7 @@ public class RecipeBookManager : MonoBehaviour
     public void RestoreSaveJson(string json)
     {
         trackedRecipeId = null;
+        research = default;
         unlockedRecipeIds.Clear();
         masteryByRecipeId.Clear();
 #if UNITY_EDITOR
@@ -446,6 +460,7 @@ public class RecipeBookManager : MonoBehaviour
         {
             var data = JsonUtility.FromJson<RecipeBookSaveData>(json);
             trackedRecipeId = data.trackedRecipeId;
+            if (data.research.IsValid) research = data.research;
             foreach (string id in data.unlockedRecipeIds) unlockedRecipeIds.Add(id);
             foreach (var entry in data.recipeMasteries) masteryByRecipeId[entry.recipeId] = entry;
         }
@@ -467,13 +482,17 @@ public class RecipeBookManager : MonoBehaviour
 
     public static bool IsRecipeAvailable(CookingRecipe recipe)
     {
-        return recipe == null || (Instance != null && Instance.IsUnlocked(recipe));
+        return recipe == null || (Instance != null && (Instance.IsUnlocked(recipe) || Instance.IsTrialRecipe(recipe)));
     }
 
     public static string GetLockedMessage(CookingRecipe recipe)
     {
         if (recipe != null && Instance != null && !Instance.IsListedRecipe(recipe))
             return "현재 조리 목록에서 제외된 요리입니다";
+        if (Instance?.RequiresResearch(recipe) == true)
+            return "개인 방의 연구대에서 시험 조리를 먼저 준비하세요.";
+        if (Instance?.IsResearchRecipe(recipe) == true)
+            return "연구대에서 시험 조리를 준비하거나 레시피 두루마리를 배우세요.";
         string recipeName = recipe != null ? recipe.DisplayName : "해당 요리";
         return $"{recipeName} 레시피가 필요합니다";
     }

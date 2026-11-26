@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: HoneydropGel
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 0
+  itemId: 3040
+  itemName: "\uAFC0\uBC29\uC6B8 \uC824"
+  description: "\uAFC0\uBC29\uC6B8 \uC2AC\uB77C\uC784\uC774 \uB0A8\uAE34 \uAC78\uCB49\uD558\uACE0
+    \uB2EC\uCF64\uD55C \uC824."
+  icon: {fileID: 1765462416, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  recipeToUnlock: {fileID: 0}
+  effectType: 1
+  price: 15
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
+  processResults:
+  - processType: 4
+    resultItem: {fileID: 11400000, guid: a7539a5f3c19652439770dd1b76b4bdb, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: c52b49bbab7f2034d9d7598bc1e318f8, type: 2}
+    workload:
+      sliceActions: 10
+      durationSeconds: 9
+      flipActions: 1
+      waterFillSeconds: 1.1

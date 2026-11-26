@@ -178,7 +178,10 @@ public partial class StoreExpansionManager
                 missing.Add($"평가 {contract.minimumRatingSamples}건 필요");
             if (TimeManager.Instance == null) missing.Add("게임 날짜를 확인할 수 없음");
         }
-        return missing.Count == 0 ? "신청하면 다음 게임 날짜에 공사가 완료됩니다." : string.Join(" · ", missing);
+        if (missing.Count > 0) return string.Join(" · ", missing);
+        return contract?.targetStage == 2
+            ? "다음 게임 날짜에 공사가 끝나고 테이블을 2개까지 바로 이용할 수 있어요."
+            : "신청하면 다음 게임 날짜에 공사가 완료됩니다.";
     }
 
     private static string Condition(bool met) => met ? "<color=#44683B>[충족]</color>" : "<color=#894F32>[필요]</color>";
@@ -192,6 +195,7 @@ public partial class StoreExpansionManager
         LoadStage(stage, carryDesign: true);
         if (currentStage != stage) return;
         ResetExpansionProgress();
+        if (stage == 2) GameSaveManager.Instance?.SetNotice("첫 증축 완료 · 새 테이블을 이용할 수 있어요. 배치에서 서빙 동선을 확인하세요.");
         StateChanged?.Invoke();
     }
 

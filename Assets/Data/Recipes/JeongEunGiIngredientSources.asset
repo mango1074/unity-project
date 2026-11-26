@@ -15,32 +15,34 @@ MonoBehaviour:
   gathering:
   - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
     location: "\uB9C8\uC744 \xB7 \uC0AC\uACFC\uB098\uBB34 \uCC44\uC9D1"
-  - item: {fileID: 11400000, guid: 24b54442a67c79e44a66d92d5c3cbb52, type: 2}
-    location: "\uB9C8\uC744 \xB7 \uC5F0\uBABB \uB09A\uC2DC"
+  - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
+    location: "\uCC44\uC9D1 \uD544\uB4DC \xB7 \uC0AC\uACFC\uB098\uBB34"
   - item: {fileID: 11400000, guid: 3c69d7ebf5a9c2a498e52b5843166386, type: 2}
-    location: "\uB9C8\uC744 \xB7 \uB2ED\uC7A5"
-  - item: {fileID: 11400000, guid: be83758dca324ff4a9f41e357c8221bb, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
-  - item: {fileID: 11400000, guid: 41f7094c39053a94fa40f465c8f4093c, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
+    location: "\uCC44\uC9D1 \uD544\uB4DC \xB7 \uB2ED\uC7A5 \uB465\uC9C0"
+  - item: {fileID: 11400000, guid: 24b54442a67c79e44a66d92d5c3cbb52, type: 2}
+    location: "\uCC44\uC9D1 \uD544\uB4DC \xB7 \uB09A\uC2DC\uD130"
   - item: {fileID: 11400000, guid: 2213247152d797a4994e6e5ac95c6ba7, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
+    location: "\uB18D\uC7A5 \xB7 \uACE0\uCD94\uBC2D"
+  - item: {fileID: 11400000, guid: 41f7094c39053a94fa40f465c8f4093c, type: 2}
+    location: "\uB18D\uC7A5 \xB7 \uD1A0\uB9C8\uD1A0\uBC2D"
   - item: {fileID: 11400000, guid: e4b1ccfed4f5a7a49be5a1a2656fd87a, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
+    location: "\uB18D\uC7A5 \xB7 \uAC00\uC9C0\uBC2D"
   - item: {fileID: 11400000, guid: f88428d874d717849a2421368fa464a0, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
+    location: "\uB18D\uC7A5 \xB7 \uC644\uB450\uCF69\uBC2D"
   - item: {fileID: 11400000, guid: 97f2e91ae2caaa14d81f3e15942560a1, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
+    location: "\uB18D\uC7A5 \xB7 \uBC00\uBC2D"
+  - item: {fileID: 11400000, guid: be83758dca324ff4a9f41e357c8221bb, type: 2}
+    location: "\uB18D\uC7A5 \xB7 \uAC10\uC790\uBC2D"
   - item: {fileID: 11400000, guid: 0e072338ff05bb14f98505266780566c, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uBC2D \uCC44\uC9D1"
+    location: "\uB18D\uC7A5 \xB7 \uACE0\uAD6C\uB9C8\uBC2D"
   - item: {fileID: 11400000, guid: faba83f6590515a4ea091f95a0af1879, type: 2}
-    location: "\uB18D\uC7A5 \xB7 \uB17C \uCC44\uC9D1"
+    location: "\uB18D\uC7A5 \xB7 \uB17C"
   - item: {fileID: 11400000, guid: ab1d3307c1dcce142aea110dbe08b33b, type: 2}
-    location: "\uAE4A\uC740 \uC232 \xB7 \uCC44\uC9D1"
+    location: "\uAE4A\uC740 \uC232 \xB7 \uBC84\uC12F \uAD70\uB77D"
   - item: {fileID: 11400000, guid: f12498d61cc93c642b403bc6238dd25b, type: 2}
-    location: "\uAE4A\uC740 \uC232 \xB7 \uCC44\uC9D1"
+    location: "\uAE4A\uC740 \uC232 \xB7 \uC57D\uCD08 \uB364\uBD88"
   - item: {fileID: 11400000, guid: b3705d7f754144147bc7c9e7c92fd0e4, type: 2}
-    location: "\uAE4A\uC740 \uC232 \xB7 \uB808\uBAAC\uB098\uBB34 \uCC44\uC9D1"
+    location: "\uAE4A\uC740 \uC232 \xB7 \uB808\uBAAC\uB098\uBB34"
   drops:
   - enemy: {fileID: 11400000, guid: 86b19bc301039694db56bd173f2a2162, type: 2}
     location: "\uC880\uBE44 \uB3D9\uAD74 \xB7 \uC880\uBE44"
@@ -64,3 +66,22 @@ MonoBehaviour:
     location: "\uB3CC\uC9D1\uAC8C \uCC44\uC11D\uC7A5 \xB7 \uCC44\uC11D\uC7A5 \uC9D1\uAC8C\uC655"
   - enemy: {fileID: 11400000, guid: a3e656367c53bff48873c7b0e89ca48c, type: 2}
     location: "\uBC24\uBE5B \uBC84\uC12F\uB3D9\uAD74 \xB7 \uB2EC\uAC13 \uB300\uC655"
+  - enemy: {fileID: 11400000, guid: 3fc1e2190f266174d8adbc8984f42abf, type: 2}
+    location: "\uC2EC\uCE35 \uBD84\uAE30\uBC29 \u2192 \uD638\uBC15\uB4F1 \uBC8C\uC232
+      \xB7 \uD638\uBC15\uB4F1 \uBC8C"
+  - enemy: {fileID: 11400000, guid: 0d696044e39130043baf2d493e6387c9, type: 2}
+    location: "\uC2EC\uCE35 \uBD84\uAE30\uBC29 \u2192 \uD638\uBC15\uB4F1 \uBC8C\uC232
+      \xB7 \uD638\uBC15\uB4F1 \uC5EC\uC655\uBC8C"
+  - enemy: {fileID: 11400000, guid: 3a7f6ddd3b9350645812d0dc686d79f3, type: 2}
+    location: "\uB3CC\uC9D1\uAC8C \uCC44\uC11D\uC7A5 \xB7 \uBD80\uC2EF\uB3CC \uB3C4\uB9C8\uBC40"
+  - enemy: {fileID: 11400000, guid: 6c418bf8942483749b10d183a954e091, type: 2}
+    location: "\uB3CC\uC9D1\uAC8C \uCC44\uC11D\uC7A5 \xB7 \uB3CC\uC18C\uAE08 \uAD74\uBC8C\uB808"
+  - enemy: {fileID: 11400000, guid: 2652cf6b674b5fa4f9a9fb18f55a8550, type: 2}
+    location: "\uBC24\uBE5B \uBC84\uC12F\uB3D9\uAD74 \xB7 \uCCAD\uAC13 \uAC70\uBD81"
+  - enemy: {fileID: 11400000, guid: 672338e613cfd144ba068c9b84b41d16, type: 2}
+    location: "\uBC24\uBE5B \uBC84\uC12F\uB3D9\uAD74 \xB7 \uD3EC\uC790\uC8FC\uBA38\uB2C8
+      \uB098\uBC29"
+  - enemy: {fileID: 11400000, guid: 768568679ddb91c42803dd6891ba2f7f, type: 2}
+    location: "\uD638\uBC15\uB4F1 \uBC8C\uC232 \xB7 \uBC00\uB78D \uD48D\uB385\uC774"
+  - enemy: {fileID: 11400000, guid: 2493770746e380f499a3ebada8b8b962, type: 2}
+    location: "\uD638\uBC15\uB4F1 \uBC8C\uC232 \xB7 \uAFC0\uBC29\uC6B8 \uC2AC\uB77C\uC784"

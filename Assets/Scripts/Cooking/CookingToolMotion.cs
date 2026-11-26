@@ -6,7 +6,12 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class CookingToolMotion : MonoBehaviour
 {
+    [SerializeField] private Sprite worldBaseSprite;
+    [SerializeField] private Sprite worldMovingSprite;
+    [SerializeField] private Sprite worldWaterSprite;
+
     private ItemProcessType process;
+    private bool initialized;
     private SpriteRenderer source, movingPart, water, ingredient;
     private Sprite originalSprite, restingSprite;
     private Image food, waterUI;
@@ -21,12 +26,14 @@ public sealed class CookingToolMotion : MonoBehaviour
     private const float FlipDuration = 0.52f;
 
     public bool IsActing => actionTime >= 0f;
+    internal Sprite EquipmentPreview => originalSprite;
 
     public static CookingToolMotion Attach(MonoBehaviour station, ItemProcessType type, Image preview)
     {
-        var existing = station.GetComponent<CookingToolMotion>();
-        if (existing != null) return existing;
-        var motion = station.gameObject.AddComponent<CookingToolMotion>();
+        var motion = station.GetComponent<CookingToolMotion>();
+        if (motion == null) motion = station.gameObject.AddComponent<CookingToolMotion>();
+        if (motion.initialized) return motion;
+        motion.initialized = true;
         motion.process = type;
         motion.food = preview;
         motion.source = station.GetComponent<SpriteRenderer>();
@@ -60,16 +67,21 @@ public sealed class CookingToolMotion : MonoBehaviour
     {
         if (process == ItemProcessType.Slice)
         {
-            restingSprite = Load("SliceBoard");
-            movingPart = WorldLayer("MovingKnife", Load("Knife"), 3);
+            restingSprite = worldBaseSprite != null ? worldBaseSprite : Load("SliceBoard");
+            var knife = worldMovingSprite != null ? worldMovingSprite : Load("Knife");
+            movingPart = WorldLayer("MovingKnife", knife, 3);
         }
         else if (process == ItemProcessType.Fry)
         {
-            restingSprite = Load("FryBase");
-            movingPart = WorldLayer("MovingPan", Load("FryPan"), 2);
+            restingSprite = worldBaseSprite != null ? worldBaseSprite : Load("FryBase");
+            var pan = worldMovingSprite != null ? worldMovingSprite : Load("FryPan");
+            movingPart = WorldLayer("MovingPan", pan, 2);
         }
         else if (process == ItemProcessType.Boil)
-            water = WorldLayer("PotWater", Load("PotWater"), 1);
+        {
+            var fill = worldWaterSprite != null ? worldWaterSprite : Load("PotWater");
+            water = WorldLayer("PotWater", fill, 1);
+        }
 
         if (process == ItemProcessType.Slice || process == ItemProcessType.Fry)
             ingredient = WorldLayer("CookingIngredient", null, process == ItemProcessType.Slice ? 2 : 3);
@@ -143,7 +155,10 @@ public sealed class CookingToolMotion : MonoBehaviour
         {
             water.enabled = waterFill > 0f;
             water.transform.localScale = new Vector3(1f, Mathf.Lerp(0.12f, 1f, waterFill), 1f);
-            water.transform.localPosition = Vector3.down * ((1f - waterFill) * 0.25f);
+            // Custom fill art pivots at the bottom of the pot cavity.
+            water.transform.localPosition = worldWaterSprite != null
+                ? Vector3.zero
+                : Vector3.down * ((1f - waterFill) * 0.25f);
         }
         if (waterUI != null)
         {

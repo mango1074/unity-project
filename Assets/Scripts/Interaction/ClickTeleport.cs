@@ -8,6 +8,11 @@ public class CLickTeleport : MonoBehaviour, IInteractable
     [SerializeField] private Transform player;
     [SerializeField] private Transform targetPoint;
     [SerializeField] private Vector2 offset;
+    [SerializeField] private EncyclopediaLocation arrivalLocation;
+    [SerializeField] private string requiredLocationId;
+    [SerializeField] private string lockedPrompt;
+    [SerializeField] private string promptDestinationName;
+    private DiscoveryJournal discoveryJournal;
     private static CLickTeleport storeEntrance;
 
     internal static event Action<Vector2, Vector2> Transitioned;
@@ -19,19 +24,43 @@ public class CLickTeleport : MonoBehaviour, IInteractable
         if (CompareTag("Door")) storeEntrance = this;
     }
 
-    private void Start() => ShowPrompt(transform, targetPoint, "좌클릭");
+    private void Start()
+    {
+        ShowPrompt(transform, targetPoint, "좌클릭", promptDestinationName);
+        if (string.IsNullOrEmpty(requiredLocationId)) return;
+        discoveryJournal = GameSaveManager.Instance?.Discoveries;
+        if (discoveryJournal != null) discoveryJournal.LocationsChanged += RefreshRequirementLabel;
+        RefreshRequirementLabel();
+    }
+
+    private bool HasTravelAccess() => string.IsNullOrEmpty(requiredLocationId) ||
+        discoveryJournal?.HasVisitedLocation(requiredLocationId) == true;
+
+    private void RefreshRequirementLabel()
+    {
+        var label = GetComponentInChildren<TextMeshPro>(true);
+        if (label != null) label.text = HasTravelAccess() ? "심층 분기방 · 좌클릭" : "심층 분기방 · 잠김";
+    }
 
     private void OnDestroy()
     {
         if (storeEntrance == this) storeEntrance = null;
+        if (discoveryJournal != null) discoveryJournal.LocationsChanged -= RefreshRequirementLabel;
     }
 
     public void Interact()
     {
-        if (player == null || targetPoint == null || !CanTravel()) return;
+        var traveler = player != null ? player : Manager.Instance?.player?.transform;
+        if (traveler == null || targetPoint == null || !CanTravel()) return;
         float distance = Manager.Instance != null ? Manager.Instance.interactDistance : 2f;
-        if (Vector2.Distance(transform.position, player.position) > distance) return;
-        MoveTraveler(player, (Vector2)targetPoint.position + offset);
+        if (Vector2.Distance(transform.position, traveler.position) > distance) return;
+        if (!HasTravelAccess())
+        {
+            GameSaveManager.Instance?.SetNotice(lockedPrompt);
+            return;
+        }
+        MoveTraveler(traveler, (Vector2)targetPoint.position + offset);
+        if (arrivalLocation != null) GameSaveManager.Instance?.Discoveries.DiscoverLocation(arrivalLocation.Id);
     }
 
     internal static bool CanTravel()
@@ -59,10 +88,10 @@ public class CLickTeleport : MonoBehaviour, IInteractable
         Transitioned?.Invoke(previous, destination);
     }
 
-    internal static void ShowPrompt(Transform portal, Transform destination, string input)
+    internal static void ShowPrompt(Transform portal, Transform destination, string input, string customName = null)
     {
         if (destination == null || !TavernUiTheme.Active) return;
-        string place = destination.name switch
+        string place = !string.IsNullOrWhiteSpace(customName) ? customName : destination.name switch
         {
             "Door_In" => "주점",
             "Door_Out" or "VillageReturn" or "CaveEnter" => "마을",

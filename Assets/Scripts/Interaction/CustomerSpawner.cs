@@ -169,11 +169,7 @@ public class CustomerSpawner : MonoBehaviour
         while (true)
         {
             while (GameSaveManager.BlocksGameplayInput) yield return null;
-            if ((StoreManager.Instance?.UsesDailyMenu != true || StoreManager.Instance.IsTakingOrders) &&
-                HasRoomForAnotherCustomer())
-            {
-                SpawnCustomer();
-            }
+            TryAdmitCustomer();
 
             yield return new WaitForSeconds(GetVisitInterval());
         }
@@ -205,7 +201,8 @@ public class CustomerSpawner : MonoBehaviour
 
         if (tableCount == 0)
         {
-            tableCount = FindObjectsByType<TableSlot>(FindObjectsInactive.Exclude).Length;
+            foreach (var seat in FindObjectsByType<TableSlot>(FindObjectsInactive.Exclude))
+                if (!seat.IsServingCounter) tableCount++;
         }
 
         if (tableCount <= 0)
@@ -224,12 +221,18 @@ public class CustomerSpawner : MonoBehaviour
     internal Vector2 PlacementOrigin => queuePoint != null ? queuePoint.position :
         spawnPoint != null ? spawnPoint.position : transform.position;
 
-    internal bool TryFindQueuePathsForPlacement(List<List<Vector2>> routes)
+    internal bool TryFindQueuePathsForPlacement(List<List<Vector2>> routes, out Vector2? problem)
     {
+        problem = exitPoint != null ? (Vector2?)exitPoint.position : PlacementOrigin;
         if (spawnPoint == null || exitPoint == null ||
-            !CustomerGridPathfinder2D.TryFindPath(spawnPoint.position, exitPoint.position, out _))
+            !CustomerGridPathfinder2D.TryFindPath(spawnPoint.position, exitPoint.position, out var exitPath))
             return false;
-        if (queuePoint == null) return true;
+        if (queuePoint == null)
+        {
+            routes?.Add(exitPath);
+            problem = null;
+            return true;
+        }
 
         var direction = queueDirection == Vector2.zero ? Vector2.down : queueDirection.normalized;
         Vector2 previous = queuePoint.position;
@@ -239,10 +242,14 @@ public class CustomerSpawner : MonoBehaviour
             if (!CustomerGridPathfinder2D.TryFindPath(spawnPoint.position, position, out var arrival) ||
                 !CustomerGridPathfinder2D.TryFindPath(position, exitPoint.position, out _) ||
                 !CustomerGridPathfinder2D.TryFindPath(position, previous, out _))
+            {
+                problem = position;
                 return false;
+            }
             routes?.Add(arrival);
             previous = position;
         }
+        problem = null;
         return true;
     }
 
@@ -258,16 +265,33 @@ public class CustomerSpawner : MonoBehaviour
         return true;
     }
 
-    private void SpawnCustomer()
+    private void TryAdmitCustomer()
     {
         var store = StoreManager.Instance;
-        CookingRecipe dailyRecipe = null;
-        if (store != null && store.UsesDailyMenu)
+        if (store?.UsesDailyMenu != true)
         {
-            dailyRecipe = store.PickDailyMenuRecipe();
-            if (dailyRecipe == null) return;
+            if (HasRoomForAnotherCustomer()) SpawnCustomer(store, null, default);
+            return;
         }
+        if (!store.IsTakingOrders) return;
 
+        var period = StoreTraffic.PeriodAt(TimeManager.Instance != null ? TimeManager.Instance.CurrentHour : 0);
+        var recipe = store.PickDailyMenuRecipe(out bool soldOut);
+        if (recipe == null)
+        {
+            if (soldOut) DailyReportManager.Instance?.RecordDeclinedVisit(period, soldOut: true);
+            return;
+        }
+        if (!HasRoomForAnotherCustomer())
+        {
+            DailyReportManager.Instance?.RecordDeclinedVisit(period, soldOut: false);
+            return;
+        }
+        SpawnCustomer(store, recipe, period);
+    }
+
+    private void SpawnCustomer(StoreManager store, CookingRecipe dailyRecipe, StoreTrafficPeriod period)
+    {
         CustomerNPC customer = Instantiate(
             customerPrefab,
             spawnPoint.position,
@@ -278,7 +302,6 @@ public class CustomerSpawner : MonoBehaviour
         if (dailyRecipe != null)
         {
             customer.SetDailyMenuRecipe(dailyRecipe, store);
-            var period = StoreTraffic.PeriodAt(TimeManager.Instance != null ? TimeManager.Instance.CurrentHour : 0);
             customer.SetArrivalPeriod(period);
             DailyReportManager.Instance?.RecordArrival(period);
         }

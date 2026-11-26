@@ -131,6 +131,7 @@ public partial class StoreManager
         AddPrepared(prepared, held);
         AddPrepared(prepared, holder?.TrayDish?.item);
         var expansion = StoreExpansionManager.Instance;
+        if (Staff?.Counter is TableSlot counter && counter.isActiveAndEnabled) AddPrepared(prepared, counter.CurrentItem);
         if (expansion != null)
         {
             foreach (var table in expansion.GetAvailableTableSlots())

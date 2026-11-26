@@ -20,6 +20,8 @@ MonoBehaviour:
     rushServes: 0
     highMonsterVarieties: 0
     rating: 0
+    staffLimit: 0
+    staffServing: 0
     toolIndices: 
     recipes: []
   - title: "\uB3D9\uB124 \uB9DB\uC9D1"
@@ -29,6 +31,8 @@ MonoBehaviour:
     rushServes: 0
     highMonsterVarieties: 0
     rating: 5
+    staffLimit: 1
+    staffServing: 0
     toolIndices: 02000000
     recipes:
     - {fileID: 11400000, guid: 4edbb83ab63856e499e32ab3e29cbb5c, type: 2}
@@ -39,7 +43,9 @@ MonoBehaviour:
     rushServes: 3
     highMonsterVarieties: 0
     rating: 6
-    toolIndices: 03000000
+    staffLimit: 2
+    staffServing: 1
+    toolIndices: 0300000004000000
     recipes:
     - {fileID: 11400000, guid: c68a09816141dbd41ad4367a2062f125, type: 2}
   - title: "\uBA85\uBB3C \uC2DD\uB2F9"
@@ -49,6 +55,8 @@ MonoBehaviour:
     rushServes: 0
     highMonsterVarieties: 3
     rating: 7
-    toolIndices: 04000000
+    staffLimit: 3
+    staffServing: 1
+    toolIndices: 
     recipes:
     - {fileID: 11400000, guid: ca3f77b5ebc540745bc50cb7cce15475, type: 2}

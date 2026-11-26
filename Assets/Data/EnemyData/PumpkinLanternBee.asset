@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: PumpkinLanternBee
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 106
+  EnemyName: "\uD638\uBC15\uB4F1 \uBC8C"
+  EnemyDesc: "\uB3D9\uAD74 \uBC14\uC704\uC5D0 \uBC8C\uC9D1\uC744 \uD2C0\uACE0 \uC0AC\uB294
+    \uBC8C. \uAF2C\uB9AC\uB97C \uB4E4\uC5B4 \uC9E7\uAC8C \uB3CC\uC9C4\uD558\uBA70
+    \uB4F1\uC5D0 \uD638\uBC15\uBE5B \uAFC0\uC774 \uB9FA\uD78C\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 2.1
+  maxHealth: 24
+  damage: 8
+  contactDamage: 4
+  contactDamageInterval: 0.75
+  detectRange: 5.4
+  AttackRange: 1.65
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0
+  attackDur: 0.2
+  attackEnd: 0
+  deathDrops:
+  - item: {fileID: 11400000, guid: e1cb8dd2d818cab4ca68c47186972a49, type: 2}
+    chancePercent: 100

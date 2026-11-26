@@ -26,12 +26,18 @@ internal sealed class StorePlacementPanel
     private readonly Text quantitySummary, balance;
     private int displayedBalance = -1;
     private readonly Font font;
-    private readonly Button eraseButton, tableStyleButton, chairStyleButton, backButton;
+    private readonly Button eraseButton, tableStyleButton, chairStyleButton, chairCountButton, backButton;
+    private readonly Button testToolsButton, removeToolButton;
+    private readonly RectTransform routeOptions;
+    private readonly Text routeLabel;
+    private readonly Button[] routeButtons = new Button[4];
+    private readonly Button crossingButton;
     private readonly Action<bool> openStyles;
     private readonly Action closeStyles;
-    private readonly Func<bool, IEnumerable<Row>> getStyles;
+    private Func<IEnumerable<Row>> styleRows;
     private string styleTitle;
-    private bool chairStyles, tableSelected;
+    private bool tableSelected;
+    private bool testToolSelected;
     internal bool IsChoosingStyle => styleTitle != null;
     private readonly string[] queries = new string[CategoryNames.Length];
     private readonly Dictionary<string, Outline> highlights = new Dictionary<string, Outline>();
@@ -43,14 +49,14 @@ internal sealed class StorePlacementPanel
 
     internal StorePlacementPanel(Transform parent, Font font, Func<StorePlacementCategory, IEnumerable<Row>> getRows,
         Action<StorePlacementCategory> onCategory, Action erase, Action close,
-        Action<bool> openStyles, Action closeStyles, Func<bool, IEnumerable<Row>> getStyles)
+        Action<bool> openStyles, Action openChairCounts, Action closeStyles,
+        Action openTestTools, Action removeTestTool, Action<StoreRouteView> showRoute, Action toggleCrossings)
     {
         this.font = font;
         this.getRows = getRows;
         this.onCategory = onCategory;
         this.openStyles = openStyles;
         this.closeStyles = closeStyles;
-        this.getStyles = getStyles;
         root = StoreEditorControls.Rect(parent, "StorePlacementPanel", 0, 0, 310, 0);
         root.anchorMin = new Vector2(0, 0);
         root.anchorMax = new Vector2(0, 1);
@@ -66,7 +72,11 @@ internal sealed class StorePlacementPanel
         paper.offsetMax = new Vector2(301, -55);
         TavernUiTheme.SkinLedgerPaper(paper.gameObject.AddComponent<Image>());
 
-        StoreEditorControls.Label(root, "Title", "가게 인테리어", font, 19, 8, 205, 42, 23, TavernUiTheme.Cream);
+        StoreEditorControls.Label(root, "Title", "인테리어", font, 19, 8, 105, 42, 23, TavernUiTheme.Cream);
+        var routeButton = StoreEditorControls.Button(root, "RouteView", "동선 보기", font, 124, 12, 100, 32,
+            ToggleRouteOptions);
+        routeLabel = routeButton.GetComponentInChildren<Text>();
+        routeLabel.fontSize = 15;
         StoreEditorControls.Button(root, "Close", "닫기", font, 230, 12, 63, 32, close);
         for (int i = 0; i < tabs.Length; i++)
         {
@@ -88,7 +98,7 @@ internal sealed class StorePlacementPanel
         search.placeholder = hint;
         search.onValueChanged.AddListener(_ => Refresh());
 
-        quantitySummary = StoreEditorControls.Label(root, "QuantitySummary", "", font, 18, 151, 124, 24, 14, TavernUiTheme.Ink);
+        quantitySummary = StoreEditorControls.Label(root, "QuantitySummary", "", font, 18, 151, 222, 24, 14, TavernUiTheme.Ink);
         balance = StoreEditorControls.Label(root, "Balance", "", font, 140, 151, 152, 24, 14, TavernUiTheme.Ink);
         balance.alignment = TextAnchor.MiddleRight;
         var view = StoreEditorControls.Rect(root, "Items", 15, 181, 279, 0);
@@ -100,11 +110,59 @@ internal sealed class StorePlacementPanel
         AddScrollbar();
 
         eraseButton = FooterButton("Erase", "타일 지우기", 16, 278, erase);
-        tableStyleButton = FooterButton("TableAppearance", "테이블 외형", 16, 135, () => this.openStyles(false));
-        chairStyleButton = FooterButton("ChairAppearance", "의자 외형", 159, 135, () => this.openStyles(true));
-        backButton = FooterButton("BackToTables", "배치 목록으로", 16, 278, this.closeStyles);
+        tableStyleButton = FooterButton("TableAppearance", "테이블 외형", 16, 92, () => this.openStyles(false));
+        chairStyleButton = FooterButton("ChairAppearance", "의자 외형", 112, 90, () => this.openStyles(true));
+        chairCountButton = FooterButton("ChairCount", "의자 수", 206, 88, openChairCounts);
+        tableStyleButton.GetComponentInChildren<Text>().fontSize = 14;
+        chairStyleButton.GetComponentInChildren<Text>().fontSize = 14;
+        chairCountButton.GetComponentInChildren<Text>().fontSize = 14;
+        backButton = FooterButton("BackToPlacement", "배치 목록으로", 16, 278, this.closeStyles);
+        testToolsButton = FooterButton("TestTools", "테스트 배치", 16, 136, openTestTools);
+        removeToolButton = FooterButton("RemoveTestTool", "테스트 도구 회수", 158, 136, removeTestTool);
+        testToolsButton.GetComponentInChildren<Text>().fontSize = 15;
+        removeToolButton.GetComponentInChildren<Text>().fontSize = 15;
+        routeOptions = StoreEditorControls.Rect(root, "RouteOptions", 15, 53, 279, 91);
+        TavernUiTheme.SkinLedgerPaper(routeOptions.gameObject.AddComponent<Image>());
+        var labels = new[] { "숨김", "손님", "서빙", "이동" };
+        for (int i = 0; i < routeButtons.Length; i++)
+        {
+            var route = (StoreRouteView)i;
+            routeButtons[i] = StoreEditorControls.Button(routeOptions, route.ToString(), labels[i], font, 10 + i * 65, 9, 61, 32,
+                () => { CloseRouteOptions(); showRoute(route); });
+        }
+        crossingButton = StoreEditorControls.Button(routeOptions, "Crossings", "겹침 표시 꺼짐", font, 10, 49, 128, 32,
+            toggleCrossings);
+        crossingButton.GetComponentInChildren<Text>().fontSize = 14;
+        StoreEditorControls.Label(routeOptions, "CrossingLegend", "분홍색 · 손님과 서빙", font, 146, 49, 123, 32, 13, TavernUiTheme.Ink);
+        routeOptions.gameObject.SetActive(false);
         highlights.Add("erase", SelectionOutline(eraseButton));
         root.gameObject.SetActive(false);
+    }
+
+    private void ToggleRouteOptions() => routeOptions.gameObject.SetActive(!routeOptions.gameObject.activeSelf);
+
+    internal bool CloseRouteOptions()
+    {
+        if (!routeOptions.gameObject.activeSelf) return false;
+        routeOptions.gameObject.SetActive(false);
+        return true;
+    }
+
+    internal void SetRouteOptions(StoreRouteView view, bool crossings)
+    {
+        routeLabel.text = view == StoreRouteView.Hidden ? "동선 보기" :
+            "동선 " + routeButtons[(int)view].GetComponentInChildren<Text>().text;
+        crossingButton.GetComponentInChildren<Text>().text = crossings ? "겹침 표시 켜짐" : "겹침 표시 꺼짐";
+        for (int i = 0; i < routeButtons.Length; i++) TintRouteButton(routeButtons[i], i == (int)view);
+        TintRouteButton(crossingButton, crossings);
+    }
+
+    private static void TintRouteButton(Button button, bool active)
+    {
+        var colors = button.colors;
+        colors.normalColor = active ? Color.white : new Color32(205, 169, 134, 255);
+        button.colors = colors;
+        button.image.CrossFadeColor(colors.normalColor, 0, true, true);
     }
 
     private Button FooterButton(string name, string title, int left, int width, Action onClick)
@@ -122,16 +180,25 @@ internal sealed class StorePlacementPanel
         UpdateFooter();
     }
 
-    internal void ShowStyles(bool chair, string title)
+    internal void SetTestToolSelected(bool value)
     {
+        testToolSelected = value;
+        UpdateFooter();
+    }
+
+    internal void ShowStyles(string title, Func<IEnumerable<Row>> rows)
+    {
+        CloseRouteOptions();
         queries[(int)category] = search.text;
-        chairStyles = chair;
+        styleRows = rows;
         styleTitle = title;
         search.SetTextWithoutNotify(string.Empty);
         Refresh();
     }
 
-    internal void ShowTables()
+    internal void ShowTools() => SelectCategory(StorePlacementCategory.Tools);
+
+    internal void ShowPlacementList()
     {
         if (!IsChoosingStyle) return;
         LeaveStyleList();
@@ -141,6 +208,7 @@ internal sealed class StorePlacementPanel
     private void LeaveStyleList()
     {
         styleTitle = null;
+        styleRows = null;
         search.SetTextWithoutNotify(queries[(int)category] ?? string.Empty);
     }
 
@@ -150,8 +218,12 @@ internal sealed class StorePlacementPanel
         eraseButton.gameObject.SetActive(category >= StorePlacementCategory.Floors && !IsChoosingStyle);
         tableStyleButton.gameObject.SetActive(tables);
         chairStyleButton.gameObject.SetActive(tables);
-        tableStyleButton.interactable = chairStyleButton.interactable = tableSelected;
+        chairCountButton.gameObject.SetActive(tables);
+        tableStyleButton.interactable = chairStyleButton.interactable = chairCountButton.interactable = tableSelected;
         backButton.gameObject.SetActive(IsChoosingStyle);
+        bool tools = category == StorePlacementCategory.Tools && !IsChoosingStyle;
+        testToolsButton.gameObject.SetActive(tools && (StoreExpansionManager.Instance?.CanPlaceTestCookingTools ?? false));
+        removeToolButton.gameObject.SetActive(tools && testToolSelected);
     }
 
     private void AddScrollbar()
@@ -186,8 +258,12 @@ internal sealed class StorePlacementPanel
     internal void Show()
     {
         root.gameObject.SetActive(true);
+        CloseRouteOptions();
+        SetRouteOptions(StoreRouteView.Hidden, false);
         styleTitle = null;
+        styleRows = null;
         tableSelected = false;
+        testToolSelected = false;
         Array.Clear(queries, 0, queries.Length);
         search.SetTextWithoutNotify("");
         SelectCategory(StorePlacementCategory.Tables);
@@ -221,7 +297,7 @@ internal sealed class StorePlacementPanel
             UnityEngine.Object.Destroy(child.gameObject);
         }
         UpdateFooter();
-        var rows = new List<Row>(IsChoosingStyle ? getStyles(chairStyles) : getRows(category));
+        var rows = new List<Row>(IsChoosingStyle ? styleRows() : getRows(category));
         var toolTotals = new Dictionary<string, int>();
         int total = 0;
         foreach (var row in rows)
@@ -318,6 +394,7 @@ internal sealed class StorePlacementPanel
 
     private void SelectCategory(StorePlacementCategory value)
     {
+        CloseRouteOptions();
         if (IsChoosingStyle) LeaveStyleList();
         queries[(int)category] = search.text;
         category = value;

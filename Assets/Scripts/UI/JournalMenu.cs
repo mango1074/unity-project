@@ -209,8 +209,7 @@ public sealed class JournalMenu : MonoBehaviour
         CenterWindow(statsWindow, commonSize);
         CenterWindow(recipeWindow, commonSize);
 
-        var title = statsWindow.GetComponentInChildren<Text>(true);
-        var font = title != null ? title.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var font = GameFonts.Regular;
         // Keep every page backdrop above both gameplay HUD widgets.
         var journalRoot = statsWindow.parent.parent;
         recipeWindow.parent.SetParent(journalRoot, false);
@@ -253,8 +252,7 @@ public sealed class JournalMenu : MonoBehaviour
         tabs.anchoredPosition = new Vector2(14, TabGap);
         tabs.sizeDelta = new Vector2(971, TabHeight);
 
-        var title = window.GetComponentInChildren<Text>(true);
-        var font = title != null ? title.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var font = GameFonts.Regular;
         statsTab = AddTab("StatsTab", "스탯", "LedgerStats", 0, Page.Stats, font);
         recipesTab = AddTab("RecipesTab", "레시피북", "LedgerFood", 163, Page.Recipes, font);
         encyclopediaTab = AddTab("EncyclopediaTab", "도감", "Bestiary/Monster1", 326, Page.Encyclopedia, font);

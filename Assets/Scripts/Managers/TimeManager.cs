@@ -17,6 +17,7 @@ public class TimeManager : MonoBehaviour
     [SerializeField] private float realSecondsPerGameMinute = 0.625f;
     [SerializeField] private int minutesPerHour = 60;
     [SerializeField] private int hoursPerDay = 24;
+    [Range(0, 23)] [SerializeField] private int startingHour;
 
     [Header("날짜 설정")]
     [SerializeField] private int daysPerMonth = 10;
@@ -30,6 +31,7 @@ public class TimeManager : MonoBehaviour
     public Season CurrentSeason { get; private set; }
     public int CurrentYear { get; private set; }    
     public bool IsPaused { get; private set; }
+    internal SleepFatigue SleepFatigueStatus { get; private set; }
 
     private float timer;
 
@@ -52,6 +54,7 @@ public class TimeManager : MonoBehaviour
         transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);
 
+        CurrentHour = Mathf.Clamp(startingHour, 0, hoursPerDay - 1);
         //초기설정
         if (CurrentDay == 0) CurrentDay = 1;
         if (CurrentMonth == 0) CurrentMonth = 1;
@@ -72,14 +75,17 @@ public class TimeManager : MonoBehaviour
 
     private void AdvanceMinute()
     {
-        CurrentMinute++;
+        if (SleepFatigueStatus.IsActive)
+        {
+            int remaining = SleepFatigueStatus.RemainingMinutes - 1;
+            SleepFatigueStatus = remaining == 0 ? default : new SleepFatigue(remaining, SleepFatigueStatus.PenaltyPercent);
+        }
 
+        CurrentMinute++;
         if (CurrentMinute >= minutesPerHour)
         {
             CurrentMinute = 0;
             CurrentHour++;
-            OnHourChanged?.Invoke();
-
             if (CurrentHour >= hoursPerDay)
             {
                 int completedDay = CurrentDay;
@@ -90,47 +96,45 @@ public class TimeManager : MonoBehaviour
                 AdvanceDay();
                 OnMidnight?.Invoke(completedDay, completedMonth, completedSeason, completedYear);
             }
+            OnHourChanged?.Invoke();
         }
-
         OnMinuteChanged?.Invoke();
     }
 
     private void AdvanceDay()
     {
-        CurrentDay++;
-        OnDayChanged?.Invoke();
-
-        if (CurrentDay > daysPerMonth)
+        bool newMonth = ++CurrentDay > daysPerMonth;
+        bool newSeason = false;
+        bool newYear = false;
+        if (newMonth)
         {
             CurrentDay = 1;
-            AdvanceMonth();
+            newSeason = ++CurrentMonth > monthsPerSeason;
+            if (newSeason)
+            {
+                CurrentMonth = 1;
+                CurrentSeason = (Season)(((int)CurrentSeason + 1) % seasonsPerYear);
+                newYear = (int)CurrentSeason == 0;
+                if (newYear) CurrentYear++;
+            }
         }
+
+        OnDayChanged?.Invoke();
+        if (newMonth) OnMonthChanged?.Invoke();
+        if (newSeason) OnSeasonChanged?.Invoke();
+        if (newYear) OnYearChanged?.Invoke();
     }
 
-    private void AdvanceMonth()
+    internal void SleepUntilWake(int minutes)
     {
-        CurrentMonth++;
-        OnMonthChanged?.Invoke();
-
-        if (CurrentMonth > monthsPerSeason)
-        {
-            CurrentMonth = 1;
-            AdvanceSeason();
-        }
+        // Apply the new fatigue at wake time. Minute and midnight listeners still see all the time spent asleep.
+        timer = 0;
+        for (int i = 0; i < minutes; i++) AdvanceMinute();
+        SleepFatigueStatus = SleepFatigue.FromSleep(minutes);
     }
 
-    private void AdvanceSeason()
-    {
-        int nextSeason = ((int)CurrentSeason + 1) % seasonsPerYear;
-        CurrentSeason = (Season)nextSeason;
-        OnSeasonChanged?.Invoke();
-
-        if (nextSeason == 0) 
-        {
-            CurrentYear++;
-            OnYearChanged?.Invoke();
-        }
-    }
+    internal void RestoreSleepFatigue(SleepFatigue fatigue) =>
+        SleepFatigueStatus = fatigue.IsValid ? fatigue : default;
 
     public void SetPaused(bool paused) => IsPaused = paused;
 

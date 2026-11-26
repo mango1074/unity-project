@@ -14,6 +14,7 @@ public readonly struct DailyReport
     public readonly float RatingBefore;
     public readonly float RatingAfter;
     public readonly StorePeriodReport[] Periods;
+    public readonly int StaffServed, StaffWagesPaid, StaffWagesUnpaid;
 
     public DailyReport(
         int day,
@@ -24,7 +25,7 @@ public readonly struct DailyReport
         float averageGrade,
         float ratingBefore,
         float ratingAfter,
-        StorePeriodReport[] periods = null
+        StorePeriodReport[] periods = null, int staffServed = 0, int staffWagesPaid = 0, int staffWagesUnpaid = 0
     )
     {
         Day = day;
@@ -36,6 +37,9 @@ public readonly struct DailyReport
         RatingBefore = ratingBefore;
         RatingAfter = ratingAfter;
         Periods = periods;
+        StaffServed = staffServed;
+        StaffWagesPaid = staffWagesPaid;
+        StaffWagesUnpaid = staffWagesUnpaid;
     }
 
     /// 오늘 가게에 들어온 손님 수입니다.
@@ -78,13 +82,37 @@ public partial class DailyReportManager : MonoBehaviour
     private int leftWithoutFoodCount;
     private int turnedAwayCount;
     private int gradeSum;
+    private int staffServed, shiftStaff;
+    internal int ShiftStaff => shiftStaff;
+
+    internal void RecordStaffDelivery()
+    {
+        if (dayInProgress) staffServed++;
+    }
     private float ratingAtDayStart;
     private StorePeriodReport[] periods;
 
     private readonly List<SavedDailyReport> history = new List<SavedDailyReport>();
 
     internal IReadOnlyList<SavedDailyReport> History => history;
-    internal float PreviousServiceRating => history.Count == 0 ? 5f : history[history.Count - 1].ratingAfter;
+    internal float PreviousServiceRating
+    {
+        get
+        {
+            if (history.Count == 0) return 5f;
+            var previous = history[history.Count - 1];
+            if (previous.ratingSampleCountKnown)
+                return previous.ratingSamples >= StoreTraffic.MinimumRatingSamples ? previous.ratingAfter : 5f;
+
+            long samples = 0;
+            for (int i = history.Count - 1; i >= 0; i--)
+            {
+                samples += (long)history[i].servedCount + history[i].leftCount;
+                if (samples >= StoreTraffic.MinimumRatingSamples) return previous.ratingAfter;
+            }
+            return 5f;
+        }
+    }
     public bool IsDayInProgress => dayInProgress;
 
     // 오늘의 메뉴를 쓰는 가게는 남은 손님을 기다리는 동안에도 조리와 저장을 할 수 있다.
@@ -95,6 +123,7 @@ public partial class DailyReportManager : MonoBehaviour
         dayInProgress = dayInProgress, revenue = revenue, servedCount = servedCount,
         leftCount = leftWithoutFoodCount, turnedAwayCount = turnedAwayCount,
         gradeSum = gradeSum, ratingAtDayStart = ratingAtDayStart,
+        staffServed = staffServed, shiftStaff = shiftStaff,
         history = new List<SavedDailyReport>(history), periods = CopyPeriods(), rankProgress = CaptureRank()
     };
 
@@ -105,6 +134,7 @@ public partial class DailyReportManager : MonoBehaviour
         dayInProgress = data.dayInProgress; revenue = data.revenue; servedCount = data.servedCount;
         leftWithoutFoodCount = data.leftCount; turnedAwayCount = data.turnedAwayCount;
         gradeSum = data.gradeSum; ratingAtDayStart = data.ratingAtDayStart;
+        staffServed = data.staffServed; shiftStaff = data.dayInProgress ? data.shiftStaff : 0;
         periods = data.periods != null && data.periods.Length == StoreTraffic.PeriodCount
             ? (StorePeriodReport[])data.periods.Clone() : null;
         history.Clear();
@@ -183,7 +213,8 @@ public partial class DailyReportManager : MonoBehaviour
     }
 
     /// 손님이 요리를 먹고 값을 치렀을 때 CustomerNPC가 호출합니다.
-    public void RecordServedDish(int payment, DishGrade grade, StoreTrafficPeriod? period = null, int dishId = 0, StoreTrafficPeriod? promptRushPeriod = null)
+    public void RecordServedDish(int payment, DishGrade grade, StoreTrafficPeriod? period = null, int dishId = 0,
+        StoreTrafficPeriod? promptRushPeriod = null, int reputationTip = 0)
     {
         payment = Mathf.Max(0, payment);
         revenue += payment;
@@ -192,6 +223,8 @@ public partial class DailyReportManager : MonoBehaviour
         {
             periods[(int)period.Value].served++;
             periods[(int)period.Value].revenue += payment;
+            periods[(int)period.Value].reputationTips += Mathf.Clamp(reputationTip, 0, payment);
+            if (reputationTip > 0) periods[(int)period.Value].recordsAdmission = true;
         }
 
         // None(요리가 아닌 아이템)은 평균 등급 계산에서 제외합니다.
@@ -214,6 +247,15 @@ public partial class DailyReportManager : MonoBehaviour
     {
         turnedAwayCount++;
         if (HasPeriod(period)) periods[(int)period.Value].turnedAway++;
+    }
+
+    internal void RecordDeclinedVisit(StoreTrafficPeriod period, bool soldOut)
+    {
+        if (!HasPeriod(period)) return;
+        var i = (int)period;
+        periods[i].recordsAdmission = true;
+        if (soldOut) periods[i].soldOut++;
+        else periods[i].full++;
     }
 
     internal void RecordArrival(StoreTrafficPeriod period)
@@ -264,8 +306,15 @@ public partial class DailyReportManager : MonoBehaviour
         if (!dayInProgress) return;
 
         dayInProgress = false;
-        DailyReport report = BuildReport(day);
-        history.Add(new SavedDailyReport(report, month, season, year));
+        var staff = storeManager?.Staff;
+        int staffWages = staff?.SettleWages(shiftStaff) ?? 0;
+        shiftStaff = 0;
+        DailyReport report = BuildReport(day, staffWages, staff?.UnpaidWages ?? 0);
+        history.Add(new SavedDailyReport(report, month, season, year)
+        {
+            ratingSampleCountKnown = true,
+            ratingSamples = StoreRatingManager.Instance?.RatedDishCount ?? 0
+        });
         EvaluateRank();
         var record = history[history.Count - 1];
         record.rankRecap = CloseRankDay();
@@ -286,8 +335,10 @@ public partial class DailyReportManager : MonoBehaviour
         leftWithoutFoodCount = 0;
         turnedAwayCount = 0;
         gradeSum = 0;
+        staffServed = 0;
+        shiftStaff = storeManager?.Staff?.BeginShift() ?? 0;
         ResetRankDay();
-        periods = midnightClock != null ? new StorePeriodReport[StoreTraffic.PeriodCount] : null;
+        periods = midnightClock != null ? StoreTraffic.StartDay() : null;
         ratingAtDayStart = StoreRatingManager.Instance != null
             ? StoreRatingManager.Instance.CurrentRating
             : 0f;
@@ -329,7 +380,7 @@ public partial class DailyReportManager : MonoBehaviour
         return FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude).Length > 0;
     }
 
-    private DailyReport BuildReport(int day)
+    private DailyReport BuildReport(int day, int staffWagesPaid = 0, int staffWagesUnpaid = 0)
     {
         float averageGrade = servedCount > 0 ? (float)gradeSum / servedCount : 0f;
         float ratingAfter = StoreRatingManager.Instance != null
@@ -345,7 +396,7 @@ public partial class DailyReportManager : MonoBehaviour
             averageGrade,
             ratingAtDayStart,
             ratingAfter,
-            CopyPeriods()
+            CopyPeriods(), staffServed, staffWagesPaid, staffWagesUnpaid
         );
     }
 

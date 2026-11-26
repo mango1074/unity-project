@@ -46,6 +46,11 @@ public class PlayerFoodConsumer : MonoBehaviour
             return false;
         }
 
+        if (book.RequiresResearch(recipe))
+        {
+            GameSaveManager.Instance?.SetNotice("이 요리는 개인 방 연구대에서 시험 조리로 발견해요.");
+            return false;
+        }
         if (!holder.TryTakeItem(out var item, out var grade, out var adjustment)) return false;
         if (!book.UnlockRecipe(recipe))
         {

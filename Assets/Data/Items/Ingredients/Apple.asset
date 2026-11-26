@@ -18,6 +18,7 @@ MonoBehaviour:
   description: "\uB2EC\uCF64\uD55C \uC0DD\uC0AC\uACFC. \uC190\uC9C8\uD558\uBA74 \uC587\uAC8C
     \uC36C \uC0AC\uACFC\uAC00 \uB429\uB2C8\uB2E4."
   icon: {fileID: 21300000, guid: abd16b9408c554469c4c6c48f4c63cf6, type: 3}
+  recipeToUnlock: {fileID: 0}
   effectType: 0
   price: 40
   heal: 0
@@ -34,6 +35,12 @@ MonoBehaviour:
     criticalMultiplier: 0
     moveSpeed: 0
     attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
   processResults:
   - processType: 0
     resultItem: {fileID: 11400000, guid: ab1e23fed25e1464f96a2118f1874af1, type: 2}
@@ -43,3 +50,11 @@ MonoBehaviour:
       durationSeconds: 8
       flipActions: 1
       waterFillSeconds: 1.1
+  - processType: 1
+    resultItem: {fileID: 11400000, guid: ac4700538db94e444bc8a73e389bc459, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: 4bbccb51ce2fff14a9e7d8e81bcdacf0, type: 2}
+    workload:
+      sliceActions: 10
+      durationSeconds: 8
+      flipActions: 1
+      waterFillSeconds: 1.2

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: WaxAppleTartRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_wax_apple_tart
+  displayName: "\uBC00\uB78D \uC0AC\uACFC \uD0C0\uB974\uD2B8"
+  description: "\uC0AC\uACFC \uC870\uAC01\uC744 \uB2EC\uCF64\uD55C \uBC00\uB78D\uC73C\uB85C
+    \uCF54\uD305\uD574 \uAD6C\uC6B4 \uC791\uC740 \uD0C0\uB974\uD2B8."
+  icon: {fileID: -604674908, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  resultItem: {fileID: 11400000, guid: 8dd5cd67e298d4c418c613ffed6a23d9, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 0d51d6d98f9d73a4b871aa319cf3cedc, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 0d51d6d98f9d73a4b871aa319cf3cedc, type: 2}
+    processType: 2
+    outputItem: {fileID: 11400000, guid: 8dd5cd67e298d4c418c613ffed6a23d9, type: 2}
+  unlockedByDefault: 0

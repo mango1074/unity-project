@@ -36,7 +36,9 @@ public class PlayerProgression : MonoBehaviour
     public int ConsecutiveFailures => consecutiveFailures;
     public int CookingPoints => invested[(int)InvestableStat.Cooking];
     public int GatheringPoints => invested[(int)InvestableStat.Gathering];
-    public GatheringStats Gathering => new GatheringStats(GatheringPoints).WithEquipment(EquipmentManager.CurrentUtility);
+    public GatheringStats Gathering => new GatheringStats(GatheringPoints)
+        .WithEquipment(EquipmentManager.CurrentUtility)
+        .WithSleepFatigue(TimeManager.Instance?.SleepFatigueStatus.PenaltyPercent ?? 0);
     public float CookingQualityBonus => GetBonus(InvestableStat.Cooking, CookingPoints);
     public float ManagementDiscount => GetBonus(InvestableStat.Management, GetInvested(InvestableStat.Management)) / 100f;
     public PlayerSkillEffects Skills { get; private set; }
