@@ -28,6 +28,8 @@ public class StoreStageLayout : MonoBehaviour
     [SerializeField] private int stageNumber = 1;
     [SerializeField] private PurchasableTable[] tables;
     [SerializeField] private Tilemap collisionTilemap;
+    [SerializeField] private StoreBedroom bedroom;
+    internal StoreBedroom Bedroom => bedroom;
 
     private Tilemap placementFloor;
     internal Tilemap PlacementFloor

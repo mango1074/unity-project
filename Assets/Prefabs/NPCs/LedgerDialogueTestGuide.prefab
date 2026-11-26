@@ -153,5 +153,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NpcTalker
   conversation: {fileID: 11400000, guid: 05a0494c5fc317a4aaf07a3440fdd408, type: 2}
   managementUI: {fileID: 0}
-  dialogueFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+  dialogueFont: {fileID: 12800000, guid: d96de5094d39187428cfbc3ceeb52a29, type: 3}
   talkMarker: {fileID: 21300000, guid: 7a38757b80f521a4da861c2dfd4fe74c, type: 3}

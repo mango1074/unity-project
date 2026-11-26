@@ -392,7 +392,7 @@ public class OpeningStory : MonoBehaviour
         label.transform.SetParent(parent, false);
         label.rectTransform.sizeDelta = area;
         label.rectTransform.anchoredPosition = position;
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = GameFonts.Regular;
         label.fontSize = size;
         label.lineSpacing = 1.25f;
         label.alignment = anchor;

@@ -273,7 +273,7 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
 
     private void BuildUI(Font suppliedFont)
     {
-        font = suppliedFont != null ? suppliedFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = GameFonts.Resolve(suppliedFont);
         canvasRoot = new GameObject("DialogueCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasRoot.transform.SetParent(transform, false);
         var canvas = canvasRoot.GetComponent<Canvas>();

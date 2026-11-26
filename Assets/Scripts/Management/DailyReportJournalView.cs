@@ -82,10 +82,10 @@ internal sealed class DailyReportJournalView
         var dateHeader = Wood(details, "DateHeader", 16, 12, detailWidth - 32, 47);
         date = Label(dateHeader, "Date", "", 16, 0, detailWidth - 64, 47, 25, TavernUiTheme.Cream);
         revenue = DetailRow("Revenue", "매출", 68);
-        guests = DetailRow("Guests", "손님", 125);
-        grade = DetailRow("Grade", "평균 요리 등급", 182);
-        rating = DetailRow("Rating", "가게 평점", 239);
-        traffic = new StoreTrafficReportView(details, font, 16, 304, detailWidth - 32);
+        guests = DetailRow("Guests", "손님", 115);
+        grade = DetailRow("Grade", "평균 요리 등급", 162);
+        rating = DetailRow("Rating", "가게 평점", 209);
+        traffic = new StoreTrafficReportView(details, font, 16, 259, detailWidth - 32);
         empty = Label(historyRoot, "Empty", "아직 정산 기록이 없습니다.", 420, 190, detailWidth, 468,
             22, TavernUiTheme.Ink);
         empty.alignment = TextAnchor.MiddleCenter;
@@ -164,8 +164,9 @@ internal sealed class DailyReportJournalView
         SavedDailyReport record = history[index];
         DailyReport report = record.ToReport();
         date.text = record.DateLabel;
-        revenue.text = $"{report.Revenue:N0}원";
-        guests.text = $"{report.TotalCustomerCount}명  ·  서빙 {report.ServedCount}  ·  이탈 {report.LeftWithoutFoodCount}  ·  마감 {report.TurnedAwayCount}";
+        revenue.text = $"{report.Revenue:N0}원" + DailyReportUI.FormatStaffWages(report);
+        guests.text = $"{report.TotalCustomerCount}명  ·  서빙 {report.ServedCount}  ·  이탈 {report.LeftWithoutFoodCount}  ·  마감 {report.TurnedAwayCount}" +
+            DailyReportUI.StaffPlates(report);
         grade.text = DailyReportUI.FormatAverageGrade(report);
         rating.text = DailyReportUI.FormatRating(report);
         traffic.Show(report.Periods);
@@ -183,15 +184,15 @@ internal sealed class DailyReportJournalView
     private Text DetailRow(string name, string caption, float y)
     {
         float width = details.sizeDelta.x - 40;
-        Label(details, name + "Label", caption, 20, y, width, 22, 17, TavernUiTheme.Ink);
-        var value = Label(details, name, "", 20, y + 22, width, 30, 20, TavernUiTheme.Ink);
+        Label(details, name + "Label", caption, 20, y, width, 19, 16, TavernUiTheme.Ink);
+        var value = Label(details, name, "", 20, y + 19, width, 26, 19, TavernUiTheme.Ink);
         value.fontStyle = FontStyle.Bold;
         value.resizeTextForBestFit = true;
         value.resizeTextMinSize = 14;
         value.resizeTextMaxSize = 20;
         if (name != "Rating")
         {
-            var line = Rect(details, name + "Divider", 20, y + 55, width, 1).gameObject.AddComponent<Image>();
+            var line = Rect(details, name + "Divider", 20, y + 45, width, 1).gameObject.AddComponent<Image>();
             line.color = new Color32(155, 112, 75, 255);
             line.raycastTarget = false;
         }

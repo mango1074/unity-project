@@ -43,6 +43,8 @@ public partial class DailyReportManager
     internal int CompletedServiceDays => history.Count;
     internal int BestRush => bestRush;
     internal int HighMonsterVarieties => highMonsterDishes.Count;
+    internal bool HasSoldDish(Item dish) => dish != null && soldDishes.Contains(dish.itemId);
+    internal bool HasSoldHighMonsterDish(Item dish) => dish != null && highMonsterDishes.Contains(dish.itemId);
 
     internal string RankTitle(int index) =>
         rankCatalog != null && index >= 0 && index < rankCatalog.Ranks.Count ? rankCatalog.Ranks[index].title : "새내기 식당";

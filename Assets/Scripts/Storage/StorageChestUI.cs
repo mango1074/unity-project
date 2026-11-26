@@ -194,7 +194,7 @@ public sealed class StorageChestUI : MonoBehaviour
 
     private void BuildUI(Font suppliedFont)
     {
-        font = suppliedFont != null ? suppliedFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = GameFonts.Resolve(suppliedFont);
         canvasRoot = new GameObject("StorageChestCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasRoot.transform.SetParent(transform, false);
         var canvas = canvasRoot.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 500;

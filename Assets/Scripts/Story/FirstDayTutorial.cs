@@ -8,7 +8,7 @@ public class FirstDayTutorial : MonoBehaviour
     private enum Goal
     {
         LeaveStore, TakeScroll, LearnRecipe, TakeIngredient, Gather, BuyTools, ConfirmMenu,
-        Cook, OpenStore, Serve, Hunt, PickUp, Settle
+        Cook, OpenStore, Serve, Hunt, PickUp, Settle, ResearchSpecimen, PrepareTrial
     }
 
     private enum Zone { Yard, Store, CaveHall, Cave, Farm, Forest }
@@ -82,6 +82,7 @@ public class FirstDayTutorial : MonoBehaviour
     private static bool skippedThisRun;
 
     private TutorialPanel panel;
+    private Step[] activeSteps;
     private InventoryManager inventory;
     private int index = -1;
     private int itemsBeforePickUp;
@@ -111,17 +112,18 @@ public class FirstDayTutorial : MonoBehaviour
         if (inventory == null || Player == null || TimeManager.Instance == null) yield break;
         if (isNewGame) SetStartTime();
 
+        activeSteps = RecipeBookManager.Instance?.RequiresResearch(recipe) == true ? BuildResearchSteps() : steps;
         panel = TutorialPanel.Create(transform, Skip);
-        for (index = 0; index < steps.Length; index++)
+        for (index = 0; index < activeSteps.Length; index++)
         {
             BeginStep();
-            if (IsDone(steps[index].goal)) continue;
-            while (!IsDone(steps[index].goal))
+            if (IsDone(activeSteps[index].goal)) continue;
+            while (!IsDone(activeSteps[index].goal))
             {
                 Refresh();
                 yield return new WaitForSecondsRealtime(PollSeconds);
             }
-            panel.ShowDone(steps[index].title);
+            panel.ShowDone(activeSteps[index].title);
             yield return new WaitForSecondsRealtime(0.9f);
         }
 
@@ -138,9 +140,10 @@ public class FirstDayTutorial : MonoBehaviour
     {
         if (!IsRunning) return;
         ProtectRating(true);
-        Goal goal = steps[index].goal;
+        Goal goal = activeSteps[index].goal;
         // 준비하는 동안과 첫 손님을 맞을 때는 시간을 멈춘다.
-        bool hold = goal < Goal.OpenStore || goal == Goal.Serve;
+        bool hold = goal < Goal.OpenStore || goal == Goal.Serve ||
+            goal == Goal.ResearchSpecimen || goal == Goal.PrepareTrial;
         TimeManager clock = TimeManager.Instance;
         if (clock == null || (Report != null && Report.IsClosingOrShowing)) return;
 
@@ -205,6 +208,37 @@ public class FirstDayTutorial : MonoBehaviour
         panel.Close();
     }
 
+    private Step[] BuildResearchSteps()
+    {
+        var result = new System.Collections.Generic.List<Step>();
+        foreach (var step in steps)
+        {
+            switch (step.goal)
+            {
+                case Goal.TakeScroll:
+                    result.Add(new Step(Goal.ResearchSpecimen, "밤빛 버섯 챙기기",
+                        "동굴에서 얻은 밤빛 버섯을 가져오세요. 테스트 중에는 집 앞 재료 상자를 이용할 수 있어요."));
+                    break;
+                case Goal.LearnRecipe:
+                    result.Add(new Step(Goal.PrepareTrial, "개인 방에서 연구하기",
+                        "개인 방 연구대에서 '약한 열'과 다른 실험을 기록하세요. 작업대의 '다음'으로 이어서 실험하고 '시험 조리 추적'을 누르세요."));
+                    break;
+                case Goal.TakeIngredient:
+                case Goal.Cook:
+                    break;
+                case Goal.ConfirmMenu:
+                    result.Add(new Step(Goal.Cook, "첫 시험 요리 완성하기",
+                        "밤빛 버섯을 들고 화로를 좌클릭하세요. 화로 게이지가 표시 구간에 들어오면 다시 클릭해 요리를 꺼내세요."));
+                    result.Add(step);
+                    break;
+                default:
+                    result.Add(step);
+                    break;
+            }
+        }
+        return result.ToArray();
+    }
+
     private void BeginStep()
     {
         stepStartedAt = Time.time;
@@ -213,7 +247,7 @@ public class FirstDayTutorial : MonoBehaviour
 
     private void Refresh()
     {
-        Step step = steps[index];
+        Step step = activeSteps[index];
         string detail = step.detail;
         Transform target = null;
 
@@ -224,7 +258,12 @@ public class FirstDayTutorial : MonoBehaviour
                 target = scrollChest;
                 detail = detail.Replace("{0}", ScrollSlotHint);
                 break;
+            case Goal.ResearchSpecimen:
             case Goal.TakeIngredient: target = ingredientChest; break;
+            case Goal.PrepareTrial:
+                var desk = FindAnyObjectByType<RecipeResearchDesk>();
+                target = desk != null ? desk.transform : storeEntrance;
+                break;
             case Goal.Gather: target = NearestGatherable(); break;
             case Goal.BuyTools: target = managementNpc; break;
             case Goal.Cook: target = CookTarget(ref detail); break;
@@ -234,7 +273,7 @@ public class FirstDayTutorial : MonoBehaviour
             case Goal.PickUp: target = NearestPickUp(); break;
         }
 
-        panel.Show($"첫날 안내 {index + 1} / {steps.Length}", step.title, detail, NextStop(target));
+        panel.Show($"첫날 안내 {index + 1} / {activeSteps.Length}", step.title, detail, NextStop(target));
     }
 
     private bool IsDone(Goal goal)
@@ -248,6 +287,12 @@ public class FirstDayTutorial : MonoBehaviour
                 return IsDone(Goal.LearnRecipe) || Count(scroll) > 0;
             case Goal.LearnRecipe:
                 return RecipeBookManager.Instance != null && RecipeBookManager.Instance.IsUnlocked(recipe);
+            case Goal.ResearchSpecimen:
+                return Count(Ingredient) > 0 || HasDish || RecipeBookManager.Instance?.IsUnlocked(recipe) == true ||
+                    RecipeBookManager.Instance?.IsTrialRecipe(recipe) == true;
+            case Goal.PrepareTrial:
+                return RecipeBookManager.Instance?.IsUnlocked(recipe) == true ||
+                    RecipeBookManager.Instance?.IsTrialRecipe(recipe) == true;
             case Goal.TakeIngredient:
                 return Count(Ingredient) >= ingredientCount || HasDish || IsCooking;
             case Goal.Gather:

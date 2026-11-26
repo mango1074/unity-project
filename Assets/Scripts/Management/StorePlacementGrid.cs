@@ -80,6 +80,19 @@ internal sealed class StorePlacementGrid : IDisposable
         }
     }
 
+    internal static Bounds GetPlacementBounds(Tilemap floor, Vector3Int cell, Vector2 footprintSize)
+    {
+        var step = floor.CellToWorld(cell + new Vector3Int(1, 1, 0)) - floor.CellToWorld(cell);
+        int columns = Mathf.Max(1, Mathf.CeilToInt(footprintSize.x / Mathf.Abs(step.x) - 0.001f));
+        int rows = Mathf.Max(1, Mathf.CeilToInt(footprintSize.y / Mathf.Abs(step.y) - 0.001f));
+
+        // For even-sized furniture, the pointer picks the lower or left middle cell.
+        var first = cell - new Vector3Int((columns - 1) / 2, (rows - 1) / 2, 0);
+        var min = floor.CellToWorld(first);
+        var max = floor.CellToWorld(first + new Vector3Int(columns, rows, 0));
+        return new Bounds((min + max) * 0.5f, max - min);
+    }
+
     public void Dispose()
     {
         if (root == null) return;

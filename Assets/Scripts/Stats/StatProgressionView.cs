@@ -272,9 +272,12 @@ public sealed class StatProgressionView
             if (gathering)
             {
                 var effect = progression.Gathering;
-                info.text = $"채집 속도 +{(effect.SpeedMultiplier - 1f) * 100f:0.##}%\n" +
+                var fatigue = TimeManager.Instance?.SleepFatigueStatus ?? default;
+                string fatigueLine = fatigue.IsActive
+                    ? $"피로 -{fatigue.PenaltyPercent}% · {StoreBedroom.FormatDuration(fatigue.RemainingMinutes)} 남음\n" : "";
+                info.text = $"채집 속도 {(effect.SpeedMultiplier - 1f) * 100f:+0.##;-0.##;0}%\n" +
                     $"추가 수확량 +{effect.YieldBonus * 100f:0.##}%\n" +
-                    $"기본 2초 채집 → {effect.GetDuration(2f):0.00}초\n\n" +
+                    $"기본 2초 채집 → {effect.GetDuration(2f):0.00}초\n" + fatigueLine + "\n" +
                     "수확량 보너스는 기본 수량에 비례해 추가 아이템을 얻을 확률로 적용돼요.\n\n" +
                     "자원 가까이에서 마우스 왼쪽 버튼을 누르고 있으면 채집할 수 있어요.";
             }

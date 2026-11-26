@@ -9,13 +9,18 @@ public class Boss2Encounter : MonoBehaviour
     [SerializeField] private Boss2 boss;
     [SerializeField] private GameObject entranceWall;
     private EncounterState state;
+    private Vector3 bossStartPosition;
     public EncounterState State => state;
 
     private void Awake()
     {
         GetComponent<BoxCollider2D>().isTrigger = true;
         if (entranceWall != null) entranceWall.SetActive(false);
-        if (boss != null) boss.gameObject.SetActive(false);
+        if (boss != null)
+        {
+            bossStartPosition = boss.transform.position;
+            boss.gameObject.SetActive(false);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D other) => CheckPlayer(other);
@@ -52,6 +57,19 @@ public class Boss2Encounter : MonoBehaviour
         }
         else if (state == EncounterState.Entering && !boss.IsEntering)
             state = EncounterState.Fighting;
+    }
+
+    internal void ResetForDeparture()
+    {
+        if (state != EncounterState.Entering && state != EncounterState.Fighting) return;
+        if (boss == null || boss.IsDead) return;
+
+        state = EncounterState.Ready;
+        if (entranceWall != null) entranceWall.SetActive(false);
+        boss.gameObject.SetActive(false);
+        boss.transform.position = bossStartPosition;
+        var body = boss.GetComponent<Rigidbody2D>();
+        if (body != null) body.position = bossStartPosition;
     }
 
     private void OnDisable()

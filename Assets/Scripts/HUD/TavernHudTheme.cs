@@ -7,7 +7,7 @@ using UnityEngine.UI;
 internal static class TavernHudTheme
 {
     private static Sprite heart;
-    private static Sprite healthFrame, dateFrame, healthFill;
+    private static Sprite healthFrame, dateFrame, clockPlaque, healthFill;
 
     internal static Sprite HealthFrame => healthFrame ??= Load("HudHealthFrame");
     internal static Sprite HealthFill => healthFill ??= Load("HudHealthFill");
@@ -42,7 +42,7 @@ internal static class TavernHudTheme
         if (sliderHud != null && textHud != null && HealthFrame != null && HealthFill != null)
             SkinHealth(sliderHud.GetComponent<Slider>(), textHud.GetComponent<Text>());
         if (date != null && time != null)
-            SkinCalendar(date, time);
+            SkinCalendar(date, time, scene.path == "Assets/Scenes/정은기.unity");
     }
 
     private static void SkinHealth(Slider slider, Text value)
@@ -99,33 +99,48 @@ internal static class TavernHudTheme
 
     }
 
-    private static void SkinCalendar(RectTransform date, RectTransform time)
+    private static void SkinCalendar(RectTransform date, RectTransform time, bool useClockPlaque)
     {
         var canvas = date.GetComponentInParent<Canvas>();
-        var sprite = dateFrame ??= Load("HudDateScroll");
-        if (canvas == null || sprite == null || canvas.transform.Find("CalendarHudPanel") != null) return;
+        if (canvas == null || canvas.transform.Find("CalendarHudPanel") != null) return;
+        var plaque = useClockPlaque ? clockPlaque ??= Load("HudClockPlaque") : null;
+        bool hasPlaque = plaque != null;
+        var sprite = hasPlaque ? plaque : dateFrame ??= Load("HudDateScroll");
+        if (sprite == null) return;
+
         var panel = Panel(canvas.transform, "CalendarHudPanel", sprite, Vector2.one,
-            new Vector2(-16, -16), new Vector2(244, 104));
-        var paper = panel.GetComponent<Image>();
-        paper.type = Image.Type.Simple;
-        paper.preserveAspect = true;
+            new Vector2(-16, -16), hasPlaque ? new Vector2(236, 93) : new Vector2(244, 104));
+        var background = panel.GetComponent<Image>();
+        background.type = Image.Type.Simple;
+        background.preserveAspect = true;
         time.SetParent(panel, false);
         date.SetParent(panel, false);
-        Place(time, 26, 16, 192, 30);
-        Place(date, 26, 49, 192, 24);
-        StyleCalendarText(time, 22);
-        StyleCalendarText(date, 16);
+
+        if (hasPlaque)
+        {
+            Place(time, 94, 17, 114, 29);
+            Place(date, 94, 48, 114, 22);
+            StyleCalendarText(time, 24, TextAlignmentOptions.Left, TavernUiTheme.Cream);
+            StyleCalendarText(date, 16, TextAlignmentOptions.Left, new Color32(238, 211, 169, 255));
+        }
+        else
+        {
+            Place(time, 26, 16, 192, 30);
+            Place(date, 26, 49, 192, 24);
+            StyleCalendarText(time, 22, TextAlignmentOptions.Center, TavernUiTheme.Ink);
+            StyleCalendarText(date, 16, TextAlignmentOptions.Center, TavernUiTheme.Ink);
+        }
     }
 
-    private static void StyleCalendarText(RectTransform rect, int fontSize)
+    private static void StyleCalendarText(RectTransform rect, int fontSize, TextAlignmentOptions alignment, Color color)
     {
         if (!rect.TryGetComponent(out TMP_Text label)) return;
         label.enableAutoSizing = true;
         label.fontSize = fontSize;
         label.fontSizeMin = fontSize - 3;
         label.fontSizeMax = fontSize;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = TavernUiTheme.Ink;
+        label.alignment = alignment;
+        label.color = color;
         label.raycastTarget = false;
     }
 

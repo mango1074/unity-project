@@ -200,7 +200,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
         rect.sizeDelta = new Vector2(width, height);
         Text text = child.GetComponent<Text>();
         text.text = value;
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = GameFonts.Regular;
         text.fontSize = fontSize;
         text.alignment = TextAnchor.MiddleLeft;
         text.color = new Color(0.13f, 0.09f, 0.05f);

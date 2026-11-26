@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: Unlock_monster_honeydrop_berry_jam
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 3
+  itemId: 3131
+  itemName: "\uAFC0\uBC29\uC6B8 \uBCA0\uB9AC\uC7BC \uB808\uC2DC\uD53C"
+  description: "\uAFC0\uBC29\uC6B8 \uC824 1\uAC1C\uC640 \uBE14\uB8E8\uBCA0\uB9AC
+    1\uAC1C\uB85C \uAFC0\uBC29\uC6B8 \uBCA0\uB9AC\uC7BC \uB9CC\uB4DC\uB294 \uBC95\uC774
+    \uC801\uD78C \uB450\uB8E8\uB9C8\uB9AC."
+  icon: {fileID: 21300000, guid: 834b9c62a2e21db4598b94ec3e1fd1e2, type: 3}
+  recipeToUnlock: {fileID: 11400000, guid: c52b49bbab7f2034d9d7598bc1e318f8, type: 2}
+  effectType: 0
+  price: 0
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
+  processResults: []

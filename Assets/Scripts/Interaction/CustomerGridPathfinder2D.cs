@@ -24,11 +24,11 @@ public static class CustomerGridPathfinder2D
         Vector2 offset = body != null
             ? (Vector2)(body.bounds.center - player.transform.position)
             : new Vector2(0.025f, -0.33f);
-        return TryFindPath(start, target, size, offset, out path);
+        return TryFindPath(start, target, size, offset, out path, canOpenBedroomDoor: true);
     }
 
     private static bool TryFindPath(Vector2 start, Vector2 target, Vector2 size, Vector2 offset,
-        out List<Vector2> path)
+        out List<Vector2> path, bool canOpenBedroomDoor = false)
     {
         path = new List<Vector2>();
         var layout = StoreExpansionManager.Instance?.ActiveLayout;
@@ -46,7 +46,7 @@ public static class CustomerGridPathfinder2D
         if (grid == null) return false;
 
         Physics2D.SyncTransforms();
-        return new RouteSearch(grid, floor, size, offset, start, target).TryBuild(path);
+        return new RouteSearch(grid, floor, size, offset, start, target, canOpenBedroomDoor).TryBuild(path);
     }
 
     private sealed class RouteSearch
@@ -58,6 +58,7 @@ public static class CustomerGridPathfinder2D
         private readonly Vector2 start;
         private readonly Vector2 target;
         private readonly BoundsInt bounds;
+        private readonly bool canOpenBedroomDoor;
         private readonly ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
         private readonly List<Collider2D> overlaps = new List<Collider2D>();
         private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
@@ -65,7 +66,7 @@ public static class CustomerGridPathfinder2D
         private readonly Dictionary<Vector3Int, bool> freeCells = new Dictionary<Vector3Int, bool>();
 
         internal RouteSearch(Tilemap grid, Tilemap floor, Vector2 size, Vector2 offset,
-            Vector2 start, Vector2 target)
+            Vector2 start, Vector2 target, bool canOpenBedroomDoor)
         {
             this.grid = grid;
             this.floor = floor;
@@ -73,6 +74,7 @@ public static class CustomerGridPathfinder2D
             this.offset = offset;
             this.start = start;
             this.target = target;
+            this.canOpenBedroomDoor = canOpenBedroomDoor;
 
             bounds = grid.cellBounds;
             if (floor == null)
@@ -225,7 +227,8 @@ public static class CustomerGridPathfinder2D
             if (collider == null || collider.isTrigger) return false;
             if (obstacles.TryGetValue(collider, out bool blocking)) return blocking;
             blocking = collider.GetComponentInParent<CustomerNPC>() == null &&
-                collider.GetComponentInParent<PlayerController>() == null;
+                collider.GetComponentInParent<PlayerController>() == null &&
+                (!canOpenBedroomDoor || collider.GetComponent<BedroomDoor>() == null);
             obstacles.Add(collider, blocking);
             return blocking;
         }

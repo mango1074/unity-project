@@ -16,6 +16,8 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
     private int currentPriceAdjustment;
     private CustomerNPC reservedCustomer;
     private bool isServingCounter;
+    private bool counterDishVisible = true;
+    private float cleaningUntil;
     private TableAreaMarker orderMarker;
     private float orderHighlightUntil;
 
@@ -24,8 +26,21 @@ public class TableSlot : MonoBehaviour, IInteractable, ISecondaryInteractable
     public static event Action<TableSlot, string> ServeRejected;
 
     public bool IsReserved => reservedCustomer != null;
-    public bool CanSeatCustomer => !isServingCounter && !IsReserved && (!TavernUiTheme.Active || !HasItem());
+    public bool CanSeatCustomer => !isServingCounter && !IsReserved && !NeedsCleaning && (!TavernUiTheme.Active || !HasItem());
+    internal bool NeedsCleaning => cleaningUntil > Time.time;
+    internal bool IsServingCounter => isServingCounter;
     internal string SeatLabel => seatLabel;
+    internal Transform SeatAnchor => seatPoint;
+    internal SpriteRenderer DishVisual => itemRenderer;
+
+    internal void SetSeatLabel(string label) => seatLabel = label;
+
+    internal void ConfigureSeat(Transform anchor, SpriteRenderer display)
+    {
+        seatPoint = anchor;
+        itemRenderer = display;
+        UpdateItemVisual();
+    }
     public Vector3 SeatPosition => seatPoint != null ? seatPoint.position : transform.position;
     public Item CurrentItem => currentItem;
     public DishGrade CurrentDishGrade => currentDishGrade;
@@ -83,6 +98,7 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
 
     private void LateUpdate()
     {
+        if (cleaningUntil > 0f && !NeedsCleaning) CleanSeat();
         if (!TavernUiTheme.Active) return;
         bool locatingOrder = Time.time < orderHighlightUntil && reservedCustomer != null &&
             reservedCustomer.OrderTable == this;
@@ -119,6 +135,12 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
     {
         if (playerFoodHolder == null || !CanPlayerInteract())
         {
+            return;
+        }
+
+        if (NeedsCleaning)
+        {
+            CleanSeat();
             return;
         }
 
@@ -178,7 +200,7 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
 
     /// 손님이 주문한 요리인지 확인한 뒤 자리에 올립니다.
     /// 주문과 다르면 올리지 않고 false를 돌려줍니다.
-    public bool TryServe(Item item, DishGrade dishGrade)
+    public bool TryServe(Item item, DishGrade dishGrade, int adjustment = 0)
     {
         if (item == null || currentItem != null)
         {
@@ -191,8 +213,28 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
             return false;
         }
 
-        PlaceItem(item, dishGrade);
+        PlaceItem(item, dishGrade, adjustment);
         return true;
+    }
+
+    internal void MarkSeatForCleaning()
+    {
+        if (isServingCounter) return;
+        cleaningUntil = Time.time + 8f;
+        UpdateItemVisual();
+    }
+
+    internal void CleanSeat()
+    {
+        cleaningUntil = 0f;
+        UpdateItemVisual();
+    }
+
+    internal void ShowCounterDish(bool show)
+    {
+        if (!isServingCounter) return;
+        counterDishVisible = show;
+        UpdateItemVisual();
     }
 
     public bool TryReserve(CustomerNPC customer)
@@ -234,7 +276,12 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
             RejectServe(trayRejection);
             return;
         }
-        if (held == null) return;
+        if (held == null)
+        {
+            if (isServingCounter && StoreManager.Instance?.Staff?.ServingUnlocked == true)
+                GameSaveManager.Instance?.SetNotice("완성 요리를 손에 들고 전달대를 클릭하세요.");
+            return;
+        }
         if (!CanAcceptItem(held, out string rejectionReason))
         {
             RejectServe(rejectionReason);
@@ -332,6 +379,8 @@ private static string GetItemName(Item item)
     public void RestoreItem(Item item, DishGrade grade, int adjustment)
     {
         reservedCustomer = null;
+        cleaningUntil = 0f;
+        counterDishVisible = true;
         PlaceItem(item, grade, adjustment);
     }
 
@@ -350,8 +399,8 @@ private void PlaceItem(Item item, DishGrade dishGrade = DishGrade.None, int pric
             return;
         }
 
-        itemRenderer.sprite = currentItem != null ? currentItem.icon : null;
-        itemRenderer.enabled = currentItem != null;
+        itemRenderer.sprite = currentItem != null ? currentItem.icon : NeedsCleaning ? StoreStaff.CleaningCloth : null;
+        itemRenderer.enabled = itemRenderer.sprite != null && counterDishVisible;
     }
 
     private void Reset()

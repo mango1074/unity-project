@@ -75,7 +75,7 @@ public class PlayerStatsWindow : MonoBehaviour
         }
         if (window != null && progression != null)
             progressionView = new StatProgressionView(window,
-                healthText != null ? healthText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), progression);
+                GameFonts.Resolve(healthText != null ? healthText.font : null), progression);
         if (panel != null) panel.SetActive(false);
         closeButton?.onClick.AddListener(Close);
     }

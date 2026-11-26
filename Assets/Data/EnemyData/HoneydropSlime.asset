@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: HoneydropSlime
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 113
+  EnemyName: "\uAFC0\uBC29\uC6B8 \uC2AC\uB77C\uC784"
+  EnemyDesc: "\uBC8C\uC9D1\uC5D0\uC11C \uB5A8\uC5B4\uC9C4 \uAFC0\uBC29\uC6B8\uC774
+    \uBAA8\uC5EC \uC0DD\uAE34 \uC2AC\uB77C\uC784. \uAC04\uACA9\uC744 \uB450\uACE0
+    \uB192\uAC8C \uB6F0\uC5B4\uC624\uB978\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 1.8
+  maxHealth: 30
+  damage: 8
+  contactDamage: 5
+  contactDamageInterval: 0.8
+  detectRange: 5.65
+  AttackRange: 2.1
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0.65
+  attackDur: 0.15
+  attackEnd: 0.9
+  deathDrops:
+  - item: {fileID: 11400000, guid: 041592ee41370614fad5d718815d25f4, type: 2}
+    chancePercent: 100

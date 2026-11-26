@@ -5,7 +5,7 @@ using UnityEngine.UI;
 internal sealed class StoreBusinessOverview
 {
     private readonly RectTransform overview, ranks;
-    private readonly Text currentRank, rating, ratingEffect, totals, nextRank;
+    private readonly Text currentRank, rating, ratingEffect, totals, nextRank, nextAction;
     private readonly Image rankBadge;
     private readonly RankGoalView[] nextGoals = new RankGoalView[6];
     private readonly List<(Text Title, Text Conditions, Text Rewards)> rankRows =
@@ -30,13 +30,18 @@ internal sealed class StoreBusinessOverview
         totals = Label(rankCard, "CareerTotals", "", font, 16, 98, half - 32, 105, 19);
         totals.alignment = TextAnchor.UpperLeft;
 
-        var next = Card(overview, "PromotionCard", "다음 승급 조건", font, 0, 242, width, 230);
+        var next = Card(overview, "PromotionCard", "다음 승급 조건", font, 0, 242, width, 266);
         nextRank = Label(next, "NextRank", "", font, 16, 47, width - 32, 36, 22);
         nextRank.fontStyle = FontStyle.Bold;
         float goalWidth = (width - 42) * 0.5f;
         for (int i = 0; i < nextGoals.Length; i++)
             nextGoals[i] = new RankGoalView(next, font, 16 + (i % 2) * (goalWidth + 10),
                 85 + (i / 2) * 44, goalWidth);
+        nextAction = Label(next, "NextAction", "", font, 16, 218, width - 32, 39, 17);
+        nextAction.alignment = TextAnchor.UpperLeft;
+        nextAction.resizeTextForBestFit = true;
+        nextAction.resizeTextMinSize = 13;
+        nextAction.resizeTextMaxSize = 17;
     }
 
     internal void Show(int view)
@@ -52,9 +57,15 @@ internal sealed class StoreBusinessOverview
         if (view == 0)
         {
             rating.text = $"{score:0.0} / 10";
-            ratingEffect.text = $"최근 평가 {ratingManager?.RatedDishCount ?? 0}건\n" +
-                $"이번 영업 적용 평점 {applied:0.0} · {DescribeInterval(applied)}\n" +
-                $"오늘 마감 평점이 다음 영업에 적용됩니다.\n현재 평점 기준 예상 · {DescribeInterval(score)}";
+            int samples = ratingManager?.RatedDishCount ?? 0;
+            string nextService = samples < StoreTraffic.MinimumRatingSamples
+                ? $"평가 {StoreTraffic.MinimumRatingSamples}건부터 평점에 따라 방문 간격이 바뀝니다."
+                : $"다음 영업 예상 · {DescribeInterval(score)}";
+            string tip = applied >= StoreTraffic.ReputationTipThreshold
+                ? $"현재 팁 · 대기 시간 절반 전 서빙 시 기본가 +{StoreTraffic.ReputationTipRate:P0}"
+                : $"팁 조건 · 적용 평점 {StoreTraffic.ReputationTipThreshold:0} 이상, 대기 시간 절반 전 서빙";
+            ratingEffect.text = $"최근 평가 {samples}건\n" +
+                $"이번 영업 평점 {applied:0.0} · {DescribeInterval(applied)}\n{nextService}\n{tip}";
             currentRank.text = manager?.RankTitle(manager.RankIndex) ?? "새내기 식당";
             rankBadge.sprite = StoreRankArt.Badge(manager?.RankIndex ?? 0);
             totals.text = $"누적 판매 {manager?.LifetimeSales ?? 0:N0}접시\n" +
@@ -66,6 +77,7 @@ internal sealed class StoreBusinessOverview
             nextRank.text = target?.title ?? (catalog == null ? "등록된 랭크 정보가 없습니다." : "최고 랭크에 도달했습니다.");
             var goals = target != null ? Goals(target, manager, score) : new List<RankGoal>();
             for (int i = 0; i < nextGoals.Length; i++) nextGoals[i].Show(i < goals.Count ? (RankGoal?)goals[i] : null);
+            nextAction.text = target == null ? string.Empty : StoreRankGuidance.NextAction(manager, target, score);
             return;
         }
 
@@ -204,6 +216,8 @@ internal sealed class StoreBusinessOverview
         }
         foreach (var recipe in rank.recipes)
             if (recipe != null) rewards.Add($"{recipe.DisplayName} 레시피 획득");
+        if (rank.staffLimit > 0) rewards.Add($"홀 직원 최대 {rank.staffLimit}명");
+        if (rank.staffServing) rewards.Add("전달대 서빙");
         return rewards.Count > 0 ? string.Join("   ·   ", rewards) : "기본 설비 이용";
     }
 

@@ -30,6 +30,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     private float heatingDuration;
     private float heatingElapsed;
     private CookingStationIndicator worldIndicator;
+    private string interactionMessage;
 
     public bool SupportsBackgroundCooking => TavernUiTheme.Active;
     public ItemProcessType JobProcess => ItemProcessType.Stove;
@@ -57,6 +58,12 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     public float MaximumTemperature => maximumTemperature;
     public float SuccessMinimum => Mathf.Max(0, baseSuccessMinimum - GetUpgradeLevel() * levelRangeBonus - activeHeatTolerance);
     public float SuccessMaximum => Mathf.Min(maximumTemperature, baseSuccessMaximum + GetUpgradeLevel() * levelRangeBonus + activeHeatTolerance);
+
+    void ICookingJobStation.ClearLegacyUiForTestCopy()
+    {
+        stoveUI = null;
+        stoveHUD = null;
+    }
 
     private void Awake()
     {
@@ -89,6 +96,17 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             outline.SetActive(playerIsClose);
         }
 
+        if (CookingStationIndicator.UseWorldControls)
+        {
+            worldIndicator?.SetNearby(playerIsClose);
+            if (playerIsClose && isHeating && CookingStationIndicator.WantsCancel(this))
+            {
+                CancelAndClose();
+                if (isHeating) ShowWorldMessage(interactionMessage);
+            }
+            return;
+        }
+
         if (!playerIsClose || Keyboard.current == null || !IsUIOpen() || Time.timeScale <= 0f ||
             (SupportsBackgroundCooking && DailyReportManager.Instance != null && DailyReportManager.Instance.IsClosingOrShowing))
         {
@@ -119,12 +137,42 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             return;
         }
 
+        if (CookingStationIndicator.UseWorldControls)
+        {
+            if (!CookingStationIndicator.CanUseWorldControls) return;
+            if (isHeating && HeatProgress < GetWorldPickupWindow().x)
+            {
+                ShowWorldMessage("아직 가열 중이에요");
+                return;
+            }
+
+            bool stopping = isHeating;
+            bool collecting = stopping || heatEnded;
+            OnClick();
+            if (stopping && heatEnded) PullProcessedItem();
+            if (heatEnded || (!collecting && !isHeating)) ShowWorldMessage(interactionMessage);
+            return;
+        }
+
         if (Manager.Instance != null)
         {
             Manager.Instance.isInteracting = true;
         }
 
         Show();
+    }
+
+    private void SetStatus(string message)
+    {
+        interactionMessage = message;
+        stoveHUD?.ShowMessage(message);
+    }
+
+    private void ShowWorldMessage(string message)
+    {
+        worldIndicator ??= new CookingStationIndicator(this, stoveHUD?.MessageFont);
+        worldIndicator.SetNearby(true);
+        worldIndicator.ShowMessage(message);
     }
 
     public void OnClick()
@@ -189,12 +237,12 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
         if (!SupportsBackgroundCooking) return;
         if (isHeating) ShowHeatingInstruction();
         else if (heatEnded) ShowHeatingResult();
-        else stoveHUD?.ShowMessage("E 가열 시작 · Esc 닫기");
+        else SetStatus("E 가열 시작 · Esc 닫기");
     }
 
     private void ShowHeatingInstruction()
     {
-        stoveHUD?.ShowMessage(SupportsBackgroundCooking
+        SetStatus(SupportsBackgroundCooking
             ? "노란 온도 구간에서 E · Esc 자리 비우기 · X 취소"
             : $"{ingredientInStove.itemName} · 가열 {heatingDuration:0.#}초 / 노란 온도 구간에서 중단");
     }
@@ -211,7 +259,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     {
         if (playerFoodHolder == null)
         {
-            stoveHUD?.ShowMessage("아이템 홀더가 연결되지 않았습니다");
+            SetStatus("아이템 홀더가 연결되지 않았습니다");
             return false;
         }
 
@@ -227,25 +275,25 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
                 out Item resultItem,
                 out CookingRecipe requiredRecipe))
         {
-            stoveHUD?.ShowMessage("가열할 수 없는 아이템입니다");
+            SetStatus("가열할 수 없는 아이템입니다");
             return false;
         }
 
         if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
         {
-            stoveHUD?.ShowMessage(RecipeBookManager.GetLockedMessage(requiredRecipe));
+            SetStatus(RecipeBookManager.GetLockedMessage(requiredRecipe));
             return false;
         }
 
         if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, null, out string missing))
         {
-            stoveHUD?.ShowMessage(missing);
+            SetStatus(missing);
             return false;
         }
 
         if (!playerFoodHolder.TryTakeItem(out ingredientInStove, out ingredientDishGrade, out ingredientPriceAdjustment))
         {
-            stoveHUD?.ShowMessage("재료를 가져오지 못했습니다");
+            SetStatus("재료를 가져오지 못했습니다");
             return false;
         }
 
@@ -258,7 +306,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     {
         if (inventoryManager == null)
         {
-            stoveHUD?.ShowMessage("가열할 재료가 없습니다");
+            SetStatus("가열할 재료가 없습니다");
             return false;
         }
 
@@ -303,7 +351,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             return true;
         }
 
-        stoveHUD?.ShowMessage(missingIngredients ?? (firstLockedRecipe != null
+        SetStatus(missingIngredients ?? (firstLockedRecipe != null
             ? RecipeBookManager.GetLockedMessage(firstLockedRecipe)
             : $"가열할 재료가 없습니다"));
         return false;
@@ -317,7 +365,9 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
         isHeating = false;
         cookingVfx?.Stop();
         heatEnded = true;
-        isCookingSuccessful = IsSuccessfulTemperature() && (!SupportsBackgroundCooking || heatingElapsed < heatingDuration);
+        bool inWindow = IsSuccessfulTemperature() || CookingStationIndicator.UseWorldControls &&
+            IsPastTarget && HeatProgress <= GetWorldPickupWindow().y;
+        isCookingSuccessful = inWindow && (!SupportsBackgroundCooking || heatingElapsed < heatingDuration);
 
         uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
         cookedResultGrade = GetResultGrade();
@@ -336,7 +386,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
         string result = isCookingSuccessful ? "성공" : "실패";
         if (SupportsBackgroundCooking && !isCookingSuccessful && IsPastTarget && heatingElapsed < heatingDuration)
             result = "타이밍 지남";
-        stoveHUD?.ShowMessage($"온도 판정 {result} · 가격 {price}원" +
+        SetStatus($"온도 판정 {result} · 가격 {price}원" +
             (SupportsBackgroundCooking ? "\nE 결과 가져가기 · Esc 닫기" : ""));
     }
 
@@ -353,7 +403,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
         if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, outputItem, outputGrade,
                 cookedPriceAdjustment, TryReturnItem, out string message))
         {
-            stoveHUD?.ShowMessage(message);
+            SetStatus(message);
             return;
         }
 
@@ -376,7 +426,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             if (!CookingRecipeIngredients.TryCollect(inventoryManager, heatEnded ? pendingRecipe : null, itemToReturn,
                     gradeToReturn, heatEnded ? cookedPriceAdjustment : ingredientPriceAdjustment, TryReturnItem, out string message))
             {
-                stoveHUD?.ShowMessage(message);
+                SetStatus(message);
                 return;
             }
             if (heatEnded)
@@ -412,7 +462,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
 
     private void CloseUI()
     {
-        if (Manager.Instance != null)
+        if (IsUIOpen() && Manager.Instance != null)
         {
             Manager.Instance.isInteracting = false;
         }
@@ -472,6 +522,28 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     private bool IsCooling => ingredientInStove != null && ingredientInStove.heatProfile == ItemHeatProfile.Cooling;
     private bool IsPastTarget => IsCooling ? currentTemperature < SuccessMinimum : currentTemperature > SuccessMaximum;
 
+    private float HeatProgress => heatingDuration > 0f ? Mathf.Clamp01(heatingElapsed / heatingDuration) : 0f;
+
+    private Vector2 GetWorldPickupWindow()
+    {
+        float start = ProgressAtTemperature(IsCooling ? SuccessMaximum : SuccessMinimum);
+        float end = ProgressAtTemperature(IsCooling ? SuccessMinimum : SuccessMaximum);
+        float grace = heatingDuration > 0f ? CookingStationIndicator.PickupGraceSeconds / heatingDuration : 0f;
+        return new Vector2(start, Mathf.Clamp01(end + grace));
+    }
+
+    private float ProgressAtTemperature(float temperature)
+    {
+        float ratio = Mathf.Clamp01(temperature / Mathf.Max(1f, maximumTemperature));
+        return ingredientInStove.heatProfile switch
+        {
+            ItemHeatProfile.Cooling => 1f - ratio,
+            ItemHeatProfile.Accelerating => Mathf.Sqrt(ratio),
+            ItemHeatProfile.Decelerating => 1f - Mathf.Sqrt(1f - ratio),
+            _ => ratio
+        };
+    }
+
     private float TemperatureAt(float progress)
     {
         float t = Mathf.Clamp01(progress);
@@ -507,7 +579,10 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     private void UpdateIndicator()
     {
         if (!SupportsBackgroundCooking) return;
-        worldIndicator ??= new CookingStationIndicator(this);
+        worldIndicator ??= new CookingStationIndicator(this, stoveHUD?.MessageFont);
+        bool worldControls = CookingStationIndicator.UseWorldControls;
+        worldIndicator.SetNearby(IsPlayerCloseEnough());
+        Vector2? timingWindow = worldControls && !heatEnded ? GetWorldPickupWindow() : (Vector2?)null;
         CookingStationPhase phase;
         if (heatEnded)
         {
@@ -515,7 +590,8 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             else if (IsPastTarget && heatingElapsed < heatingDuration) phase = CookingStationPhase.LowerGrade;
             else phase = CookingStationPhase.Failed;
         }
-        else if (IsSuccessfulTemperature()) phase = CookingStationPhase.Ready;
+        else if (IsSuccessfulTemperature() || timingWindow is Vector2 window && HeatProgress >= window.x && HeatProgress <= window.y)
+            phase = CookingStationPhase.Ready;
         else if (IsPastTarget) phase = CookingStationPhase.Late;
         else
         {
@@ -523,7 +599,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             bool approaching = IsCooling ? futureTemperature <= SuccessMaximum : futureTemperature >= SuccessMinimum;
             phase = approaching ? CookingStationPhase.ReadySoon : CookingStationPhase.Baking;
         }
-        worldIndicator.Show(phase, heatingElapsed / heatingDuration);
+        worldIndicator.Show(phase, HeatProgress, timingWindow);
     }
 
     SavedCookingJob ICookingJobStation.CaptureCookingJob(SaveAssetCatalog catalog)

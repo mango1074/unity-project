@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: SporePouchMoth
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 111
+  EnemyName: "\uD3EC\uC790\uC8FC\uBA38\uB2C8 \uB098\uBC29"
+  EnemyDesc: "\uC740\uC740\uD55C \uAC13\uBE5B \uC544\uB798\uC5D0\uC11C \uB0A0\uB2E4\uAC00
+    \uBC1C\uACAC\uD55C \uC0C1\uB300\uC5D0\uAC8C \uAE09\uD558\uAC8C \uB3CC\uC9C4\uD55C\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 2.55
+  maxHealth: 24
+  damage: 7
+  contactDamage: 4
+  contactDamageInterval: 0.8
+  detectRange: 5.65
+  AttackRange: 1.7
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0
+  attackDur: 0.2
+  attackEnd: 0
+  deathDrops:
+  - item: {fileID: 11400000, guid: 87bd837fe84fcc94ba02197089f73464, type: 2}
+    chancePercent: 100

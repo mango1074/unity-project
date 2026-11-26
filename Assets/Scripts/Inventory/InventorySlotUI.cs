@@ -9,14 +9,16 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     [SerializeField] private TMP_Text countText;
 
     private InventoryManager inventoryManager;
+    private int displayIndex;
     private Item currentItem;
     private DishGrade currentDishGrade;
     private int currentPriceAdjustment;
     private bool isHovering;
 
-    public void SetInventoryManager(InventoryManager manager)
+    public void SetInventoryManager(InventoryManager manager, int index)
     {
         inventoryManager = manager;
+        displayIndex = index;
     }
 
     private void Awake()
@@ -89,8 +91,20 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         if (inventoryManager == null)
             return;
 
+        if (eventData.button == PointerEventData.InputButton.Middle && inventoryManager.UsesCursorSelection)
+        {
+            inventoryManager.ClickInventorySlot(displayIndex, takeToHand: true);
+            return;
+        }
+
         if (eventData.button == PointerEventData.InputButton.Left)
         {
+            if (inventoryManager.UsesCursorSelection)
+            {
+                inventoryManager.ClickInventorySlot(displayIndex);
+                return;
+            }
+
             var playerFoodHolder = inventoryManager.ItemHolder;
             if (playerFoodHolder == null) return;
             bool sameStack = playerFoodHolder.HeldItem == currentItem &&

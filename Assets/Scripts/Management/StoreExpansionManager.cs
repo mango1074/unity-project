@@ -43,6 +43,7 @@ public partial class StoreExpansionManager : MonoBehaviour
     public bool IsCookingToolPurchased(int index) =>
         index >= 0 && index < purchasedCookingToolCount && GetCookingTool(index) != null;
     public StoreStageLayout ActiveLayout => activeLayout;
+    internal StoreBedroom Bedroom => activeLayout != null ? activeLayout.Bedroom : null;
     public bool IsMaxStage => stagePrefabs == null || currentStage >= stagePrefabs.Length;
 
     public event Action StateChanged;
@@ -70,6 +71,7 @@ public partial class StoreExpansionManager : MonoBehaviour
             CookingToolCount
         );
         CaptureCookingToolDefaults();
+        CaptureTestCookingToolTemplates();
         activeLayout = initialStageLayout;
 
         if (activeLayout == null && storeRoot != null)
@@ -397,6 +399,7 @@ public partial class StoreExpansionManager : MonoBehaviour
         }
 
         var design = carryDesign ? CaptureExpansionDesign() : null;
+        var testToolsToReplace = PackTestCookingTools();
         if (activeLayout != null)
         {
             activeLayout.gameObject.SetActive(false);
@@ -412,13 +415,20 @@ public partial class StoreExpansionManager : MonoBehaviour
             SetStageTilemapsVisible(activeLayout, false);
         }
 
+        if (carryDesign && currentStage == 1 && safeStage == 2)
+            purchasedTableCount = Mathf.Max(purchasedTableCount, Mathf.Min(2, activeLayout.TableCapacity));
         currentStage = safeStage;
         activeLayout.ApplyPurchasedTableCount(purchasedTableCount);
         ApplyTablePlacements();
         ApplyPurchasedCookingTools();
         ApplyStoreDesign();
-        if (carryDesign) ApplyExpansionDesign(design);
         ApplyTableStyles();
+        if (carryDesign) ApplyExpansionDesign(design);
+        if (testToolsToReplace != null && PlacementMode != null)
+        {
+            activeLayout.CollisionTilemap?.GetComponent<UnityEngine.Tilemaps.TilemapCollider2D>()?.ProcessTilemapChanges();
+            foreach (var tool in testToolsToReplace) PlacementMode.TryReplaceTestCookingTool(tool);
+        }
     }
 
     private static void SetStageTilemapsVisible(StoreStageLayout layout, bool visible)

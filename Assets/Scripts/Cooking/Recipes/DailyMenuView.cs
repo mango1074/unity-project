@@ -87,7 +87,8 @@ internal sealed class DailyMenuView
         toggleLabel.text = selected ? "메뉴에서 빼기" : "메뉴에 등록";
         toggleButton.interactable = editable && StoreManager.IsMenuRecipe(selectedRecipe)
             && (selected || menu.Count < StoreManager.DailyMenuLimit);
-        confirmButton.interactable = editable && !store.DailyMenuConfirmed && menu.Count > 0;
+        var confirmationIssue = store.DailyMenuConfirmationIssue(supply);
+        confirmButton.interactable = editable && !store.DailyMenuConfirmed && confirmationIssue == null;
         var selectedStock = selected ? supply[selectedRecipe] : default;
         limit.text = selected ? $"하루 판매량   {(selectedStock.Limit > 0 ? selectedStock.Limit + "접시" : "재고만큼")}"
             + $" · {selectedStock.Sold:N0} 판매 / {selectedStock.Pending:N0} 주문" : "등록한 요리를 선택해 하루 판매량을 조정하세요.";
@@ -100,7 +101,7 @@ internal sealed class DailyMenuView
         status.text = store.IsStoreOpen
             ? $"{(store.IsTakingOrders ? "신규 접수 중" : "신규 접수 중지")} · 접수된 주문 {pending}건"
             : store.DailyMenuConfirmed ? "확정 완료 · 영업 시간이 되면 개점합니다."
-            : "배운 요리를 등록하고 메뉴를 확정하면 개점합니다.";
+            : confirmationIssue ?? "메뉴를 확정하면 영업 시간에 개점합니다.";
     }
 
     private static void AddIcon(RectTransform parent, string name, int x, int top, int size)

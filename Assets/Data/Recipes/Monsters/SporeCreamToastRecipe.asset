@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: SporeCreamToastRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_spore_cream_toast
+  displayName: "\uD3EC\uC790 \uD06C\uB9BC \uD1A0\uC2A4\uD2B8"
+  description: "\uC587\uAC8C \uC790\uB978 \uBE75\uC5D0 \uD3EC\uC790 \uD06C\uB9BC\uC744
+    \uC5B9\uC5B4 \uD45C\uBA74\uB9CC \uBC14\uC0AD\uD558\uAC8C \uAD6C\uC6E0\uB2E4."
+  icon: {fileID: -2036082025, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  resultItem: {fileID: 11400000, guid: 0a7b7e164ae627b43a758a0e9a0fef0d, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 87bd837fe84fcc94ba02197089f73464, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: fd3ff05c6bb395b4faf21b8041b05e67, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 87bd837fe84fcc94ba02197089f73464, type: 2}
+    processType: 2
+    outputItem: {fileID: 11400000, guid: 0a7b7e164ae627b43a758a0e9a0fef0d, type: 2}
+  unlockedByDefault: 0

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: RockSaltPotatoRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_rock_salt_potato
+  displayName: "\uB3CC\uC18C\uAE08 \uAC10\uC790\uAD6C\uC774"
+  description: "\uBC18\uC73C\uB85C \uAC00\uB978 \uAC10\uC790\uC5D0 \uB3CC\uC18C\uAE08\uC744
+    \uBFCC\uB824 \uC624\uBE10\uC5D0\uC11C \uAD6C\uC6B4 \uC694\uB9AC."
+  icon: {fileID: -1946911898, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  resultItem: {fileID: 11400000, guid: ca634b94163f6d049812211274267344, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 03efe9a38ea2f7d4f8ffc3d6095366b0, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: be83758dca324ff4a9f41e357c8221bb, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 03efe9a38ea2f7d4f8ffc3d6095366b0, type: 2}
+    processType: 2
+    outputItem: {fileID: 11400000, guid: ca634b94163f6d049812211274267344, type: 2}
+  unlockedByDefault: 0

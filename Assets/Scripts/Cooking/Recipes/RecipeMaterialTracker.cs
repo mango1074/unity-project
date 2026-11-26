@@ -37,7 +37,8 @@ internal sealed class RecipeMaterialTracker
     private int detailRunning, detailReady, hudRunning, hudReady;
     private RectTransform hud;
     private Image hudIcon;
-    private Text hudTitle, hudBody;
+    private Text hudCaption, hudTitle, hudBody;
+    private bool hudTrial;
 
     internal RecipeMaterialTracker(RecipeBookManager book, RecipeIngredientSources sources, Text detail, Canvas canvas)
     {
@@ -116,10 +117,13 @@ internal sealed class RecipeMaterialTracker
 
         if (!showHud) return;
         if (hud == null) BuildHud();
-        bool changed = hudRecipe != tracked;
+        bool trial = book.IsTrialRecipe(tracked);
+        bool changed = hudRecipe != tracked || hudTrial != trial;
         if (changed)
         {
             hudRecipe = tracked;
+            hudTrial = trial;
+            hudCaption.text = trial ? "시험 조리 추적 중" : "재료 추적 중";
             BuildRequirements(tracked, hudRequirements);
             hudTitle.text = tracked.DisplayName;
             hudIcon.sprite = tracked.Icon;
@@ -270,10 +274,9 @@ internal sealed class RecipeMaterialTracker
         hudIcon.preserveAspect = true;
         hudIcon.raycastTarget = false;
 
-        var caption = Label(hud, "Caption", 14, TavernUiTheme.Gold);
-        Place(caption.rectTransform, 53, 7, 237, 20);
-        caption.text = "재료 추적 중";
-        caption.alignment = TextAnchor.MiddleLeft;
+        hudCaption = Label(hud, "Caption", 14, TavernUiTheme.Gold);
+        Place(hudCaption.rectTransform, 53, 7, 237, 20);
+        hudCaption.alignment = TextAnchor.MiddleLeft;
         hudTitle = Label(hud, "DishName", 20, Cream);
         Place(hudTitle.rectTransform, 53, 24, 237, 27);
         hudTitle.resizeTextForBestFit = true;
@@ -303,6 +306,11 @@ internal sealed class RecipeMaterialTracker
             }
             if (missing == 0) text.Append("<color=#C5DF9D>필요한 재료를 모두 모았어요.</color>");
             if (missing > HudRows) text.Append("\n외 ").Append(missing - HudRows).Append("종");
+        }
+        if (hudTrial)
+        {
+            string hint = RecipeResearch.TrialKitchenHint(hudRecipe);
+            if (!string.IsNullOrEmpty(hint)) text.AppendLine().Append("<size=15>").Append(hint).Append("</size>");
         }
         Place(hudBody.rectTransform, 14, 55, 278, 160);
         hudBody.text = text.ToString();

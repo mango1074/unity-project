@@ -22,8 +22,15 @@ public struct GatheringStats
         return result;
     }
 
+    internal GatheringStats WithSleepFatigue(int penalty)
+    {
+        var result = this;
+        result.SpeedMultiplier *= 1f - penalty / 100f;
+        return result;
+    }
+
     public float GetDuration(float baseSeconds) =>
-        Mathf.Max(0.1f, baseSeconds) / Mathf.Max(1f, SpeedMultiplier);
+        Mathf.Max(0.1f, baseSeconds) / (SpeedMultiplier > 0f ? SpeedMultiplier : 1f);
 
     public int GetYieldCount(int baseCount, float roll)
     {

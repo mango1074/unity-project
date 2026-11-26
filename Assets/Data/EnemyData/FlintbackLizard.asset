@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: FlintbackLizard
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 108
+  EnemyName: "\uBD80\uC2EF\uB3CC \uB3C4\uB9C8\uBC40"
+  EnemyDesc: "\uBC14\uC704 \uC0AC\uC774\uB97C \uBE60\uB974\uAC8C \uB2EC\uB9AC\uB2E4
+    \uBAB8\uC744 \uB0AE\uCD94\uACE0 \uB3CC\uC9C4\uD55C\uB2E4. \uAF2C\uB9AC\uC0B4\uC740
+    \uAD6C\uC6B0\uBA74 \uACE0\uC18C\uD558\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 2.35
+  maxHealth: 26
+  damage: 8
+  contactDamage: 4
+  contactDamageInterval: 0.8
+  detectRange: 5.65
+  AttackRange: 1.7
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0.65
+  attackDur: 0.15
+  attackEnd: 0.9
+  deathDrops:
+  - item: {fileID: 11400000, guid: b2273c755a6cd5541956288d187e5837, type: 2}
+    chancePercent: 100

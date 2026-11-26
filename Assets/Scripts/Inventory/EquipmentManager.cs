@@ -56,24 +56,41 @@ public class EquipmentManager : MonoBehaviour
     {
         if (!CanEquip(item, out int slotIndex)) return;
         InventorySlot ownedSlot = inventoryManager.items.Find(s => s != null && s.item == item && s.count > 0);
-        if (ownedSlot == null) return; // 소유하지 않은 아이템을 장착하는 것을 막습니다.
+        TryEquipInventoryStack(ownedSlot, slotIndex);
+    }
+
+    private bool TryEquipInventoryStack(InventorySlot ownedSlot, int slotIndex)
+    {
+        if (ownedSlot == null || ownedSlot.count <= 0) return false;
         Item previousItem = equippedItems[slotIndex];
-
-        if (previousItem == item)
-            return;
-
-        if (previousItem != null && !CanReturnItem(previousItem, ownedSlot.count == 1 ? 1 : 0)) return;
+        if (previousItem == ownedSlot.item) return false;
+        if (previousItem != null && !CanReturnItem(previousItem, ownedSlot.count == 1 ? 1 : 0)) return false;
 
         ownedSlot.count--;
         if (ownedSlot.count == 0) inventoryManager.items.Remove(ownedSlot);
         if (previousItem != null)
             ItemStackTransfer.AddChecked(inventoryManager.items, previousItem, DishGrade.None, 0, 1);
-        SetEquippedItem(slotIndex, item);
+        SetEquippedItem(slotIndex, ownedSlot.item);
         inventoryManager.NotifyItemsChanged();
+        return true;
     }
 
     internal void ClickSlot(EquipmentSlotType slot)
     {
+        var selected = inventoryManager?.CursorStack;
+        if (selected != null)
+        {
+            if (!CanEquip(selected.item, out int selectedIndex) || selectedIndex != (int)slot)
+                inventoryManager.SetCursorStatus("알맞은 장비 칸을 선택해 주세요.");
+            else if (equippedItems[selectedIndex] == selected.item)
+                inventoryManager.SetCursorStatus("이미 장착한 장비예요.");
+            else if (TryEquipInventoryStack(selected, selectedIndex))
+                inventoryManager.CancelCursorSelection();
+            else
+                inventoryManager.SetCursorStatus("기존 장비를 넣을 공간이 없어요.");
+            return;
+        }
+
         var holder = inventoryManager != null ? inventoryManager.ItemHolder : null;
         if (holder == null || !holder.HasItem)
         {

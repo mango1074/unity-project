@@ -71,7 +71,7 @@ public partial class StoreManagementUI
         if (!TavernUiTheme.Active) return;
         var stats = FindAnyObjectByType<PlayerStatsWindow>(FindObjectsInactive.Include);
         var labelSample = stats != null ? stats.GetComponentInChildren<Text>(true) : null;
-        Font font = labelSample != null ? labelSample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = GameFonts.Resolve(labelSample != null ? labelSample.font : null);
         expansionTab = StoreEditorControls.Button(rect, "ExpansionTab", "증축", font, 40, 161, 170, 36, () => ShowPage(false));
         suppliesTab = StoreEditorControls.Button(rect, "SuppliesTab", "설비 구매", font, 222, 161, 170, 36, () => ShowPage(true));
         previewButton = StoreEditorControls.Button(rect, "ExpansionBlueprint", "증축 도면", font, 40, 385, 230, 44, OpenExpansionBlueprint);
@@ -89,6 +89,7 @@ public partial class StoreManagementUI
         StoreEditorControls.Label(supplies, "ToolTitle", "조리 도구", font, 388, 12, 330, 34, 23, TavernUiTheme.Ink);
         StoreEditorControls.Label(supplies, "TableGuide", "증축 단계에 따라 테이블 한도가 늘어납니다.", font, 18, 49, 330, 29, 16, TavernUiTheme.Ink);
         StoreEditorControls.Label(supplies, "ToolGuide", "현재 구매 가능한 도구와 가격을 확인하세요.", font, 388, 49, 330, 29, 16, TavernUiTheme.Ink);
+        BuildStaffPage(rect, font);
         expansionReview = new StoreExpansionReview(rect, font);
         ShowPage(false);
     }
@@ -101,25 +102,30 @@ public partial class StoreManagementUI
         tab.colors = colors;
     }
 
-    private void ShowPage(bool supplies)
+    private void ShowPage(bool supplies, bool employees = false)
     {
         if (supplyPanel == null) return;
         showingSupplies = supplies;
+        bool expansion = !supplies && !employees;
         supplyPanel.SetActive(supplies);
-        requirementsPanel.SetActive(!supplies);
+        staffPanel?.SetActive(employees);
+        requirementsPanel.SetActive(expansion);
         tableButton?.gameObject.SetActive(supplies);
         cookingToolButton?.gameObject.SetActive(supplies);
-        expandButton?.gameObject.SetActive(!supplies);
-        deliveryButton?.gameObject.SetActive(!supplies);
-        previewButton.gameObject.SetActive(!supplies);
-        recipesButton.gameObject.SetActive(!supplies);
-        interiorButton.gameObject.SetActive(!supplies);
-        requestHint.gameObject.SetActive(!supplies);
+        expandButton?.gameObject.SetActive(expansion);
+        deliveryButton?.gameObject.SetActive(expansion);
+        previewButton.gameObject.SetActive(expansion);
+        recipesButton.gameObject.SetActive(expansion);
+        interiorButton.gameObject.SetActive(expansion);
+        requestHint.gameObject.SetActive(expansion);
         StylePageTab(expansionTab);
         StylePageTab(suppliesTab);
-        expansionTab.interactable = supplies;
+        StylePageTab(staffTab);
+        expansionTab.interactable = !expansion;
         suppliesTab.interactable = !supplies;
+        staffTab.interactable = !employees;
         SetStatus(string.Empty);
+        RefreshStaffPage();
     }
 
     private void OpenExpansionBlueprint()

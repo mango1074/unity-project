@@ -18,11 +18,13 @@ public partial class StoreManager : MonoBehaviour
     public bool DailyMenuConfirmed { get; private set; }
     public bool IsStoreOpen { get; private set; }
     public event Action<bool> OnStoreOpenStateChanged;
+    internal StoreStaff Staff { get; private set; }
 
     private void Awake()
     {
         if (Instance!=null && Instance!=this) { Destroy(gameObject); return; }
         Instance = this;
+        if (UsesDailyMenu) Staff = gameObject.AddComponent<StoreStaff>();
     }
 
     private void Start()
@@ -57,17 +59,43 @@ public partial class StoreManager : MonoBehaviour
     internal void ConfirmDailyMenu()
     {
         if (!UsesDailyMenu || IsStoreOpen || DailyMenuConfirmed || dailyMenu.Count == 0) return;
+        string issue = DailyMenuConfirmationIssue(GetMenuSupply());
+        if (issue != null)
+        {
+            GameSaveManager.Instance?.SetNotice(issue);
+            return;
+        }
         DailyMenuConfirmed = true;
         if (TimeManager.Instance != null) HandleHourChanged();
     }
 
-    internal CookingRecipe PickDailyMenuRecipe()
+    internal string DailyMenuConfirmationIssue(IReadOnlyDictionary<CookingRecipe, MenuSupply> supply)
     {
+        if (dailyMenu.Count == 0) return "배운 요리를 오늘의 메뉴에 등록하세요.";
+        string missingStation = null;
+        foreach (var recipe in dailyMenu)
+        {
+            var portions = supply[recipe];
+            if (portions.Available > 0) return null;
+            missingStation ??= portions.Blocker;
+        }
+        return "판매 가능 0접시 · " + (missingStation ?? "재료를 챙기거나 완성 요리를 준비하세요.");
+    }
+
+    internal CookingRecipe PickDailyMenuRecipe(out bool soldOut)
+    {
+        soldOut = false;
         if (!UsesDailyMenu || !IsTakingOrders || dailyMenu.Count == 0) return null;
         var supply = GetMenuSupply();
         var candidates = new List<CookingRecipe>(DailyMenuLimit);
+        bool hasPending = false;
         foreach (var recipe in dailyMenu)
-            if (supply[recipe].Available > 0) candidates.Add(recipe);
+        {
+            var stock = supply[recipe];
+            if (stock.Available > 0) candidates.Add(recipe);
+            hasPending |= stock.Pending > 0;
+        }
+        soldOut = candidates.Count == 0 && !hasPending;
         return candidates.Count == 0 ? null : candidates[UnityEngine.Random.Range(0, candidates.Count)];
     }
 
@@ -93,7 +121,8 @@ public partial class StoreManager : MonoBehaviour
         }
         RestoreMenuService(service);
         DailyMenuConfirmed = confirmed && dailyMenu.Count > 0;
-        if (TimeManager.Instance != null) HandleHourChanged();
+        if (TimeManager.Instance != null)
+            UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: true, restoringSession: true);
     }
 
     internal static bool IsMenuRecipe(CookingRecipe recipe)
@@ -102,17 +131,35 @@ public partial class StoreManager : MonoBehaviour
             && RecipeBookManager.Instance != null && RecipeBookManager.Instance.IsUnlocked(recipe);
     }
 
+    internal void CloseForSleep()
+    {
+        if (!UsesDailyMenu) return;
+        DailyMenuConfirmed = false;
+        if (TimeManager.Instance != null) UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: true);
+    }
+
     private void HandleHourChanged()
     {
         UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: true);
     }
 
-    private void UpdateOpenState(int hour, bool invokeEvent)
+    private void UpdateOpenState(int hour, bool invokeEvent, bool restoringSession = false)
     {
         bool withinHours = hour >= openHour && hour < closeHour;
         if (UsesDailyMenu && IsStoreOpen && !withinHours) DailyMenuConfirmed = false;
         bool shouldBeOpen = withinHours && (!UsesDailyMenu || (DailyMenuConfirmed && dailyMenu.Count > 0));
-        if (shouldBeOpen == IsStoreOpen) return; 
+        if (shouldBeOpen == IsStoreOpen) return;
+        // A confirmed morning menu may lose its last portion before service starts.
+        if (shouldBeOpen && UsesDailyMenu && !restoringSession)
+        {
+            string issue = DailyMenuConfirmationIssue(GetMenuSupply());
+            if (issue != null)
+            {
+                DailyMenuConfirmed = false;
+                GameSaveManager.Instance?.SetNotice(issue);
+                return;
+            }
+        } 
         IsStoreOpen = shouldBeOpen;
 
         if (invokeEvent)

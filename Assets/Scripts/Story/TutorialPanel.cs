@@ -160,7 +160,7 @@ public class TutorialPanel : MonoBehaviour
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
         rect.anchoredPosition = new Vector2(x, y);
         rect.sizeDelta = new Vector2(width, height);
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = GameFonts.Regular;
         label.fontSize = size;
         label.alignment = TextAnchor.MiddleLeft;
         label.color = TavernUiTheme.Cream;

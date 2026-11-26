@@ -50,7 +50,8 @@ public partial class StoreExpansionManager
         else toolPlacements.Add(placement);
     }
 
-    internal bool CanEditInteriorCell(Vector3Int cell) => IsEditableCell(activeLayout, cell);
+    internal bool CanEditInteriorCell(Vector3Int cell) =>
+        Bedroom?.ReservesCell(cell) != true && IsEditableCell(activeLayout, cell);
 
     private static bool IsEditableCell(StoreStageLayout layout, Vector3Int cell)
     {

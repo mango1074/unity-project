@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: HoneyRoastedAppleRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_honey_roasted_apple
+  displayName: "\uD638\uBC15\uAFC0 \uC0AC\uACFC\uAD6C\uC774"
+  description: "\uB178\uB987\uD558\uAC8C \uAD6C\uC6B4 \uC0AC\uACFC\uC5D0 \uD638\uBC15\uBE5B
+    \uAFC0\uC744 \uBC1C\uB77C \uB9C8\uBB34\uB9AC\uD55C \uB530\uB73B\uD55C \uB514\uC800\uD2B8."
+  icon: {fileID: 1981167784, guid: abf1a3ebdbdbfab4dae890cddd3996b2, type: 3}
+  resultItem: {fileID: 11400000, guid: ac4700538db94e444bc8a73e389bc459, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: e1cb8dd2d818cab4ca68c47186972a49, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
+    processType: 1
+    outputItem: {fileID: 11400000, guid: ac4700538db94e444bc8a73e389bc459, type: 2}
+  unlockedByDefault: 0

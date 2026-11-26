@@ -10,6 +10,7 @@ public class RecipeBookUI : MonoBehaviour
     [SerializeField] private RecipeBookManager recipeBookManager;
     [SerializeField] private RecipeDatabase recipeDatabase;
     [SerializeField] private RecipeIngredientSources ingredientSources;
+    internal RecipeIngredientSources IngredientSources => ingredientSources;
 
     [Header("Window")]
     [SerializeField] private GameObject panel;
@@ -211,8 +212,10 @@ public class RecipeBookUI : MonoBehaviour
         bool installed = false;
         foreach (var station in CookingRecipeIngredients.ActiveStations())
             if (station.JobProcess == next.ProcessType) { installed = true; break; }
+        string requirement = !installed && StoreManager.Instance?.UsesDailyMenu == true
+            ? StoreRankGuidance.ToolRequirement(next.ProcessType) : null;
         nextCookingStep.text = $"다음 조리 · {tool}   {next.InputItem.itemName}" +
-            (!installed && StoreManager.Instance?.UsesDailyMenu == true ? "   ·   도구 설치 필요" : "");
+            (requirement == null ? "" : "   ·   " + requirement);
     }
 
     private void AlignJournalColumn(RectTransform view, string titleName, float x, float width)
@@ -519,7 +522,7 @@ public class RecipeBookUI : MonoBehaviour
 
         if (recipe == null || recipeBookManager == null || !recipeBookManager.IsUnlocked(recipe))
         {
-            ShowLockedDetails();
+            ShowLockedDetails(recipe);
             return;
         }
 
@@ -596,7 +599,7 @@ public class RecipeBookUI : MonoBehaviour
         }
     }
 
-    private void ShowLockedDetails()
+    private void ShowLockedDetails(CookingRecipe recipe = null)
     {
         if (nextCookingStep != null) nextCookingStep.text = "";
         dailyMenuView?.ShowRecipe(null);
@@ -615,9 +618,15 @@ public class RecipeBookUI : MonoBehaviour
 
         if (detailDescription != null)
         {
-            detailDescription.text = recipeBookManager != null && recipeBookManager.RequiresRecipeUnlockItems
-                ? "레시피 두루마리를 손에 들고 F를 눌러 배우세요. 집 앞 레시피 상자에서 두루마리를 꺼낼 수 있어요."
-                : "레시피를 획득하면 재료와 조리 순서를 확인할 수 있습니다.";
+            detailDescription.text = recipeBookManager?.IsResearchRecipe(recipe) == true
+                ? recipeBookManager.IsTrialRecipe(recipe)
+                    ? $"시험 조리 · {recipe.DisplayName}\n주방에서 완성한 결과를 가져오면 레시피북에 기록돼요."
+                    : recipeBookManager.RequiresResearch(recipe)
+                        ? "개인 방 연구대에서 시료의 반응을 비교하고 시험 조리를 준비하세요."
+                        : "개인 방 연구대에서 실험하거나 해당 레시피 두루마리를 배울 수 있어요."
+                : recipeBookManager != null && recipeBookManager.RequiresRecipeUnlockItems
+                    ? "레시피 두루마리를 손에 들고 F를 눌러 배우거나 개인 방의 연구대를 이용하세요."
+                    : "레시피를 획득하면 재료와 조리 순서를 확인할 수 있습니다.";
         }
 
         if (detailMastery != null)

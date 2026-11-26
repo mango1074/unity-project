@@ -35,6 +35,7 @@ public struct SavedTableStyle
     public int index;
     public string tableStyle;
     public string chairStyle;
+    public int chairCount;
 }
 
 internal sealed class StoreTableAppearance
@@ -47,9 +48,11 @@ internal sealed class StoreTableAppearance
     private readonly List<SpriteRenderer> chairRenderers = new List<SpriteRenderer>();
     private SpriteRenderer tableRenderer;
     private Vector3 tableCenter;
+    internal StoreTableSeating Seating { get; }
 
     internal StoreTableAppearance(Transform root)
     {
+        Seating = new StoreTableSeating(root);
         map = root.GetComponentInChildren<Tilemap>(true);
         if (map == null) return;
         originalRenderer = map.GetComponent<TilemapRenderer>();
@@ -70,24 +73,32 @@ internal sealed class StoreTableAppearance
     internal Sprite OriginalChairIcon => chairs.Count > 0 && chairs[0].Tile is Tile tile ? tile.sprite : null;
     internal Sprite OriginalTableIcon => table.Count > 0 && table[0].Tile is Tile tile ? tile.sprite : null;
 
-    internal void Apply(Sprite tableSprite, Sprite chairSprite)
+    internal void Apply(Sprite tableSprite, Sprite chairSprite, int chairCount)
     {
+        Seating.Apply(chairCount);
         if (map == null || originalRenderer == null || table.Count == 0) return;
         foreach (var entry in table) map.SetTile(entry.Cell, tableSprite == null ? entry.Tile : null);
-        foreach (var entry in chairs) map.SetTile(entry.Cell, chairSprite == null ? entry.Tile : null);
+
+        bool customized = Seating.IsCustomized;
+        foreach (var entry in chairs)
+            map.SetTile(entry.Cell, customized || chairSprite != null ? null : entry.Tile);
 
         if (tableSprite != null && tableRenderer == null)
             tableRenderer = CreateRenderer("Table Style", tableCenter);
         SetSprite(tableRenderer, tableSprite);
-        for (int i = 0; i < chairs.Count; i++)
+
+        int visibleChairs = customized ? Seating.Count : chairs.Count;
+        var sprite = customized ? chairSprite ?? OriginalChairIcon : chairSprite;
+        for (int i = 0; i < visibleChairs && sprite != null; i++)
         {
-            if (chairSprite != null && i >= chairRenderers.Count)
-            {
-                var center = map.transform.InverseTransformPoint(map.GetCellCenterWorld(chairs[i].Cell));
-                chairRenderers.Add(CreateRenderer($"Chair Style {i + 1}", center));
-            }
-            if (i < chairRenderers.Count) SetSprite(chairRenderers[i], chairSprite);
+            var world = customized ? Seating.SeatPosition(i) : map.GetCellCenterWorld(chairs[i].Cell);
+            var local = map.transform.InverseTransformPoint(world);
+            if (i >= chairRenderers.Count) chairRenderers.Add(CreateRenderer($"Chair Style {i + 1}", local));
+            chairRenderers[i].transform.localPosition = local;
+            SetSprite(chairRenderers[i], sprite);
         }
+        int used = sprite != null ? visibleChairs : 0;
+        for (int i = used; i < chairRenderers.Count; i++) SetSprite(chairRenderers[i], null);
     }
 
     private SpriteRenderer CreateRenderer(string name, Vector3 localPosition)
@@ -145,11 +156,46 @@ public partial class StoreExpansionManager
         saved.index = index;
         if (chair) saved.chairStyle = id;
         else saved.tableStyle = id;
-        if (string.IsNullOrEmpty(saved.tableStyle) && string.IsNullOrEmpty(saved.chairStyle))
-            tableStyles.Remove(index);
-        else tableStyles[index] = saved;
+        RecordTableStyle(saved);
         ApplyTableStyle(appearance, saved);
         return true;
+    }
+
+    internal bool TrySetTableChairCount(int index, int count, out string reason)
+    {
+        var appearance = index >= 0 && index < purchasedTableCount ? GetTableAppearance(index) : null;
+        if (appearance == null || PlacementMode == null)
+        {
+            reason = "구매한 테이블을 먼저 선택하세요.";
+            return false;
+        }
+        if (!appearance.Seating.CanChangeTo(count, out reason)) return false;
+        if (appearance.Seating.Count == count) return true;
+
+        tableStyles.TryGetValue(index, out var previous);
+        var next = previous;
+        next.index = index;
+        next.chairCount = count == appearance.Seating.DefaultCount ? 0 : count;
+        ApplyTableStyle(appearance, next);
+        Physics2D.SyncTransforms();
+        if (!PlacementMode.ValidateChairLayout(activeLayout.GetTableRoot(index), out reason))
+        {
+            ApplyTableStyle(appearance, previous);
+            Physics2D.SyncTransforms();
+            return false;
+        }
+
+        RecordTableStyle(next);
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    private void RecordTableStyle(SavedTableStyle style)
+    {
+        if (style.chairCount == 0 && string.IsNullOrEmpty(style.tableStyle) && string.IsNullOrEmpty(style.chairStyle))
+            tableStyles.Remove(style.index);
+        else
+            tableStyles[style.index] = style;
     }
 
     private StoreTableAppearance GetTableAppearance(int index)
@@ -177,6 +223,7 @@ public partial class StoreExpansionManager
         var indices = new HashSet<int>();
         foreach (var style in styles)
             if (style.index < 0 || style.index >= purchasedTables || !indices.Add(style.index) ||
+                style.chairCount < 0 || style.chairCount > StoreTableSeating.MaxChairs ||
                 (style.tableStyle?.Length ?? 0) > 80 || (style.chairStyle?.Length ?? 0) > 80) return false;
         return true;
     }
@@ -203,6 +250,6 @@ public partial class StoreExpansionManager
     private static void ApplyTableStyle(StoreTableAppearance appearance, SavedTableStyle style)
     {
         appearance.Apply(StoreFurnitureStyle.Find(style.tableStyle, false)?.Sprite,
-            StoreFurnitureStyle.Find(style.chairStyle, true)?.Sprite);
+            StoreFurnitureStyle.Find(style.chairStyle, true)?.Sprite, style.chairCount);
     }
 }

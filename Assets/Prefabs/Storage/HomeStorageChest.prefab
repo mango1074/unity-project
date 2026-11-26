@@ -156,5 +156,5 @@ MonoBehaviour:
   slotCount: 27
   closedSprite: {fileID: 80365254, guid: 8c3c36d41b232154ea12424a207db120, type: 3}
   openSprite: {fileID: 1277357404, guid: 8c3c36d41b232154ea12424a207db120, type: 3}
-  uiFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+  uiFont: {fileID: 12800000, guid: d96de5094d39187428cfbc3ceeb52a29, type: 3}
   items: []

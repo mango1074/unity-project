@@ -30,6 +30,15 @@ public class InventoryManager : MonoBehaviour
     private bool usesJournal;
     private PlayerFoodHolder itemHolder;
     private Image heldItemCursor;
+    private Text cursorCount;
+    private InventorySlot cursorStack;
+    private InventorySlot[] displayedSlots;
+
+    internal bool UsesCursorSelection => usesJournal &&
+        UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == "Assets/Scenes/정은기.unity";
+    internal InventorySlot CursorStack => cursorStack != null && cursorStack.item != null && cursorStack.count > 0 &&
+        items.Contains(cursorStack) ? cursorStack : null;
+    internal string CursorStatus { get; private set; }
 
     internal PlayerFoodHolder ItemHolder
     {
@@ -51,6 +60,7 @@ public class InventoryManager : MonoBehaviour
     internal void SetJournalVisible(bool visible)
     {
         if (inventoryPanel == null) return;
+        if (!visible) CancelCursorSelection();
         inventoryPanel.SetActive(visible);
         if (visible) RefreshInventoryUI();
     }
@@ -76,9 +86,89 @@ public class InventoryManager : MonoBehaviour
         for (int i = 0; i < maxSlotCount; i++)
         {
             InventorySlotUI slotUI = Instantiate(slotPrefab, content);
-            slotUI.SetInventoryManager(this);
+            slotUI.SetInventoryManager(this, i);
             slotUIs.Add(slotUI);
         }
+    }
+
+    internal void ClickInventorySlot(int index, bool takeToHand = false)
+    {
+        if (!UsesCursorSelection || !IsJournalVisible || displayedSlots == null ||
+            index < 0 || index >= displayedSlots.Length) return;
+
+        CursorStatus = null;
+        var target = displayedSlots[index];
+        var selected = CursorStack;
+        if (takeToHand)
+        {
+            var stack = selected ?? target;
+            var holder = ItemHolder;
+            if (stack != null && holder != null) HoldInventoryStack(holder, stack);
+            return;
+        }
+
+        if (selected == null)
+        {
+            cursorStack = target;
+            RefreshInventoryUI();
+            return;
+        }
+
+        if (target != selected)
+        {
+            if (target != null) target.displayPosition = selected.displayPosition;
+            selected.displayPosition = index + 1;
+        }
+        CancelCursorSelection();
+    }
+
+    internal void CancelCursorSelection()
+    {
+        CursorStatus = null;
+        if (cursorStack == null) return;
+        cursorStack = null;
+        if (heldItemCursor != null) heldItemCursor.enabled = false;
+        if (cursorCount != null) cursorCount.enabled = false;
+        RefreshInventoryUI();
+    }
+
+    internal void SetCursorStatus(string message) => CursorStatus = message;
+
+    internal void ApplyHandAction()
+    {
+        if (!UsesCursorSelection || !IsJournalVisible) return;
+        var holder = ItemHolder;
+        if (holder == null) return;
+        var selected = CursorStack;
+        if (selected == null)
+        {
+            if (holder.HeldItem != null)
+                CursorStatus = holder.TryPutHeldItemInInventory(this)
+                    ? null : "손에 든 아이템을 넣을 공간이 없어요.";
+            return;
+        }
+
+        HoldInventoryStack(holder, selected);
+    }
+
+    private void HoldInventoryStack(PlayerFoodHolder holder, InventorySlot selected)
+    {
+        if (holder.HasItem && holder.HeldItem == null)
+        {
+            CursorStatus = "손을 비운 뒤 이 아이템을 들어 주세요.";
+            return;
+        }
+        if (holder.HeldItem == selected.item && holder.HeldDishGrade == selected.dishGrade &&
+            holder.HeldPriceAdjustment == selected.priceAdjustment)
+        {
+            CancelCursorSelection();
+            CursorStatus = "이미 같은 아이템을 들고 있어요.";
+            return;
+        }
+        if (TryExchangeHeldItem(holder, selected))
+            CancelCursorSelection();
+        else
+            CursorStatus = "손에 든 아이템을 넣을 공간이 없어요.";
     }
 
     public void AddItem(Item item)
@@ -89,15 +179,19 @@ public class InventoryManager : MonoBehaviour
     // 목록과 손의 아이템을 모두 교체한 다음 UI를 한 번만 갱신합니다.
     public bool TryExchangeHeldItem(PlayerFoodHolder holder, Item item, DishGrade grade, int priceAdjustment = 0)
     {
-        if (holder == null || item == null || (holder.HasItem && holder.HeldItem == null))
+        if (item == null) return false;
+        return TryExchangeHeldItem(holder, ItemStackTransfer.FindStack(items, item, grade, priceAdjustment));
+    }
+
+    private bool TryExchangeHeldItem(PlayerFoodHolder holder, InventorySlot selected)
+    {
+        if (holder == null || (holder.HasItem && holder.HeldItem == null) ||
+            selected == null || selected.item == null || selected.count <= 0 || !items.Contains(selected))
             return false;
 
-        DishGrade selectedGrade = DishGradeUtility.NormalizeForItem(item, grade);
-        InventorySlot selected = items.Find(s => s != null && s.item == item && s.count > 0 &&
-            DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == selectedGrade && s.priceAdjustment == priceAdjustment);
-        if (selected == null)
-            return false;
-
+        Item item = selected.item;
+        DishGrade selectedGrade = DishGradeUtility.NormalizeForItem(item, selected.dishGrade);
+        int priceAdjustment = selected.priceAdjustment;
         Item previousItem = holder.HeldItem;
         DishGrade previousGrade = holder.HeldDishGrade;
         int previousAdjustment = holder.HeldPriceAdjustment;
@@ -134,7 +228,11 @@ public class InventoryManager : MonoBehaviour
             if (returnSlot != null && items.Contains(returnSlot))
                 returnSlot.count++;
             else
-                items.Add(new InventorySlot { item = previousItem, dishGrade = previousGrade, priceAdjustment = previousAdjustment, count = 1 });
+                items.Add(new InventorySlot
+                {
+                    item = previousItem, dishGrade = previousGrade, priceAdjustment = previousAdjustment, count = 1,
+                    displayPosition = UsesCursorSelection && selected.count == 0 ? selected.displayPosition : 0
+                });
         }
 
         RefreshInventoryUI();
@@ -317,14 +415,18 @@ public class InventoryManager : MonoBehaviour
     {
         var panel = JournalPanel;
         var mouse = Mouse.current;
-        var icon = panel != null && panel.gameObject.activeInHierarchy && mouse != null
-            ? ItemHolder?.HeldItem?.icon : null;
+        bool panelVisible = panel != null && panel.gameObject.activeInHierarchy;
+        if (!panelVisible && cursorStack != null) CancelCursorSelection();
+        var selected = UsesCursorSelection ? CursorStack : null;
+        var icon = panelVisible && mouse != null
+            ? (UsesCursorSelection ? selected?.item?.icon : ItemHolder?.HeldItem?.icon) : null;
         var canvas = icon != null ? panel.GetComponentInParent<Canvas>()?.rootCanvas : null;
         var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         if (canvas == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(panel,
                 mouse.position.ReadValue(), camera, out var pointer))
         {
             if (heldItemCursor != null) heldItemCursor.enabled = false;
+            if (cursorCount != null) cursorCount.enabled = false;
             return;
         }
 
@@ -337,6 +439,26 @@ public class InventoryManager : MonoBehaviour
             heldItemCursor.raycastTarget = false;
             heldItemCursor.rectTransform.pivot = new Vector2(0, 1);
             heldItemCursor.rectTransform.sizeDelta = new Vector2(52, 52);
+            if (UsesCursorSelection)
+            {
+                cursorCount = new GameObject("Count", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+                cursorCount.rectTransform.SetParent(cursor.transform, false);
+                cursorCount.rectTransform.anchorMin = cursorCount.rectTransform.anchorMax =
+                    cursorCount.rectTransform.pivot = new Vector2(1f, 0f);
+                cursorCount.rectTransform.sizeDelta = new Vector2(36f, 20f);
+                cursorCount.font = GameFonts.Regular;
+                cursorCount.fontSize = 17;
+                cursorCount.alignment = TextAnchor.LowerRight;
+                cursorCount.color = Color.white;
+                cursorCount.raycastTarget = false;
+                cursorCount.gameObject.AddComponent<Outline>().effectColor = new Color(0.17f, 0.11f, 0.11f, 1f);
+            }
+        }
+
+        if (cursorCount != null)
+        {
+            cursorCount.enabled = selected != null && selected.count > 1;
+            if (cursorCount.enabled) cursorCount.text = selected.count.ToString();
         }
 
         heldItemCursor.sprite = icon;
@@ -346,18 +468,55 @@ public class InventoryManager : MonoBehaviour
 
     private void OnDisable()
     {
+        cursorStack = null;
+        CursorStatus = null;
         if (heldItemCursor != null) heldItemCursor.enabled = false;
+        if (cursorCount != null) cursorCount.enabled = false;
     }
 
     private void RefreshInventoryUI()
     {
-        // Destroy/Instantiate 없이, 이미 만들어둔 슬롯의 내용만 다시 채움
+        bool usePositions = UsesCursorSelection;
+        var selected = CursorStack;
+        if (selected == null) cursorStack = null;
+        if (usePositions) RebuildDisplayedSlots();
+
         for (int i = 0; i < slotUIs.Count; i++)
         {
-            if (i < items.Count)
-                slotUIs[i].Setup(items[i].item, items[i].count, items[i].dishGrade, items[i].priceAdjustment);
+            var slot = usePositions ? displayedSlots[i] : i < items.Count ? items[i] : null;
+            if (slot != null && slot != selected)
+                slotUIs[i].Setup(slot.item, slot.count, slot.dishGrade, slot.priceAdjustment);
             else
                 slotUIs[i].Setup(null, 0, DishGrade.None);
+        }
+    }
+
+    private void RebuildDisplayedSlots()
+    {
+        if (displayedSlots == null || displayedSlots.Length != slotUIs.Count)
+            displayedSlots = new InventorySlot[slotUIs.Count];
+        else
+            System.Array.Clear(displayedSlots, 0, displayedSlots.Length);
+
+        // Keep explicit positions and assign old saves and newly obtained stacks to the first open cells.
+        foreach (var slot in items)
+        {
+            if (slot?.item == null || slot.count <= 0) continue;
+            int index = slot.displayPosition - 1;
+            if (index < 0 || index >= displayedSlots.Length || displayedSlots[index] != null)
+                slot.displayPosition = 0;
+            else
+                displayedSlots[index] = slot;
+        }
+
+        int next = 0;
+        foreach (var slot in items)
+        {
+            if (slot?.item == null || slot.count <= 0 || slot.displayPosition != 0) continue;
+            while (next < displayedSlots.Length && displayedSlots[next] != null) next++;
+            if (next == displayedSlots.Length) break;
+            displayedSlots[next] = slot;
+            slot.displayPosition = ++next;
         }
     }
 }

@@ -37,7 +37,7 @@ public class CookingToolUpgradeManager : MonoBehaviour
             GameObject root = expansionManager.GetCookingTool(i)?.ToolRoot;
             if (root != null && station.transform.IsChildOf(root.transform)) return levels[i];
         }
-        return 0;
+        return GetLevel(expansionManager.GetTestCookingToolIndex(station.transform));
     }
 
     public bool TryGetNextCost(int index, out int cost)

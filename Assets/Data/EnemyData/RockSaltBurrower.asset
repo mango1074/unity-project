@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Name: RockSaltBurrower
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
+  EnemyId: 109
+  EnemyName: "\uB3CC\uC18C\uAE08 \uAD74\uBC8C\uB808"
+  EnemyDesc: "\uB4F1\uC5D0 \uC18C\uAE08 \uACB0\uC815\uC774 \uC790\uB77C\uB294 \uC791\uC740
+    \uAD74\uBC8C\uB808. \uBAB8\uC744 \uC6C5\uD06C\uB824 \uC55E\uC5D0\uC11C \uC624\uB294
+    \uACF5\uACA9\uC744 \uB9C9\uB294\uB2E4."
+  animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
+  speed: 1.2
+  maxHealth: 33
+  damage: 8
+  contactDamage: 5
+  contactDamageInterval: 0.8
+  detectRange: 5.65
+  AttackRange: 1.7
+  centerOffset: {x: 0, y: 0}
+  attackReady: 0
+  attackDur: 0.2
+  attackEnd: 0
+  deathDrops:
+  - item: {fileID: 11400000, guid: 03efe9a38ea2f7d4f8ffc3d6095366b0, type: 2}
+    chancePercent: 100

@@ -68,7 +68,7 @@ public class Enemy : MonoBehaviour
     protected Vector2 HorizontalFacingDirection => spumVisual != null
         ? spumVisual.HorizontalFacingDirection
         : (lastMoveDirection.x > 0f ? Vector2.right : Vector2.left);
-    protected LayerMask PlayerInteractLayer => playerInteractLayer;
+    protected LayerMask PlayerInteractLayer => playerInteractLayer.value | (playerBodyLayer < 0 ? 0 : 1 << playerBodyLayer);
     protected float AttackDamage => damage;
     protected float AttackRange => attackDetectRange;
     protected float DetectionRange => followDetectRange;
@@ -384,7 +384,7 @@ public class Enemy : MonoBehaviour
     /// <summary>지정한 박스 안의 플레이어에게 이 적의 기본 공격력을 적용한다.</summary>
     protected bool DamagePlayerInBox(Vector2 center, Vector2 size)
     {
-        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, playerInteractLayer);
+        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, PlayerInteractLayer);
         if (hit == null)
             return false;
 

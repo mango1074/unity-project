@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: FlintbackSkewerRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_flintback_skewer
+  displayName: "\uBD80\uC2EF\uB3CC \uAF2C\uB9AC\uAF2C\uCE58"
+  description: "\uBD80\uC2EF\uB3CC \uAF2C\uB9AC\uC0B4\uACFC \uD30C\uD504\uB9AC\uCE74\uB97C
+    \uD568\uAED8 \uAD6C\uC6B4 \uACE0\uC18C\uD55C \uAF2C\uCE58."
+  icon: {fileID: 569810157, guid: 45616c8c561087c4baeb792b87457d4a, type: 3}
+  resultItem: {fileID: 11400000, guid: f968677a8b5568649bde52df1d13cd26, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: b2273c755a6cd5541956288d187e5837, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 2213247152d797a4994e6e5ac95c6ba7, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: b2273c755a6cd5541956288d187e5837, type: 2}
+    processType: 3
+    outputItem: {fileID: 11400000, guid: f968677a8b5568649bde52df1d13cd26, type: 2}
+  unlockedByDefault: 0

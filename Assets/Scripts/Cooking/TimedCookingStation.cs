@@ -55,6 +55,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
     private const float CookingWarningSeconds = 1.5f;
     private OvenCookingView ovenView;
     private CookingStationIndicator worldIndicator;
+    private string interactionMessage;
     private float backgroundDuration;
 
     public bool SupportsBackgroundCooking => TavernUiTheme.Active &&
@@ -68,7 +69,9 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
     private bool NeedsFlip => cookingStyle == TimedCookingStyle.FlipThenStop && attemptedFlips < activeWorkload.FlipActions;
     private float CookingDuration => SupportsBackgroundCooking ? backgroundDuration : activeWorkload.Duration;
     private float FinalTargetStart => Mathf.Clamp01(successStart - activeTimingBonus);
-    private float FinalTargetEnd => Mathf.Clamp01(successEnd + activeTimingBonus);
+    private float FinalTargetEnd => Mathf.Clamp01(successEnd + activeTimingBonus +
+        (CookingStationIndicator.UseWorldControls && CookingDuration > 0f
+            ? CookingStationIndicator.PickupGraceSeconds / CookingDuration : 0f));
     private CookingStationVfx cookingVfx;
     private CookingToolMotion cookingMotion;
     private CookingWorkload activeWorkload;
@@ -93,6 +96,15 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
     private DishGrade cookedResultGrade;
     private DishGrade uncollectedGradeRoll;
 
+    void ICookingJobStation.ClearLegacyUiForTestCopy()
+    {
+        cookingUI = null;
+        progressSlider = null;
+        progressFillImage = null;
+        statusText = null;
+        foodImage = null;
+    }
+
     private void Awake()
     {
         if (inventoryManager == null)
@@ -113,6 +125,17 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
 
     private void Update()
     {
+        if (CookingStationIndicator.UseWorldControls)
+        {
+            bool nearby = IsPlayerCloseEnough();
+            worldIndicator?.SetNearby(nearby);
+            if (nearby && isCooking && CookingStationIndicator.WantsCancel(this))
+            {
+                CancelAndClose();
+                if (isCooking) ShowWorldMessage(interactionMessage);
+                return;
+            }
+        }
         if (Time.timeScale <= 0f) return;
         bool canLeave = SupportsBackgroundCooking;
         if (canLeave && DailyReportManager.Instance != null && DailyReportManager.Instance.IsClosingOrShowing)
@@ -178,7 +201,42 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
             return;
         }
 
-        ShowUI();
+        if (!CookingStationIndicator.UseWorldControls)
+        {
+            ShowUI();
+            return;
+        }
+
+        if (!CookingStationIndicator.CanUseWorldControls) return;
+        if (isCookingComplete)
+        {
+            PullProcessedItem();
+            if (isCookingComplete) ShowWorldMessage(interactionMessage);
+            return;
+        }
+        if (!isCooking)
+        {
+            if (!TryStartCooking()) ShowWorldMessage(interactionMessage);
+            return;
+        }
+        if (IsFillingWater) return;
+        if (!NeedsFlip && cookingProgress < FinalTargetStart)
+        {
+            ShowWorldMessage("아직 조리 중이에요");
+            return;
+        }
+
+        HandleCookingAction();
+        if (!isCookingComplete) return;
+        PullProcessedItem();
+        if (isCookingComplete) ShowWorldMessage(interactionMessage);
+    }
+
+    private void ShowWorldMessage(string message)
+    {
+        worldIndicator ??= new CookingStationIndicator(this, statusText?.font);
+        worldIndicator.SetNearby(true);
+        worldIndicator.ShowMessage(message);
     }
 
     private bool IsPlayerCloseEnough()
@@ -372,12 +430,13 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
             attemptedFlips++;
             RecordAction(inTime);
             cookingMotion?.Flip();
+            UpdateProgressUI();
             SetStatus(inTime ? $"뒤집기 성공! {attemptedFlips}/{activeWorkload.FlipActions}"
                 : $"뒤집기 타이밍 실패 {attemptedFlips}/{activeWorkload.FlipActions} · 계속 조리할 수 있습니다");
             UpdateProgressUI();
             return;
         }
-        FinishCooking(IsInRange(cookingProgress, successStart, successEnd));
+        FinishCooking(cookingProgress >= FinalTargetStart && cookingProgress <= FinalTargetEnd);
     }
 
     private void FinishCooking(bool successful)
@@ -550,12 +609,11 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
 
     private void HideUI()
     {
-        isUIOpen = false;
-
-        if (Manager.Instance != null)
+        if (isUIOpen && Manager.Instance != null)
         {
             Manager.Instance.isInteracting = false;
         }
+        isUIOpen = false;
 
         if (cookingUI != null)
         {
@@ -612,8 +670,19 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
         {
             CookingStationPhase phase = GetCookingStationPhase();
             if (worldIndicator == null && phase != CookingStationPhase.Waiting)
-                worldIndicator = new CookingStationIndicator(this);
-            worldIndicator?.Show(phase, IsFillingWater ? waterFillElapsed / activeWorkload.WaterFillDuration : cookingProgress);
+                worldIndicator = new CookingStationIndicator(this, statusText?.font);
+            if (worldIndicator != null)
+            {
+                Vector2? target = null;
+                if (CookingStationIndicator.UseWorldControls && isCooking && !IsFillingWater)
+                {
+                    GetActionWindow(out float start, out float end);
+                    target = new Vector2(start, end);
+                }
+                worldIndicator.SetNearby(IsPlayerCloseEnough());
+                worldIndicator.Show(phase, IsFillingWater ? waterFillElapsed / activeWorkload.WaterFillDuration : cookingProgress,
+                    target, NeedsFlip, attemptedFlips, NeedsFlip ? activeWorkload.FlipActions : 0);
+            }
             if (ovenView != null)
             {
                 ovenView.Refresh(phase, isCooking, FinalTargetStart, FinalTargetEnd);
@@ -698,8 +767,9 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
         if (isCooking)
         {
             cookingMotion?.Begin(ingredientInStation);
-            if (IsFillingWater) cookingMotion?.SetWaterFill(waterFillElapsed / activeWorkload.WaterFillDuration);
-            else cookingVfx?.PlayLoop();
+            if (processType == ItemProcessType.Boil && activeWorkload.WaterFillDuration > 0f)
+                cookingMotion?.SetWaterFill(waterFillElapsed / activeWorkload.WaterFillDuration);
+            if (!IsFillingWater) cookingVfx?.PlayLoop();
         }
         UpdateFoodImage(isCooking ? ingredientInStation : pendingResult, Color.white);
         UpdateProgressUI();
@@ -707,8 +777,13 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
 
     private void GetActionWindow(out float start, out float end)
     {
-        if (NeedsFlip) GetFlipWindow(attemptedFlips, out start, out end);
-        else { start = successStart; end = successEnd; }
+        if (!NeedsFlip)
+        {
+            start = FinalTargetStart;
+            end = FinalTargetEnd;
+            return;
+        }
+        GetFlipWindow(attemptedFlips, out start, out end);
         start = Mathf.Clamp01(start - activeTimingBonus);
         end = Mathf.Clamp01(end + activeTimingBonus);
     }
@@ -732,6 +807,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
 
     private void SetStatus(string message)
     {
+        interactionMessage = message;
         if (statusText != null)
         {
             statusText.text = message;

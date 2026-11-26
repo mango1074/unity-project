@@ -9,6 +9,12 @@ public class MoneyManager : MonoBehaviour
     [Min(0)]
     [SerializeField] private int startingMoney;
 
+#if UNITY_EDITOR
+    [Header("Editor Test Budget")]
+    [SerializeField] private bool useTestStartingMoney;
+    [SerializeField, Min(0)] private int testStartingMoney = 1000000;
+#endif
+
     private int currentMoney;
 
     public int CurrentMoney => currentMoney;
@@ -25,6 +31,9 @@ public class MoneyManager : MonoBehaviour
 
         Instance = this;
         currentMoney = Mathf.Max(0, startingMoney);
+#if UNITY_EDITOR
+        if (useTestStartingMoney) currentMoney = Mathf.Max(0, testStartingMoney);
+#endif
     }
 
     public void AddMoney(int amount)

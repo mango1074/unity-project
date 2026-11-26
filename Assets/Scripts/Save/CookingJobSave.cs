@@ -11,6 +11,7 @@ internal interface ICookingJobStation
     CookingRecipe PendingRecipe { get; }
     bool HasCompletedOutput { get; }
     float InteractionDistance { get; }
+    void ClearLegacyUiForTestCopy();
     SavedCookingJob CaptureCookingJob(SaveAssetCatalog catalog);
     void RestoreCookingJob(SavedCookingJob job, SaveAssetCatalog catalog);
 }
@@ -64,7 +65,9 @@ public sealed partial class GameSaveManager
         where T : MonoBehaviour, ICookingJobStation
     {
         foreach (var station in FindObjectsByType<T>(FindObjectsInactive.Include))
-            if (station.SupportsBackgroundCooking) stations.Add(ObjectPath(station.transform), station);
+            if (station.SupportsBackgroundCooking &&
+                !(StoreExpansionManager.Instance?.IsTestCookingToolHierarchy(station.transform) ?? false))
+                stations.Add(ObjectPath(station.transform), station);
     }
 
     private List<SavedCookingJob> CaptureCookingJobs()
@@ -77,17 +80,33 @@ public sealed partial class GameSaveManager
             job.path = station.Key;
             jobs.Add(job);
         }
+        foreach (var tool in StoreExpansionManager.Instance.TestCookingTools)
+        {
+            var job = tool.Placed ? CaptureTestCookingJob(tool.Station) : tool.PackedJob;
+            if (job == null) continue;
+            job.path = tool.SaveKey;
+            jobs.Add(job);
+        }
         return jobs;
     }
 
-    private void ValidateCookingJobs(List<SavedCookingJob> jobs)
+    internal SavedCookingJob CaptureTestCookingJob(ICookingJobStation station) => station.CaptureCookingJob(itemCatalog);
+    internal void RestoreTestCookingJob(ICookingJobStation station, SavedCookingJob job) => station.RestoreCookingJob(job, itemCatalog);
+
+    private void ValidateCookingJobs(List<SavedCookingJob> jobs, List<SavedTestCookingTool> testTools)
     {
         if (jobs == null || jobs.Count == 0) return;
-        var stations = CookingStationRegistry();
+        var stations = new Dictionary<string, ItemProcessType>();
+        foreach (var station in CookingStationRegistry())
+            stations.Add(station.Key, station.Value.JobProcess);
+        if (testTools != null)
+            foreach (var tool in testTools)
+                if (StoreExpansionManager.Instance.TryGetSavedTestToolProcess(tool.id, out var processType))
+                    stations.Add(StoreTestCookingTool.Key(tool.id), processType);
         foreach (var job in jobs)
         {
             Require(job != null && !string.IsNullOrEmpty(job.path), "저장된 조리 도구가 없습니다.");
-            Require(stations.Remove(job.path, out var station), "저장된 조리 도구를 찾을 수 없거나 중복됩니다.");
+            Require(stations.Remove(job.path, out var process), "저장된 조리 도구를 찾을 수 없거나 중복됩니다.");
             ValidateItem(job.ingredient);
             ValidateItem(job.result);
             Require(job.ingredient.count == 1 && job.result.count == 1 &&
@@ -96,7 +115,7 @@ public sealed partial class GameSaveManager
             Require(job.uncollectedGradeRoll == DishGrade.None ||
                 (job.complete && job.uncollectedGradeRoll >= DishGrade.Failed && job.uncollectedGradeRoll <= DishGrade.Best &&
                     itemCatalog.Resolve(job.result.id)?.itemType == ItemType.Dish), "저장된 조리 등급이 올바르지 않습니다.");
-            Require(IsValidCookingJobProgress(job, station.JobProcess), "저장된 조리 진행도가 올바르지 않습니다.");
+            Require(IsValidCookingJobProgress(job, process), "저장된 조리 진행도가 올바르지 않습니다.");
         }
     }
 
@@ -124,7 +143,16 @@ public sealed partial class GameSaveManager
     {
         if (jobs == null || jobs.Count == 0) return;
         var stations = CookingStationRegistry();
+        var packed = new Dictionary<string, StoreTestCookingTool>();
+        foreach (var tool in StoreExpansionManager.Instance.TestCookingTools)
+        {
+            if (tool.Placed) stations.Add(tool.SaveKey, tool.Station);
+            else packed.Add(tool.SaveKey, tool);
+        }
         foreach (var job in jobs)
-            stations[job.path].RestoreCookingJob(job, itemCatalog);
+        {
+            if (packed.TryGetValue(job.path, out var tool)) tool.PackedJob = job;
+            else stations[job.path].RestoreCookingJob(job, itemCatalog);
+        }
     }
 }

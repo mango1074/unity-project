@@ -32,6 +32,7 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
     private CookingToolMotion cookingMotion;
     private int requiredSlices;
     private CookingStationIndicator worldIndicator;
+    private string interactionMessage;
 
     public bool SupportsBackgroundCooking => TavernUiTheme.Active;
     public ItemProcessType JobProcess => ItemProcessType.Slice;
@@ -54,6 +55,16 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
     private DishGrade preparedGrade;
     private DishGrade uncollectedGradeRoll;
 
+    void ICookingJobStation.ClearLegacyUiForTestCopy()
+    {
+        cookingUI = null;
+        progressSlider = null;
+        progressFillImage = null;
+        statusText = null;
+        foodImage = null;
+        sliceEffectArea = null;
+    }
+
     private void Awake()
     {
         cookingVfx = CookingStationVfx.Attach(this, ItemProcessType.Slice, foodImage);
@@ -65,6 +76,18 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
 
     private void Update()
     {
+        if (CookingStationIndicator.UseWorldControls)
+        {
+            bool nearby = IsPlayerCloseEnough();
+            worldIndicator?.SetNearby(nearby);
+            if (nearby && isCooking && !resultPrepared && CookingStationIndicator.WantsCancel(this))
+            {
+                CancelAndClose();
+                if (isCooking) ShowWorldMessage();
+            }
+            return;
+        }
+
         if (!isUIOpen || isShowingCompleteMessage || Keyboard.current == null || Time.timeScale <= 0f)
         {
             return;
@@ -102,9 +125,31 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
             return;
         }
 
-        ShowUI();
+        if (!CookingStationIndicator.UseWorldControls)
+        {
+            ShowUI();
+            return;
+        }
+
+        if (!CookingStationIndicator.CanUseWorldControls || isShowingCompleteMessage) return;
+        if (!isCooking)
+        {
+            if (TryStartCooking()) UpdateProgressUI();
+            else ShowWorldMessage();
+            return;
+        }
+
+        bool collecting = resultPrepared;
+        AddCookingProgress();
+        if (collecting && resultPrepared) ShowWorldMessage();
     }
 
+    private void ShowWorldMessage()
+    {
+        worldIndicator ??= new CookingStationIndicator(this, statusText?.font);
+        worldIndicator.SetNearby(true);
+        worldIndicator.ShowMessage(interactionMessage);
+    }
 
     private bool IsPlayerCloseEnough()
     {
@@ -130,7 +175,8 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
         UpdateProgressUI();
         if (completedSlices >= requiredSlices)
         {
-            CompleteCooking();
+            if (CookingStationIndicator.UseWorldControls) PrepareResult();
+            else CompleteCooking();
             return;
         }
         SetStatus($"손질 {completedSlices} / {requiredSlices}회");
@@ -315,15 +361,19 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
         return false;
     }
 
+    private void PrepareResult()
+    {
+        if (resultPrepared || pendingResult == null) return;
+        uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
+        resultPrepared = true;
+        preparedGrade = GetResultGrade();
+    }
+
     private void CompleteCooking()
     {
         if (!isCooking || pendingResult == null)
             return;
-        if (!resultPrepared)
-        {
-            uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
-            resultPrepared = true;
-        }
+        PrepareResult();
         preparedGrade = GetResultGrade();
         if (!CookingRecipeIngredients.TryCollect(inventoryManager, pendingRecipe, pendingResult, preparedGrade,
                 sourcePriceAdjustment, TryReturnItem, out string message))
@@ -450,12 +500,11 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
     {
         cookingVfx?.Stop();
         cookingMotion?.ResetMotion();
-        isUIOpen = false;
-
-        if (Manager.Instance != null)
+        if (isUIOpen && Manager.Instance != null)
         {
             Manager.Instance.isInteracting = false;
         }
+        isUIOpen = false;
 
         if (cookingUI != null)
         {
@@ -499,10 +548,12 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
 
         UpdateProgressColor(progress);
         if (!SupportsBackgroundCooking) return;
-        if (isCooking) worldIndicator ??= new CookingStationIndicator(this);
+        if (isCooking) worldIndicator ??= new CookingStationIndicator(this, statusText?.font);
+        worldIndicator?.SetNearby(IsPlayerCloseEnough());
         worldIndicator?.Show(isCooking
             ? (resultPrepared || completedSlices >= requiredSlices ? CookingStationPhase.Complete : CookingStationPhase.Paused)
-            : CookingStationPhase.Waiting, progress);
+            : CookingStationPhase.Waiting, progress, completedActions: completedSlices,
+            requiredActions: requiredSlices);
     }
 
     private void UpdateProgressColor(float progress)
@@ -523,6 +574,7 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
 
     private void SetStatus(string message)
     {
+        interactionMessage = message;
         if (statusText != null)
         {
             statusText.text = message;
@@ -569,6 +621,7 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
         uncollectedGradeRoll = job.uncollectedGradeRoll;
         cookingProgress = (float)completedSlices / requiredSlices;
         isCooking = true;
+        if (CookingStationIndicator.UseWorldControls) cookingMotion?.Begin(sourceItem);
         UpdateFoodImage(sourceItem, Color.white);
         UpdateProgressUI();
     }
