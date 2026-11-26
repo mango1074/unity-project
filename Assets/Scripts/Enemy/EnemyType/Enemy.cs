@@ -454,6 +454,7 @@ public class Enemy : MonoBehaviour
 
         // 사망 시에는 기존 Idle 고정/페이드 연출을 우선한다.
         if (health > 0f && spumVisual != null) spumVisual.PlayDamaged();
+        if (health > 0f) Sfx.Play(isCritical ? SfxId.EnemyCritical : SfxId.EnemyHit);
         OnDamaged(finalDamage, isCritical);
 
         if (health <= 0f)
@@ -477,6 +478,7 @@ public class Enemy : MonoBehaviour
             return;
 
         isDying = true;
+        Sfx.Play(SfxId.EnemyDie);
         GameSaveManager.Instance?.Discoveries.Discover(enemyData);
         if (Manager.Instance != null && Manager.Instance.player != null)
             Manager.Instance.player.GetComponent<PlayerProgression>()?.OnEnemyDefeated();

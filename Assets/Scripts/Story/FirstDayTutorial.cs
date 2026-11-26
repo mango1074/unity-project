@@ -124,6 +124,7 @@ public class FirstDayTutorial : MonoBehaviour
                 yield return new WaitForSecondsRealtime(PollSeconds);
             }
             panel.ShowDone(activeSteps[index].title);
+            Sfx.Play(SfxId.StepDone);
             yield return new WaitForSecondsRealtime(0.9f);
         }
 

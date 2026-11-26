@@ -419,6 +419,7 @@ public partial class DailyReportManager : MonoBehaviour
 
         FreezeGame();
         reportUI.Show(report, rankRecap);
+        Sfx.Play(SfxId.ReportOpen);
     }
 
     // 사냥 중에 정산표가 떠도 공격받지 않게 한다.

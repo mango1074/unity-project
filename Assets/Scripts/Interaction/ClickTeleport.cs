@@ -72,6 +72,7 @@ public class CLickTeleport : MonoBehaviour, IInteractable
 
     internal static void MoveTraveler(Transform player, Vector2 destination)
     {
+        Sfx.Play(SfxId.Door);
         var body = player.GetComponent<Rigidbody2D>();
         Vector2 previous = body != null ? body.position : (Vector2)player.position;
         if (body != null)

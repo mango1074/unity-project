@@ -3,6 +3,13 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class BgmManager : MonoBehaviour
 {
+    [System.Serializable]
+    private class ClipStart
+    {
+        public AudioClip clip;
+        [Min(0f)] public float seconds;
+    }
+
     public static BgmManager Instance { get; private set; }
 
     [Header("음악")]
@@ -12,12 +19,19 @@ public class BgmManager : MonoBehaviour
     [SerializeField] private AudioClip defaultClip;
     [SerializeField] private AudioClip defaultNightClip;
     [SerializeField] private AudioClip bossClip;
+    [Tooltip("새로 틀 때 이 위치부터 재생합니다. 반복될 때는 처음부터 이어집니다.")]
+    [SerializeField] private ClipStart[] clipStarts = new ClipStart[0];
 
     [Header("재생")]
     [Range(0f, 1f)]
     [SerializeField] private float volume = 0.5f;
+    [Tooltip("이전 곡이 완전히 줄어든 뒤에 새 곡을 키웁니다.")]
     [Min(0f)]
-    [SerializeField] private float crossfadeSeconds = 1.5f;
+    [SerializeField] private float fadeOutSeconds = 1f;
+    [Min(0f)]
+    [SerializeField] private float silenceSeconds = 0.3f;
+    [Min(0f)]
+    [SerializeField] private float fadeInSeconds = 1.5f;
     [Min(0.05f)]
     [SerializeField] private float checkInterval = 0.25f;
     [Range(0, 23)]
@@ -26,7 +40,9 @@ public class BgmManager : MonoBehaviour
     [SerializeField] private int nightEndHour = 6;
 
     private AudioSource[] sources;
+    private readonly float[] levels = new float[2];
     private int current;
+    private float silenceLeft;
     private float nextCheck;
     private OpeningStory opening;
     private CanvasGroup bossHud;
@@ -88,15 +104,47 @@ public class BgmManager : MonoBehaviour
             SwitchTo(PickClip(), false);
         }
 
-        float step = crossfadeSeconds > 0f ? volume * Time.unscaledDeltaTime / crossfadeSeconds : volume;
-        for (int i = 0; i < sources.Length; i++)
+        float delta = Time.unscaledDeltaTime;
+        int previous = 1 - current;
+        AudioSource outgoing = sources[previous];
+        AudioSource incoming = sources[current];
+
+        if (outgoing.isPlaying)
         {
-            AudioSource source = sources[i];
-            float target = i == current && source.clip != null ? volume : 0f;
-            source.volume = Mathf.MoveTowards(source.volume, target, step);
-            if (i != current && source.isPlaying && source.volume <= 0f) source.Stop();
+            levels[previous] = Step(levels[previous], 0f, fadeOutSeconds, delta);
+            if (levels[previous] <= 0f)
+            {
+                outgoing.Stop();
+                if (!incoming.isPlaying) silenceLeft = silenceSeconds;
+            }
+        }
+        else if (silenceLeft > 0f)
+        {
+            silenceLeft -= delta;
+        }
+        else if (incoming.clip != null)
+        {
+            if (!incoming.isPlaying) PlayFromStart(incoming);
+            levels[current] = Step(levels[current], 1f, fadeInSeconds, delta);
+        }
+
+        for (int i = 0; i < sources.Length; i++)
+            sources[i].volume = volume * levels[i] * levels[i];
+    }
+
+    private void PlayFromStart(AudioSource source)
+    {
+        source.Play();
+        foreach (ClipStart start in clipStarts)
+        {
+            if (start == null || start.clip != source.clip) continue;
+            if (start.seconds < source.clip.length) source.time = start.seconds;
+            break;
         }
     }
+
+    private static float Step(float level, float target, float seconds, float delta) =>
+        seconds > 0f ? Mathf.MoveTowards(level, target, delta / seconds) : target;
 
     private AudioClip PickClip()
     {
@@ -128,7 +176,7 @@ public class BgmManager : MonoBehaviour
             : hour >= nightStartHour && hour < nightEndHour;
     }
 
-    private static BgmZone FindZone(Vector2 point)
+    public static BgmZone FindZone(Vector2 point)
     {
         BgmZone best = null;
         foreach (BgmZone zone in BgmZone.All)
@@ -145,20 +193,43 @@ public class BgmManager : MonoBehaviour
 
     private void SwitchTo(AudioClip clip, bool immediate)
     {
-        if (sources[current].clip == clip) return;
-
-        current = 1 - current;
-        AudioSource next = sources[current];
-        next.Stop();
-        next.clip = clip;
-        next.volume = immediate ? volume : 0f;
-        if (clip != null) next.Play();
+        AudioSource active = sources[current];
+        AudioSource other = sources[1 - current];
+        if (active.clip == clip) return;
 
         if (immediate)
         {
-            AudioSource previous = sources[1 - current];
-            previous.Stop();
-            previous.volume = 0f;
+            other.Stop();
+            levels[1 - current] = 0f;
+            active.Stop();
+            active.clip = clip;
+            levels[current] = clip != null ? 1f : 0f;
+            if (clip != null) PlayFromStart(active);
+            silenceLeft = 0f;
+            return;
         }
+
+        // 줄어들던 곡으로 돌아오면 처음부터 다시 틀지 않고 그 자리에서 다시 키운다.
+        if (other.clip == clip && other.isPlaying)
+        {
+            current = 1 - current;
+            silenceLeft = 0f;
+            return;
+        }
+
+        // 새 곡이 아직 시작 전이면 곡만 바꾼다.
+        if (!active.isPlaying)
+        {
+            active.clip = clip;
+            levels[current] = 0f;
+            return;
+        }
+
+        if (other.isPlaying) other.Stop();
+        levels[1 - current] = 0f;
+        current = 1 - current;
+        AudioSource next = sources[current];
+        next.clip = clip;
+        levels[current] = 0f;
     }
 }

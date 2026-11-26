@@ -294,6 +294,7 @@ public class KnifeShoot : MonoBehaviour
         knife.position = firePoint.position;
         knife.rotation = Quaternion.FromToRotation(Vector3.down, direction);
         knife.GetComponent<Knife>().Init(direction);
+        Sfx.Play(SfxId.KnifeThrow);
     }
 
     public void CancelAim()

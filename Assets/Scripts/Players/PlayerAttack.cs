@@ -25,6 +25,7 @@ public class PlayerAttack : MonoBehaviour
     private IEnumerator AttackRoutine()
     {
         Manager.Instance.isAttacking = true;
+        Sfx.Play(SfxId.Swing);
         float startedAt = Time.time;
         float interval = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.attackInterval : 0.5f;
 
