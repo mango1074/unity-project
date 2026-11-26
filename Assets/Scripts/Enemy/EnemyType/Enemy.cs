@@ -517,10 +517,12 @@ public class Enemy : MonoBehaviour
             if (drop == null || drop.item == null || drop.chancePercent <= 0f) continue;
             if (drop.chancePercent >= 100f || Random.value < drop.chancePercent / 100f)
             {
-                inventory.SpawnDroppedItemAt(drop.item, transform.position);
+                int quantity = Mathf.Clamp(drop.quantity, 1, ItemStackTransfer.MaxStackCount);
                 bool ingredient = drop.item.itemType == ItemType.Ingredient || drop.item.itemType == ItemType.PreparedIngredient;
                 if (ingredient && Random.value < EquipmentManager.CurrentUtility.monsterYieldChance)
-                    inventory.SpawnDroppedItemAt(drop.item, transform.position);
+                    quantity = Mathf.Min(quantity + 1, ItemStackTransfer.MaxStackCount);
+                var pickup = inventory.SpawnDroppedItemAt(drop.item, transform.position);
+                if (pickup != null) pickup.Initialize(inventory, drop.item, DishGrade.None, 0, quantity);
             }
         }
     }

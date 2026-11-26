@@ -26,6 +26,7 @@ public class EquipmentManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        // 장착은 능력치와 UI만 갱신합니다. 아이콘을 몸체에 덧그리지 않습니다.
     }
 
     private void OnEnable()

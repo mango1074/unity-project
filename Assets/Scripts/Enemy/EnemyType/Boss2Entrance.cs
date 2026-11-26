@@ -56,7 +56,6 @@ public partial class Boss2
         DelayContactDamage(recovery);
         yield return new WaitForSeconds(recovery);
         Rigidbody.bodyType = RigidbodyType2D.Dynamic;
-        nextAttackTime = Time.time + 0.35f;
         IsEntering = false;
         entranceRoutine = null;
     }

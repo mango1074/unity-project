@@ -39,6 +39,14 @@ public class Item : ScriptableObject
     [Header("Equipment")]
     [Tooltip("itemType가 Equipment일 때 장착되는 부위입니다.")]
     public EquipmentSlotType equipmentSlot;
+    public EquipmentRarity equipmentRarity;
+    public EquipmentDiscipline equipmentDiscipline;
+    [Tooltip("착용 외형의 천/금속 색입니다. 장신구는 표시하지 않습니다.")]
+    public Color equipmentTint = Color.white;
+    [Tooltip("착용할 때 덧그릴 그림입니다. 비우면 아이템 아이콘을 사용합니다.")]
+    public Sprite equipmentVisualSprite;
+    public Vector2 equipmentVisualOffset;
+    public Vector2 equipmentVisualScale = Vector2.one;
     public float defenceBonus;
     [Tooltip("추가 장비 능력치입니다. 방어력은 기존 Defence Bonus와 합산됩니다.")]
     public StatValues equipmentBonus;

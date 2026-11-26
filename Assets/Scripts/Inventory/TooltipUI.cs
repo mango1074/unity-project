@@ -146,13 +146,18 @@ public class TooltipUI : MonoBehaviour
         iconFrame.gameObject.SetActive(item.icon != null);
         float titleX = item.icon != null ? 65 : 12;
         float titleWidth = InnerWidth - titleX - 10;
-        bool showGrade = grade != DishGrade.None;
+        bool equipment = item.itemType == ItemType.Equipment;
+        bool showGrade = equipment || grade != DishGrade.None;
         title.text = item.itemName;
+        title.color = EquipmentRarityStyle.NameColor(item, true);
         Place(title.rectTransform, titleX, showGrade ? 7 : 0, titleWidth, showGrade ? 32 : 64);
         gradeLabel.gameObject.SetActive(showGrade);
         if (showGrade)
         {
-            gradeLabel.text = grade.ToDisplayString();
+            gradeLabel.text = equipment
+                ? EquipmentRarityStyle.Name(item.equipmentRarity) + " · " + EquipmentRarityStyle.Discipline(item.equipmentDiscipline)
+                : grade.ToDisplayString();
+            gradeLabel.color = equipment ? EquipmentRarityStyle.NameColor(item, true) : TavernUiTheme.Gold;
             Place(gradeLabel.rectTransform, titleX, 40, titleWidth, 19);
         }
 

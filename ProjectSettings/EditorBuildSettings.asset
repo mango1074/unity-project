@@ -9,10 +9,13 @@ EditorBuildSettings:
     path: "Assets/Scenes/\uC815\uC740\uAE30.unity"
     guid: 47bd9e49eb92386428a93c576daebf87
   - enabled: 1
-    path: "Assets/Scenes/최이준.unity"
+    path: "Assets/Scenes/\uCD5C\uC774\uC900.unity"
     guid: 4c6478bc5bce0cd4a832952479e39fd5
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: "Assets/Scenes/\uAE40\uBBFC\uADDC.unity"
+    guid: e79eede78bd46d742b87f28107102638
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

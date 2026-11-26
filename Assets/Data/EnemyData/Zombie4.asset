@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
   m_Name: Zombie4
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  kind: 0
   EnemyId: 6
   EnemyName: "\uAD81\uC218 \uBAAC\uC2A4\uD130"
   EnemyDesc: "\uD50C\uB808\uC774\uC5B4\uB97C \uCD94\uC801\uD558\uB2E4 4\uCE78 \uC548\uC5D0\uC11C
@@ -31,9 +32,13 @@ MonoBehaviour:
   deathDrops:
   - item: {fileID: 11400000, guid: 3330fcc41c0944a499ea73db9861c402, type: 2}
     chancePercent: 70
+    quantity: 1
   - item: {fileID: 11400000, guid: 53c20af26c9e2cd4db4eead60afc86d2, type: 2}
     chancePercent: 70
+    quantity: 1
   - item: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}
     chancePercent: 30
+    quantity: 1
   - item: {fileID: 11400000, guid: b423c8d7102b35a46a2f9c3264414381, type: 2}
-    chancePercent: 55
+    chancePercent: 100
+    quantity: 2

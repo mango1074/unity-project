@@ -30,7 +30,7 @@ public class MoneyManager : MonoBehaviour
         }
 
         Instance = this;
-        currentMoney = Mathf.Max(0, startingMoney);
+        currentMoney = Mathf.Max(0, GameplayTestSettings.StartingMoney(startingMoney));
 #if UNITY_EDITOR
         if (useTestStartingMoney) currentMoney = Mathf.Max(0, testStartingMoney);
 #endif

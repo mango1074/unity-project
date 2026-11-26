@@ -94,7 +94,7 @@ public class Knife : MonoBehaviour
             Manager.Instance.knifeStuck = null;
             Manager.Instance.isKnifeStuck = false;
         }
-        Manager.Instance.knifeNum++;
+        Manager.Instance.knifeNum = Mathf.Min(Manager.Instance.knifeNum + 1, Manager.Instance.MaxKnifeCount);
         // Debug.Log("KnifeCollect!");
 
         gameObject.layer = LayerMask.NameToLayer("Knife"); // 칼과 플레이어와 겹칠 수 없게 해줌

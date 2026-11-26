@@ -9,6 +9,12 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float goToKnifeSpeed = 10f;
     [SerializeField] private float stuckTimeLimit = 0.1f;  // 이 시간 이상 막혀있으면 강제 취소
+    [Tooltip("발밑 물 타일 판정 기준. 비우면 플레이어의 비트리거 몸체 콜라이더를 찾습니다.")]
+    [SerializeField] private Collider2D movementFootCollider;
+
+    public Vector3 FootPosition => movementFootCollider != null && movementFootCollider.enabled
+        ? movementFootCollider.bounds.center : transform.position;
+    public float MovementSpeedMultiplier => WaterSlowArea.GetMultiplier(FootPosition);
 
     private Rigidbody2D rb;
     private Animator animator;
@@ -21,6 +27,13 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        if (movementFootCollider == null)
+            foreach (var body in GetComponentsInChildren<Collider2D>())
+                if (!body.isTrigger && body.attachedRigidbody == rb)
+                {
+                    movementFootCollider = body;
+                    break;
+                }
 
         rb.gravityScale = 0f;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
@@ -55,6 +68,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
         float currentSpeed = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.moveSpeed : moveSpeed;
+        currentSpeed *= MovementSpeedMultiplier;
         rb.MovePosition(rb.position + moveInput * currentSpeed * Time.fixedDeltaTime);
         previousPosition = rb.position;
     }

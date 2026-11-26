@@ -10,7 +10,13 @@ public class PlayerStats : MonoBehaviour
     private StatValues baseValues;
     private StatValues allocatedBonus;
     public StatValues BaseValues => baseValues;
-    internal StatValues WithoutModifiers => (baseValues + allocatedBonus).Clamped();
+    internal StatValues WithoutModifiers => ApplyTestStats((baseValues + allocatedBonus).Clamped());
+    public bool HasBaseData => baseData != null;
+    public int MaxKnifeCount => Mathf.Max(0, baseData != null ? baseData.maxKnifeCount : 5);
+    public int MaxPillarCount => Mathf.Max(0, baseData != null ? baseData.maxPillarCount : 3);
+    private GameplayTestSettings testSettings;
+    private bool lastTestMode;
+    private float lastTestSpeed, lastTestInterval;
     public StatValues Current { get; private set; }
     public event Action Changed;
 
@@ -26,11 +32,19 @@ public class PlayerStats : MonoBehaviour
     private void Awake()
     {
         baseValues = baseData != null ? baseData.values : StatValues.Default;
+        testSettings = GameplayTestSettings.Current;
         modifiers.Clear();
         Recalculate();
     }
 
-    private void Update() => RemoveExpiredModifiers(Time.time);
+    private void Update()
+    {
+        RemoveExpiredModifiers(Time.time);
+        bool testMode = testSettings != null && testSettings.enableTestStat;
+        if (testMode != lastTestMode || (testMode &&
+            (lastTestSpeed != testSettings.testMoveSpeed || lastTestInterval != testSettings.testAttackInterval)))
+            Recalculate();
+    }
 
     public void SetModifier(string source, StatValues bonus, float duration = 0)
     {
@@ -73,8 +87,22 @@ public class PlayerStats : MonoBehaviour
     {
         StatValues total = baseValues + allocatedBonus;
         foreach (var modifier in modifiers.Values) total += modifier.bonus;
-        Current = total.Clamped();
+        // 에셋과 장비/음식 보너스는 그대로 두고 테스트 중 최종 두 수치만 덮어씁니다.
+        lastTestMode = testSettings != null && testSettings.enableTestStat;
+        lastTestSpeed = testSettings != null ? testSettings.testMoveSpeed : 0f;
+        lastTestInterval = testSettings != null ? testSettings.testAttackInterval : 0f;
+        Current = ApplyTestStats(total.Clamped());
         Changed?.Invoke();
+    }
+
+    private StatValues ApplyTestStats(StatValues values)
+    {
+        if (testSettings != null && testSettings.enableTestStat)
+        {
+            values.moveSpeed = Mathf.Max(0f, testSettings.testMoveSpeed);
+            values.attackInterval = Mathf.Max(0.1f, testSettings.testAttackInterval);
+        }
+        return values;
     }
 
     public float RollAttackDamage(bool thrown, out bool critical)

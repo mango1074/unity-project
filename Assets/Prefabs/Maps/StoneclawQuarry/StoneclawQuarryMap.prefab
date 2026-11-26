@@ -79,6 +79,7 @@ GameObject:
   - component: {fileID: 2940917391008196804}
   - component: {fileID: 8602793791157734592}
   - component: {fileID: 3781860134709992002}
+  - component: {fileID: 4101942592217035254}
   m_Layer: 0
   m_Name: Shallow Quarry Pool
   m_TagString: Untagged
@@ -1013,6 +1014,19 @@ TilemapRenderer:
   m_SortOrder: 0
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
+--- !u!114 &4101942592217035254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143066686445802719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53d91f367490c6540bc6d5bd62201aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WaterSlowArea
+  speedMultiplier: 0.5
 --- !u!1 &337928386513428373
 GameObject:
   m_ObjectHideFlags: 0

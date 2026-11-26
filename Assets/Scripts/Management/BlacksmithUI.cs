@@ -5,18 +5,49 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [Serializable]
+public sealed class BlacksmithMaterial
+{
+    public Item item;
+    [Min(1)] public int count = 1;
+}
+
+[Serializable]
 public sealed class BlacksmithRecipe
 {
     public Item equipment;
     public Item material;
     [Min(1)] public int materialCount;
     [Min(1)] public int price;
+    public BlacksmithMaterial[] additionalMaterials = Array.Empty<BlacksmithMaterial>();
+
+    // 같은 재료가 여러 칸에 지정되어도 총합을 검사하고 차감합니다.
+    public bool TryGetMaterials(out Dictionary<Item, int> costs)
+    {
+        costs = new Dictionary<Item, int>();
+        if (!AddCost(costs, material, materialCount)) return false;
+        if (additionalMaterials != null)
+            foreach (var entry in additionalMaterials)
+                if (entry == null || !AddCost(costs, entry.item, entry.count)) return false;
+        return true;
+    }
+
+    private static bool AddCost(Dictionary<Item, int> costs, Item item, int count)
+    {
+        if (item == null || item.itemType != ItemType.Ingredient || count <= 0) return false;
+        costs.TryGetValue(item, out int current);
+        if ((long)current + count > int.MaxValue) return false;
+        costs[item] = current + count;
+        return true;
+    }
 }
 
 [DisallowMultipleComponent]
 public sealed class BlacksmithUI : MonoBehaviour
 {
     [SerializeField] private BlacksmithRecipe[] recipes = Array.Empty<BlacksmithRecipe>();
+
+    [Tooltip("이 대장간에서 제작 가능한 최고 등급입니다. 상위 제작법은 숨기고 제작도 차단합니다.")]
+    [SerializeField] private EquipmentRarity maxCraftableRarity = EquipmentRarity.Legendary;
 
     private readonly NpcServicePause pause = new NpcServicePause();
     private readonly List<Image> cards = new List<Image>();
@@ -30,6 +61,11 @@ public sealed class BlacksmithUI : MonoBehaviour
     private Font font;
     private int selected;
     private bool crafting;
+    private int disciplineFilter;
+    private int rarityFilter = -1;
+    private RectTransform listContent;
+    private Text rarityCaption;
+    private bool hasVisibleRecipe = true;
 
     public bool IsOpen => canvasRoot != null && canvasRoot.activeSelf;
 
@@ -42,6 +78,9 @@ public sealed class BlacksmithUI : MonoBehaviour
 
         if (canvasRoot == null) Build(dialogueFont);
         selected = 0;
+        disciplineFilter = 0;
+        rarityFilter = -1;
+        ApplyFilter();
         status.text = string.Empty;
         canvasRoot.SetActive(true);
         Refresh();
@@ -76,22 +115,6 @@ public sealed class BlacksmithUI : MonoBehaviour
         window.localScale = Vector3.one * Mathf.Max(0.1f, scale);
     }
 
-    private InventorySlot FindDish()
-    {
-        InventorySlot best = null;
-        foreach (var slot in inventory.items)
-        {
-            if (slot?.item == null || slot.count < 1 || slot.item.itemType != ItemType.Dish ||
-                slot.dishGrade < DishGrade.High || slot.dishGrade > DishGrade.Best) continue;
-            if (best == null || slot.dishGrade < best.dishGrade ||
-                (slot.dishGrade == best.dishGrade &&
-                 DishGradeUtility.CalculatePrice(slot.item, slot.dishGrade, slot.priceAdjustment) <
-                 DishGradeUtility.CalculatePrice(best.item, best.dishGrade, best.priceAdjustment)))
-                best = slot;
-        }
-        return best;
-    }
-
     private int CountMaterial(Item material)
     {
         long total = 0;
@@ -100,32 +123,33 @@ public sealed class BlacksmithUI : MonoBehaviour
         return (int)Math.Min(total, int.MaxValue);
     }
 
-    private bool TryPlan(BlacksmithRecipe recipe, InventorySlot dish, out List<InventorySlot> result, out string message)
+    private bool TryPlan(BlacksmithRecipe recipe, out List<InventorySlot> result, out string message)
     {
         result = null;
         if (recipe?.equipment == null || recipe.equipment.itemType != ItemType.Equipment ||
-            recipe.material == null || recipe.material.itemType != ItemType.Ingredient ||
-            recipe.materialCount <= 0 || recipe.price <= 0)
+            recipe.price <= 0 || !recipe.TryGetMaterials(out var costs))
         {
             message = "제작 정보가 올바르지 않습니다.";
             return false;
         }
-        if (dish == null) { message = "상급 또는 최상급 요리가 필요합니다."; return false; }
-        if (CountMaterial(recipe.material) < recipe.materialCount) { message = "몬스터 재료가 부족합니다."; return false; }
+        if (recipe.equipment.equipmentRarity > maxCraftableRarity)
+        { message = "이 지역에서는 제작할 수 없는 등급입니다."; return false; }
+        foreach (var cost in costs)
+            if (CountMaterial(cost.Key) < cost.Value)
+            { message = cost.Key.itemName + " 재료가 부족합니다."; return false; }
         if (!money.CanAfford(recipe.price)) { message = "제작비가 부족합니다."; return false; }
 
         var planned = new List<InventorySlot>(inventory.items.Count);
-        int remaining = recipe.materialCount;
+        var remaining = new Dictionary<Item, int>(costs);
         foreach (var slot in inventory.items)
         {
             if (slot?.item == null || slot.count <= 0) continue;
             int count = slot.count;
-            if (ReferenceEquals(slot, dish)) count--;
-            if (slot.item == recipe.material)
+            if (remaining.TryGetValue(slot.item, out int needed))
             {
-                int used = Mathf.Min(count, remaining);
+                int used = Mathf.Min(count, needed);
                 count -= used;
-                remaining -= used;
+                remaining[slot.item] = needed - used;
             }
             if (count > 0)
                 planned.Add(new InventorySlot { item = slot.item, count = count,
@@ -143,8 +167,7 @@ public sealed class BlacksmithUI : MonoBehaviour
     {
         if (!IsOpen || crafting) return;
         var recipe = recipes[selected];
-        var dish = FindDish();
-        if (!TryPlan(recipe, dish, out var result, out string message))
+        if (!TryPlan(recipe, out var result, out string message))
         {
             Refresh(message);
             return;
@@ -170,21 +193,32 @@ public sealed class BlacksmithUI : MonoBehaviour
 
     private void Refresh(string message = null)
     {
+        equipmentIcon.enabled = materialIcon.enabled = hasVisibleRecipe;
+        if (!hasVisibleRecipe)
+        {
+            title.text = "해당 장비 없음";
+            title.color = TavernUiTheme.Ink;
+            effects.text = requirements.text = string.Empty;
+            status.text = "다른 분류나 등급을 선택해 주세요.";
+            forgeButton.interactable = false;
+            return;
+        }
         var recipe = recipes[selected];
-        var dish = FindDish();
-        var ready = TryPlan(recipe, dish, out _, out var reason);
+        var ready = TryPlan(recipe, out _, out var reason);
         wallet.text = $"소지금 {money.CurrentMoney:N0}원";
         title.text = recipe.equipment.itemName;
+        title.color = EquipmentRarityStyle.NameColor(recipe.equipment);
         effects.text = EquipmentPresentation.Describe(recipe.equipment);
         equipmentIcon.sprite = recipe.equipment.icon;
         materialIcon.sprite = recipe.material.icon;
-        requirements.text =
-            $"{recipe.material.itemName}  {CountMaterial(recipe.material):N0} / {recipe.materialCount}개\n" +
-            (dish == null ? "상급 이상 요리 1접시 필요\n" :
-                $"요리 1접시  ·  {dish.item.itemName} ({DishGradeUtility.GetName(dish.dishGrade)})\n") +
-            $"제작비 {recipe.price:N0}원";
+        var lines = new List<string>();
+        if (recipe.TryGetMaterials(out var costs))
+            foreach (var cost in costs)
+                lines.Add($"{cost.Key.itemName}  {CountMaterial(cost.Key):N0} / {cost.Value}개");
+        lines.Add($"제작비 {recipe.price:N0}원");
+        requirements.text = string.Join("\n", lines);
         forgeButton.interactable = ready;
-        status.text = message ?? (ready ? "표시된 요리와 재료, 제작비를 사용합니다." : reason);
+        status.text = message ?? (ready ? "표시된 재료와 제작비를 사용합니다." : reason);
         for (int i = 0; i < cards.Count; i++)
             cards[i].color = i == selected ? Color.white : new Color32(212, 180, 143, 255);
     }
@@ -217,7 +251,16 @@ public sealed class BlacksmithUI : MonoBehaviour
         wallet = Label(header.transform, "Wallet", "", 530, 0, 316, 58, 18, TavernUiTheme.Gold);
         wallet.alignment = TextAnchor.MiddleRight;
         MakeButton(header.transform, "Close", "닫기 [Esc]", 860, 10, 102, 38, Close);
-        Label(window, "ListLabel", "제작할 장비", 34, 82, 510, 32, 22, TavernUiTheme.Ink);
+        string[] categories = { "전체", "사냥", "채집", "요리" };
+        for (int i = 0; i < categories.Length; i++)
+        {
+            int filter = i;
+            MakeButton(window, "Category" + i, categories[i], 30 + i * 83, 82, 79, 32, () =>
+            { disciplineFilter = filter; ApplyFilter(); Refresh(); });
+        }
+        var rarityButton = MakeButton(window, "RarityFilter", "등급: 전체 →", 367, 82, 188, 32, () =>
+        { rarityFilter = (rarityFilter + 2) % ((int)maxCraftableRarity + 2) - 1; ApplyFilter(); Refresh(); });
+        rarityCaption = rarityButton.GetComponentInChildren<Text>();
 
         var list = Box(window, "EquipmentList", 30, 123, 525, 413);
         TavernUiTheme.SkinSolidInset(list, TavernUiTheme.PanelPaper);
@@ -227,6 +270,7 @@ public sealed class BlacksmithUI : MonoBehaviour
         var content = Box(viewport.transform, "Content", 0, 0, 513,
             Mathf.Max(401, Mathf.CeilToInt(recipes.Length / 3f) * 101));
         content.color = Color.clear;
+        listContent = content.rectTransform;
         content.raycastTarget = false;
         var scroll = list.gameObject.AddComponent<ScrollRect>();
         scroll.viewport = viewport.rectTransform;
@@ -248,6 +292,10 @@ public sealed class BlacksmithUI : MonoBehaviour
             cards.Add(card.image);
             Icon(card.transform, gear.icon, 58, 7, 48);
             var name = Label(card.transform, "EquipmentName", gear.itemName, 6, 59, 152, 29, 17, TavernUiTheme.Ink);
+            name.color = EquipmentRarityStyle.NameColor(gear);
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 12;
+            name.resizeTextMaxSize = 17;
             name.alignment = TextAnchor.MiddleCenter;
         }
 
@@ -261,8 +309,38 @@ public sealed class BlacksmithUI : MonoBehaviour
         TavernUiTheme.SkinSolidInset(ingredients, TavernUiTheme.SlotPaper);
         materialIcon = Icon(ingredients.transform, null, 12, 13, 40);
         requirements = Label(ingredients.transform, "Requirements", "", 60, 10, 308, 107, 17, TavernUiTheme.Ink);
+        requirements.resizeTextForBestFit = true;
+        requirements.resizeTextMinSize = 12;
+        requirements.resizeTextMaxSize = 17;
         forgeButton = MakeButton(detail.transform, "Forge", "장비 1개 제작", 14, 383, 379, 47, Craft);
         status = Label(window, "Status", "", 34, 548, 940, 47, 18, TavernUiTheme.Ink);
+    }
+
+    private void ApplyFilter()
+    {
+        int visible = 0;
+        int first = -1;
+        bool selectedVisible = false;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            var gear = recipes[i].equipment;
+            bool show = gear.equipmentRarity <= maxCraftableRarity && (disciplineFilter == 0 || (int)gear.equipmentDiscipline == disciplineFilter) &&
+                (rarityFilter < 0 || (int)gear.equipmentRarity == rarityFilter);
+            cards[i].gameObject.SetActive(show);
+            if (!show) continue;
+            if (first < 0) first = i;
+            selectedVisible |= selected == i;
+            cards[i].rectTransform.anchoredPosition = new Vector2(3 + visible % 3 * 170, -3 - visible / 3 * 101);
+            visible++;
+        }
+        if (!selectedVisible && first >= 0) selected = first;
+        hasVisibleRecipe = first >= 0;
+        if (listContent != null)
+        {
+            listContent.sizeDelta = new Vector2(513, Mathf.Max(401, Mathf.CeilToInt(visible / 3f) * 101));
+            listContent.anchoredPosition = Vector2.zero;
+        }
+        if (rarityCaption != null) rarityCaption.text = "등급: " + (rarityFilter < 0 ? "전체" : EquipmentRarityStyle.Name((EquipmentRarity)rarityFilter)) + " →";
     }
 
     private static Image Box(Transform parent, string name, float x, float y, float width, float height)

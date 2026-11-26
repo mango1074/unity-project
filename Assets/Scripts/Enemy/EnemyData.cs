@@ -34,7 +34,7 @@ public class EnemyData : ScriptableObject
     public float attackEnd;
 
     [Header("# Death Drops")]
-    [Tooltip("항목마다 독립적으로 확률을 판정해 아이템 1개를 드롭합니다. 비어 있으면 드롭하지 않습니다.")]
+    [Tooltip("항목마다 독립적으로 확률을 판정해 지정된 수량을 드롭합니다. 비어 있으면 드롭하지 않습니다.")]
     public EnemyItemDrop[] deathDrops = new EnemyItemDrop[0];
 }
 
@@ -44,4 +44,5 @@ public class EnemyItemDrop
     public Item item;
     [Tooltip("드롭 확률 (%). 0 = 드롭 안 함, 100 = 항상 드롭")]
     [Range(0f, 100f)] public float chancePercent = 30f;
+    [Min(1)] public int quantity = 1;
 }

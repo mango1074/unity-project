@@ -49,8 +49,11 @@ public class ItemPickup : MonoBehaviour, IInteractable
             var items = inventoryManager.items;
             var stack = ItemStackTransfer.FindStack(items, itemToGive, dishGrade, priceAdjustment);
             int count = Mathf.Min(Quantity, ItemStackTransfer.MaxStackCount - (stack?.count ?? 0));
-            if (!ItemStackTransfer.CanAdd(items, inventoryManager.MaxSlotCount, itemToGive, dishGrade, priceAdjustment, count, out _))
+            if (count <= 0 || !ItemStackTransfer.CanAdd(items, inventoryManager.MaxSlotCount, itemToGive, dishGrade, priceAdjustment, count, out _))
+            {
+                ShowCapacityNotice();
                 return;
+            }
             ItemStackTransfer.AddChecked(items, itemToGive, dishGrade, priceAdjustment, count);
             Quantity -= count;
             inventoryManager.NotifyItemsChanged();
@@ -58,13 +61,29 @@ public class ItemPickup : MonoBehaviour, IInteractable
             if (Quantity > 0) return;
         }
         else if (!inventoryManager.TryAddItem(itemToGive, dishGrade, priceAdjustment))
+        {
+            ShowCapacityNotice();
             return;
+        }
 
         if (destroyAfterPickup)
         {
             hasBeenPickedUp = true;
             Destroy(gameObject);
         }
+    }
+
+    private void ShowCapacityNotice()
+    {
+        var stack = ItemStackTransfer.FindStack(inventoryManager.items, itemToGive, dishGrade, priceAdjustment);
+        string message = stack != null && stack.count >= ItemStackTransfer.MaxStackCount
+            ? $"{itemToGive.itemName} 보관 한도({ItemStackTransfer.MaxStackCount}개)에 도달했어요. I를 눌러 아이템을 정리해 주세요."
+            : "인벤토리 공간이 부족해요. I를 눌러 아이템을 정리한 뒤 다시 주워 주세요.";
+
+        if (GameSaveManager.Instance != null)
+            GameSaveManager.Instance.SetNotice(message);
+        else
+            Debug.Log(message, this);
     }
 
     private bool IsPlayerCloseEnough()

@@ -10,7 +10,10 @@ public class Manager : MonoBehaviour
     public bool CanAct => !isInteracting && !NpcDialogueUI.BlocksWorldInput && !StorageChestUI.BlocksWorldInput && (Vitality == null || !Vitality.IsDead);
 
     [Header("# Knife Info")]
+    [Tooltip("현재 남은 칼 수. PlayerStats가 있으면 시작 최대치는 PlayerBaseStats에서 가져옵니다.")]
     public int knifeNum;
+    private int initialKnifeCapacity;
+    public int MaxKnifeCount => Stats != null && Stats.HasBaseData ? Stats.MaxKnifeCount : initialKnifeCapacity;
     public bool isKnifeStuck = false;
     public bool isAttacking = false;
     public float knifeDistance;
@@ -57,6 +60,8 @@ public class Manager : MonoBehaviour
         }
 
         health = maxhealth;
+        initialKnifeCapacity = Stats != null && Stats.HasBaseData ? Stats.MaxKnifeCount : Mathf.Max(0, knifeNum);
+        knifeNum = initialKnifeCapacity;
 
         Instance = this;
         transform.SetParent(null, true);

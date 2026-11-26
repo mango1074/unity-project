@@ -21,6 +21,7 @@ public class PlayerStatsEditor : Editor
         EditorGUILayout.LabelField("방어력", value.defence + "%");
         EditorGUILayout.LabelField("치명타 확률 / 배율", value.criticalChance + "% / " + value.criticalMultiplier);
         EditorGUILayout.LabelField("이동 속도 / 공격 간격", value.moveSpeed + " / " + value.attackInterval + "초");
+        EditorGUILayout.LabelField("칼 / 기둥 최대 개수", stats.MaxKnifeCount + " / " + stats.MaxPillarCount);
         foreach (string description in stats.DescribeModifiers()) EditorGUILayout.LabelField(description);
         var health = stats.GetComponent<PlayerHealth>();
         if (health != null)
