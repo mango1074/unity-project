@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 
@@ -19,6 +19,13 @@ public class CLickTeleport : MonoBehaviour, IInteractable
     internal static Vector2? StoreArrival => storeEntrance != null && storeEntrance.targetPoint != null
         ? (Vector2)storeEntrance.targetPoint.position + storeEntrance.offset : null;
 
+    internal static bool TryGetStoreExterior(out PolygonCollider2D wall, out Vector3 doorPosition)
+    {
+        wall = storeEntrance != null ? storeEntrance.GetComponentInParent<PolygonCollider2D>() : null;
+        doorPosition = wall != null ? storeEntrance.transform.position : default;
+        return wall != null && wall.isActiveAndEnabled;
+    }
+
     private void Awake()
     {
         if (CompareTag("Door")) storeEntrance = this;
@@ -29,6 +36,7 @@ public class CLickTeleport : MonoBehaviour, IInteractable
         ShowPrompt(transform, targetPoint, "좌클릭", promptDestinationName);
         if (string.IsNullOrEmpty(requiredLocationId)) return;
         discoveryJournal = GameSaveManager.Instance?.Discoveries;
+        if (TavernUiTheme.SuppressWorldGuideLabels) return;
         if (discoveryJournal != null) discoveryJournal.LocationsChanged += RefreshRequirementLabel;
         RefreshRequirementLabel();
     }
@@ -91,7 +99,7 @@ public class CLickTeleport : MonoBehaviour, IInteractable
 
     internal static void ShowPrompt(Transform portal, Transform destination, string input, string customName = null)
     {
-        if (destination == null || !TavernUiTheme.Active) return;
+        if (destination == null || !TavernUiTheme.Active || TavernUiTheme.SuppressWorldGuideLabels) return;
         string place = !string.IsNullOrWhiteSpace(customName) ? customName : destination.name switch
         {
             "Door_In" => "주점",

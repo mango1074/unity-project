@@ -4,6 +4,10 @@ using UnityEngine.UI;
 
 public class TutorialPanel : MonoBehaviour
 {
+    private const float StripHeight = 32f;
+    private static TutorialPanel current;
+    internal static float BottomInset => current != null && !current.closed && current.isActiveAndEnabled ? StripHeight : 0f;
+
     private static readonly Color DoneColor = new Color32(150, 222, 128, 255);
 
     private Canvas canvas;
@@ -19,6 +23,7 @@ public class TutorialPanel : MonoBehaviour
         root.transform.SetParent(owner, false);
         var panel = root.AddComponent<TutorialPanel>();
         panel.Build(skip);
+        current = panel;
         return panel;
     }
 
@@ -47,6 +52,11 @@ public class TutorialPanel : MonoBehaviour
         if (closed) return;
         closed = true;
         Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (current == this) current = null;
     }
 
     private void LateUpdate()
@@ -125,7 +135,7 @@ public class TutorialPanel : MonoBehaviour
         skipLabel.text = "건너뛰기";
         TavernUiTheme.SkinButton(button);
 
-        Image stripImage = Box("Strip", transform, new Vector2(0f, 32f));
+        Image stripImage = Box("Strip", transform, new Vector2(0f, StripHeight));
         strip = stripImage.rectTransform;
         strip.anchorMin = Vector2.zero;
         strip.anchorMax = Vector2.right;

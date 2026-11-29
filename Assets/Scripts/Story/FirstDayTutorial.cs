@@ -29,7 +29,7 @@ public class FirstDayTutorial : MonoBehaviour
     }
 
     [SerializeField] private bool playOnNewGame = true;
-    [Range(0, 23)] [SerializeField] private int startHour = 5;
+    [Range(0, 23)] [SerializeField] private int startHour = 9;
 
     [Header("첫 요리")]
     [SerializeField] private CookingRecipe recipe;
@@ -83,6 +83,7 @@ public class FirstDayTutorial : MonoBehaviour
 
     private TutorialPanel panel;
     private Step[] activeSteps;
+    private bool researchStart;
     private InventoryManager inventory;
     private int index = -1;
     private int itemsBeforePickUp;
@@ -112,7 +113,8 @@ public class FirstDayTutorial : MonoBehaviour
         if (inventory == null || Player == null || TimeManager.Instance == null) yield break;
         if (isNewGame) SetStartTime();
 
-        activeSteps = RecipeBookManager.Instance?.RequiresResearch(recipe) == true ? BuildResearchSteps() : steps;
+        researchStart = RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
+        activeSteps = researchStart ? BuildResearchSteps() : steps;
         panel = TutorialPanel.Create(transform, Skip);
         for (index = 0; index < activeSteps.Length; index++)
         {
@@ -224,6 +226,14 @@ public class FirstDayTutorial : MonoBehaviour
                     result.Add(new Step(Goal.PrepareTrial, "개인 방에서 연구하기",
                         "개인 방 연구대에서 '약한 열'과 다른 실험을 기록하세요. 작업대의 '다음'으로 이어서 실험하고 '시험 조리 추적'을 누르세요."));
                     break;
+                case Goal.BuyTools:
+                    result.Add(new Step(Goal.BuyTools, "화로 설치하기",
+                        "'경영' 담당의 설비 구매에서 화로를 사세요. 화로가 설치되면 첫 시험 조리를 시작할 수 있어요."));
+                    break;
+                case Goal.OpenStore:
+                    result.Add(new Step(Goal.OpenStore, "가게 열기",
+                        "오늘의 메뉴를 확정하고 가게 안으로 들어가세요. 영업 중에는 가게 안에서 새 주문을 받아요."));
+                    break;
                 case Goal.TakeIngredient:
                 case Goal.Cook:
                     break;
@@ -299,7 +309,7 @@ public class FirstDayTutorial : MonoBehaviour
             case Goal.Gather:
                 return StoreExpansionManager.Instance.PurchasedCookingToolCount > 0 || HasGathered;
             case Goal.BuyTools:
-                return StoreExpansionManager.Instance.PurchasedCookingToolCount >= requiredTools;
+                return researchStart ? Station != null : StoreExpansionManager.Instance.PurchasedCookingToolCount >= requiredTools;
             case Goal.ConfirmMenu:
                 return store.IsStoreOpen || store.DailyMenuConfirmed;
             case Goal.Cook:

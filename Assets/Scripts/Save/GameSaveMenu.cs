@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -121,8 +121,7 @@ public sealed class GameSaveMenu : MonoBehaviour
         main = false;
         quickSaving = false;
         ApplyPauseShade();
-        string saveHint = owner.CurrentSlot > 0 ? $"F5 슬롯 {owner.CurrentSlot} 저장" : "F5 저장 슬롯 선택";
-        Begin("잠깐 쉬어가기", $"{saveHint}  ·  F9 불러올 슬롯 선택  ·  Esc 돌아가기");
+        Begin("잠깐 쉬어가기", string.Empty);
         AddButton("계속하기", 0, owner.ResumeGame);
         AddButton("저장하기", 1, () => ShowSlots(true));
         AddButton("불러오기", 2, ConfirmLoad);
@@ -132,8 +131,7 @@ public sealed class GameSaveMenu : MonoBehaviour
 
     private void ApplyPauseShade()
     {
-        overlay.GetComponent<Image>().color = TavernUiTheme.Active
-            ? TavernUiTheme.Shade : new Color(0.065f, 0.085f, 0.10f, 0.95f);
+        TavernUiTheme.SkinModalBackdrop(overlay.GetComponent<Image>(), new Color(0.065f, 0.085f, 0.10f, 0.95f));
     }
 
     public void ConfirmLoad()

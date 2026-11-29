@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -83,6 +83,8 @@ public partial class DailyReportManager : MonoBehaviour
     private int turnedAwayCount;
     private int gradeSum;
     private int staffServed, shiftStaff;
+    private int shiftDay, shiftMonth, shiftYear;
+    private Season shiftSeason;
     internal int ShiftStaff => shiftStaff;
 
     internal void RecordStaffDelivery()
@@ -114,6 +116,17 @@ public partial class DailyReportManager : MonoBehaviour
         }
     }
     public bool IsDayInProgress => dayInProgress;
+    internal bool HasFinishedToday
+    {
+        get
+        {
+            var clock = TimeManager.Instance;
+            if (clock == null || history.Count == 0) return false;
+            var last = history[history.Count - 1];
+            return last.day == clock.CurrentDay && last.month == clock.CurrentMonth &&
+                last.season == clock.CurrentSeason && last.year == clock.CurrentYear;
+        }
+    }
 
     // 오늘의 메뉴를 쓰는 가게는 남은 손님을 기다리는 동안에도 조리와 저장을 할 수 있다.
     public bool IsClosingOrShowing => (closeOutRoutine != null && midnightClock == null) || (reportUI != null && reportUI.IsShowing);
@@ -124,6 +137,7 @@ public partial class DailyReportManager : MonoBehaviour
         leftCount = leftWithoutFoodCount, turnedAwayCount = turnedAwayCount,
         gradeSum = gradeSum, ratingAtDayStart = ratingAtDayStart,
         staffServed = staffServed, shiftStaff = shiftStaff,
+        shiftDay = shiftDay, shiftMonth = shiftMonth, shiftYear = shiftYear, shiftSeason = shiftSeason,
         history = new List<SavedDailyReport>(history), periods = CopyPeriods(), rankProgress = CaptureRank()
     };
 
@@ -135,6 +149,8 @@ public partial class DailyReportManager : MonoBehaviour
         leftWithoutFoodCount = data.leftCount; turnedAwayCount = data.turnedAwayCount;
         gradeSum = data.gradeSum; ratingAtDayStart = data.ratingAtDayStart;
         staffServed = data.staffServed; shiftStaff = data.dayInProgress ? data.shiftStaff : 0;
+        shiftDay = data.shiftDay; shiftMonth = data.shiftMonth; shiftYear = data.shiftYear; shiftSeason = data.shiftSeason;
+        if (shiftDay == 0 && dayInProgress) RecordShiftDate();
         periods = data.periods != null && data.periods.Length == StoreTraffic.PeriodCount
             ? (StorePeriodReport[])data.periods.Clone() : null;
         history.Clear();
@@ -293,12 +309,18 @@ public partial class DailyReportManager : MonoBehaviour
         closeOutRoutine = StartCoroutine(CloseOutDayRoutine());
     }
 
-    // 자정까지 정산하지 못했으면 바로 정산한다.
+    // 자정에 주문이나 식사가 남았으면 기존 영업일의 정산을 미룹니다.
     private void HandleMidnight(int completedDay, int completedMonth, Season completedSeason, int completedYear)
     {
+        if (!dayInProgress) return;
+        if (CustomerNPC.HasUnfinishedService())
+        {
+            StartCloseOut();
+            return;
+        }
         if (closeOutRoutine != null) StopCoroutine(closeOutRoutine);
         closeOutRoutine = null;
-        FinishDay(completedDay, completedMonth, completedSeason, completedYear);
+        FinishDay(shiftDay, shiftMonth, shiftSeason, shiftYear);
     }
 
     private void FinishDay(int day, int month, Season season, int year)
@@ -306,6 +328,7 @@ public partial class DailyReportManager : MonoBehaviour
         if (!dayInProgress) return;
 
         dayInProgress = false;
+        storeManager?.ClearPreviousDaySales();
         var staff = storeManager?.Staff;
         int staffWages = staff?.SettleWages(shiftStaff) ?? 0;
         shiftStaff = 0;
@@ -342,7 +365,18 @@ public partial class DailyReportManager : MonoBehaviour
         ratingAtDayStart = StoreRatingManager.Instance != null
             ? StoreRatingManager.Instance.CurrentRating
             : 0f;
+        RecordShiftDate();
         dayInProgress = true;
+    }
+
+    private void RecordShiftDate()
+    {
+        var clock = TimeManager.Instance;
+        if (clock == null) return;
+        shiftDay = clock.CurrentDay;
+        shiftMonth = clock.CurrentMonth;
+        shiftSeason = clock.CurrentSeason;
+        shiftYear = clock.CurrentYear;
     }
 
     /// 마감 후 남은 손님이 식사와 계산을 마칠 때까지 기다렸다가 정산합니다.
@@ -351,23 +385,21 @@ public partial class DailyReportManager : MonoBehaviour
         // 마감으로 돌려보낸 손님까지 집계된 뒤에 시작한다.
         yield return null;
 
-        if (waitForRemainingCustomers)
-        {
-            float deadline = Time.time + maximumWaitSeconds;
-
-            while (Time.time < deadline && AnyCustomerRemaining())
-            {
-                yield return new WaitForSeconds(0.5f);
-            }
-        }
-
         if (midnightClock != null)
         {
+            while (CustomerNPC.HasUnfinishedService()) yield return new WaitForSeconds(0.5f);
             // 조리 화면이나 대화창 위에 겹쳐 뜨지 않게 한다.
             while (Manager.Instance != null && Manager.Instance.isInteracting) yield return null;
             closeOutRoutine = null;
-            FinishDay(midnightClock.CurrentDay, midnightClock.CurrentMonth, midnightClock.CurrentSeason, midnightClock.CurrentYear);
+            FinishDay(shiftDay, shiftMonth, shiftSeason, shiftYear);
             yield break;
+        }
+
+        if (waitForRemainingCustomers)
+        {
+            float deadline = Time.time + maximumWaitSeconds;
+            while (Time.time < deadline && AnyCustomerRemaining())
+                yield return new WaitForSeconds(0.5f);
         }
 
         dayInProgress = false;

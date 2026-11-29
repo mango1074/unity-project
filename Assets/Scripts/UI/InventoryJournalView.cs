@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 /// Places the existing inventory and equipment controls in the common journal frame.
@@ -16,6 +16,7 @@ internal sealed class InventoryJournalView
     private readonly Button handAction;
     private readonly Text handActionLabel;
     private readonly Text handStatus;
+    private readonly RectTransform handControls;
     private int lastUsed = -1;
     private int? lastMoney;
     private bool slotsFramed;
@@ -106,16 +107,13 @@ internal sealed class InventoryJournalView
             Label(gear, slot.name + "Label", caption, 108, row, 127, 66, 19, TavernUiTheme.Ink, font);
         }
 
-        float helpWidth = size.x - 80;
-        var help = MakeRect(Window, "Controls", 40, 562, helpWidth, 83);
-        TavernUiTheme.SkinSolidInset(help.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
-
         if (inventory.UsesCursorSelection)
         {
-            Label(help, "Pickup", "좌클릭  묶음 이동   ·   휠 클릭  손에 들기   ·   장비 칸 클릭  장착   ·   Esc  취소",
-                18, 5, helpWidth - 200, 35, 17, TavernUiTheme.Ink, font);
-            handStatus = Label(help, "HandStatus", "", 18, 40, helpWidth - 200, 33, 17, TavernUiTheme.Ink, font);
-            var actionRect = MakeRect(help, "HandAction", helpWidth - 168, 18, 150, 47);
+            float controlsWidth = size.x - 80;
+            handControls = MakeRect(Window, "HandControls", 40, 568, controlsWidth, 66);
+            TavernUiTheme.SkinSolidInset(handControls.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
+            handStatus = Label(handControls, "HandStatus", "", 18, 0, controlsWidth - 200, 66, 17, TavernUiTheme.Ink, font);
+            var actionRect = MakeRect(handControls, "HandAction", controlsWidth - 168, 9, 150, 47);
             var image = actionRect.gameObject.AddComponent<Image>();
             handAction = actionRect.gameObject.AddComponent<Button>();
             handAction.targetGraphic = image;
@@ -133,13 +131,7 @@ internal sealed class InventoryJournalView
             icon.enabled = icon.sprite != null;
             handActionLabel = Label(actionRect, "Label", "손에 들기", 49, 0, 85, 47, 19, TavernUiTheme.Ink, font);
             handActionLabel.alignment = TextAnchor.MiddleCenter;
-        }
-        else
-        {
-            Label(help, "Pickup", "좌클릭  손에 들기·교체   ·   같은 묶음이나 빈 칸 좌클릭  내려놓기",
-                18, 5, 950, 35, 18, TavernUiTheme.Ink, font);
-            Label(help, "Unequip", "장비를 들고 맞는 칸 클릭  장착·교체   ·   빈손으로 클릭  해제   ·   Esc  닫기",
-                18, 40, 950, 33, 17, TavernUiTheme.Ink, font);
+            handControls.gameObject.SetActive(false);
         }
     }
 
@@ -202,8 +194,10 @@ internal sealed class InventoryJournalView
 
         string status = inventory.CursorStatus ??
             (selected != null ? $"집은 묶음  {selected.item.itemName} ×{selected.count:N0}"
-                : held != null ? $"손에 든 아이템  {held.itemName}" : "손에 든 아이템 없음");
+                : held != null ? $"손에 든 아이템  {held.itemName}" : string.Empty);
         if (handStatus.text != status) handStatus.text = status;
+        bool visible = canUse || !string.IsNullOrEmpty(status);
+        if (handControls.gameObject.activeSelf != visible) handControls.gameObject.SetActive(visible);
     }
 
     private static RectTransform Section(RectTransform parent, string name, string caption,

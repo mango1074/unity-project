@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -40,10 +40,10 @@ public class PlayerStatsWindow : MonoBehaviour
     internal void AttachJournal(JournalMenu owner)
     {
         journal = owner;
-        var footer = window != null ? window.Find("Footer")?.GetComponent<Text>() : null;
-        if (footer != null) footer.text = "Esc 닫기   ·   메뉴를 연 동안 게임 일시정지";
+        window?.Find("Footer")?.gameObject.SetActive(false);
+        window?.Find("FooterLine")?.gameObject.SetActive(false);
         var label = closeButton != null ? closeButton.GetComponentInChildren<Text>(true) : null;
-        if (label != null) label.text = "닫기 [Esc]";
+        if (label != null) label.text = "닫기";
     }
 
     internal void SetJournalVisible(bool visible)

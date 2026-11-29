@@ -92,21 +92,21 @@ public sealed partial class GameSaveManager
             if (!saved.Exists(x => x.id == pair.Key)) pair.Value.RestoreStarterEquipmentState(false);
     }
 
-    private void RecoverLegacyPreparedDishes(GameSaveData data)
+    private void RecoverLegacyPreparedDishes(GameSaveData data, bool counterDishRestored)
     {
         if (StoreManager.Instance?.UsesDailyMenu != true) return;
         var entries = data.chests?.Find(chest => chest.id == LegacyPreparationStorageId)?.items;
-        if (entries == null && data.servingCounterItem?.hasItem == true)
-            entries = new List<SavedItem> { data.servingCounterItem };
-        if (entries == null || entries.Count == 0) return;
+        int count = entries?.Count ?? 0;
+        for (int i = 0; i < count; i++)
+            RecoverStoredDish(entries[i], RecoveryPosition(data.playerPosition, i));
+        if (!counterDishRestored && data.servingCounterItem?.hasItem == true)
+            RecoverStoredDish(data.servingCounterItem, RecoveryPosition(data.playerPosition, count));
+    }
 
-        for (int i = 0; i < entries.Count; i++)
-        {
-            // Scatter leftover stacks near the character's load position.
-            float angle = i * 2.4f;
-            var offset = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.65f;
-            RecoverStoredDish(entries[i], data.playerPosition + offset);
-        }
+    private static Vector3 RecoveryPosition(Vector3 origin, int index)
+    {
+        float angle = index * 2.4f;
+        return origin + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.65f;
     }
 
     private void RecoverStoredDish(SavedItem entry, Vector3 overflowPosition)

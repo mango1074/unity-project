@@ -307,7 +307,19 @@ public class CustomerSpawner : MonoBehaviour
         }
         else
             customer.SetOrderMenu(orderSource, fallbackMenu);
+        customer.VisitSpawner = this;
         customer.Initialize(moneyManager, queuePoint, exitPoint, queueDirection, queueSpacing);
+    }
+
+    internal bool RestoreCustomer(StoreManager store, CookingRecipe recipe, SavedGuest guest, TableSlot seat)
+    {
+        if (customerPrefab == null) return false;
+        var customer = Instantiate(customerPrefab, guest.position, Quaternion.identity, customerParent);
+        customer.VisitSpawner = this;
+        customer.Initialize(moneyManager, queuePoint, exitPoint, queueDirection, queueSpacing);
+        customer.SetDailyMenuRecipe(recipe, store);
+        customer.RestoreVisit(guest, seat);
+        return true;
     }
 
     private void OnDisable()

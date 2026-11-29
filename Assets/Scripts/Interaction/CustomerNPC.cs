@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -72,6 +72,10 @@ public class CustomerNPC : MonoBehaviour
     private Rigidbody2D body;
     private Collider2D movementCollider;
     private Coroutine eatingRoutine;
+    private float mealEndsAt;
+    private bool restoredVisit;
+    internal TableSlot VisitSeat => targetTableSlot;
+    internal CustomerSpawner VisitSpawner { get; set; }
     private Vector2 moveDirection;
     private Vector2 lastMoveDirection = Vector2.down;
     private readonly List<Vector2> movementPath = new List<Vector2>();
@@ -153,7 +157,7 @@ public class CustomerNPC : MonoBehaviour
             StoreExpansionManager.Instance.StateChanged += HandleStoreLayoutChanged;
         }
 
-        ChooseRandomTableSlot();
+        if (!restoredVisit) ChooseRandomTableSlot();
     }
 
     public void Initialize(
@@ -179,6 +183,74 @@ public class CustomerNPC : MonoBehaviour
         menuOrderStore = store;
         store.ReserveMenuOrder(recipe);
     }
+
+    internal SavedGuest CaptureVisit()
+    {
+        if (!isActiveAndEnabled || menuOrderStore == null || dailyMenuRecipe == null || state == CustomerState.Leaving) return null;
+        int sequence = state == CustomerState.WaitingForFood ? orderingCustomers.IndexOf(this) : waitingCustomers.IndexOf(this);
+        return new SavedGuest
+        {
+            recipeId = dailyMenuRecipe.RecipeId,
+            phase = (SavedGuestPhase)state,
+            position = body.position,
+            sequence = Mathf.Max(0, sequence),
+            appearance = GetComponent<CustomerAppearanceRandomizer>()?.AppearanceIndex ?? -1,
+            patience = Mathf.Max(0, patienceRemaining),
+            totalPatience = orderPatienceDuration,
+            orderAge = order == null ? 0f : Mathf.Max(0f, Time.time - order.OrderedTime),
+            mealRemaining = state == CustomerState.Eating ? Mathf.Max(0f, mealEndsAt - Time.time) : 0f,
+            servedWaitRatio = servedWaitRatio,
+            arrival = (int?)arrivalPeriod ?? -1, startRush = (int?)orderRushPeriod ?? -1, servedRush = (int?)servedRushPeriod ?? -1
+        };
+    }
+
+    internal void RestoreVisit(SavedGuest guest, TableSlot seat)
+    {
+        restoredVisit = true;
+        body.position = guest.position;
+        GetComponent<CustomerAppearanceRandomizer>()?.RestoreAppearance(guest.appearance);
+        arrivalPeriod = ReadPeriod(guest.arrival);
+        orderRushPeriod = ReadPeriod(guest.startRush);
+        servedRushPeriod = ReadPeriod(guest.servedRush);
+        servedWaitRatio = guest.servedWaitRatio;
+        state = (CustomerState)guest.phase;
+
+        if (guest.phase < SavedGuestPhase.MovingToTable)
+        {
+            waitingCustomers.Add(this);
+            return;
+        }
+        if (seat == null || !seat.RestoreReservation(this))
+        {
+            if (menuOrderStore?.IsStoreOpen == true && queuePoint != null) MoveToQueueOrLeave();
+            else
+            {
+                DailyReportManager.Instance?.RecordCustomerTurnedAway(arrivalPeriod);
+                StartLeaving();
+            }
+            return;
+        }
+
+        targetTableSlot = seat;
+        if (state == CustomerState.MovingToTable) return;
+        body.position = seat.SeatPosition;
+        transform.position = seat.SeatPosition;
+        order = new CustomerOrder(dailyMenuRecipe.ResultItem, dailyMenuRecipe, orderedTime: Time.time - guest.orderAge);
+        orderPatienceDuration = Mathf.Max(1f, guest.totalPatience);
+        patienceRemaining = guest.patience;
+        FaceTable();
+        if (state == CustomerState.Eating && order.Matches(seat.CurrentItem))
+        {
+            eatingRoutine = StartCoroutine(EatRoutine(guest.mealRemaining));
+            return;
+        }
+        state = CustomerState.WaitingForFood;
+        orderingCustomers.Add(this);
+        orderBubble?.Show(order.Icon);
+        patienceBar?.SetRatio(PatienceRatio);
+    }
+
+    private static StoreTrafficPeriod? ReadPeriod(int value) => value < 0 ? null : (StoreTrafficPeriod?)value;
 
     private void FinishMenuOrder(bool sold = false)
     {
@@ -303,9 +375,11 @@ public class CustomerNPC : MonoBehaviour
 
     private void MoveToQueueOrLeave()
     {
-        if (queuePoint == null)
+        if (queuePoint == null || menuOrderStore?.IsStoreOpen == false)
         {
-            state = CustomerState.Leaving;
+            if (menuOrderStore?.IsStoreOpen == false)
+                DailyReportManager.Instance?.RecordCustomerTurnedAway(arrivalPeriod);
+            StartLeaving();
             return;
         }
 
@@ -607,15 +681,16 @@ public class CustomerNPC : MonoBehaviour
             patienceBar.Hide();
         }
 
-        eatingRoutine = StartCoroutine(EatRoutine());
+        eatingRoutine = StartCoroutine(EatRoutine(eatTime));
     }
 
-    private IEnumerator EatRoutine()
+    private IEnumerator EatRoutine(float duration)
     {
         state = CustomerState.Eating;
         SetIdleAnimation();
+        mealEndsAt = Time.time + duration;
 
-        yield return new WaitForSeconds(eatTime);
+        yield return new WaitForSeconds(duration);
 
         eatingRoutine = null;
         FinishMeal();
@@ -668,31 +743,12 @@ public class CustomerNPC : MonoBehaviour
         StartLeaving();
     }
 
-    internal static void FinishServiceForSleep()
+    internal static bool HasUnfinishedService()
     {
         foreach (var customer in FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude))
-        {
-            if (customer.state == CustomerState.WaitingForFood) customer.TryEatFood();
-            switch (customer.state)
-            {
-                case CustomerState.Eating:
-                    if (customer.eatingRoutine != null) customer.StopCoroutine(customer.eatingRoutine);
-                    customer.eatingRoutine = null;
-                    customer.FinishMeal();
-                    break;
-                case CustomerState.WaitingForFood:
-                    customer.LeaveWithoutFood();
-                    break;
-                case CustomerState.Leaving:
-                    break;
-                default:
-                    DailyReportManager.Instance?.RecordCustomerTurnedAway(customer.arrivalPeriod);
-                    customer.StartLeaving();
-                    break;
-            }
-            customer.gameObject.SetActive(false);
-            Destroy(customer.gameObject);
-        }
+            if (customer.state is CustomerState.MovingToTable or CustomerState.WaitingForFood or CustomerState.Eating)
+                return true;
+        return false;
     }
 
     private void MoveToExit()

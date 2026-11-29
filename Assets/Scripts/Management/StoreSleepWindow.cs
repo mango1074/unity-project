@@ -1,14 +1,13 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 internal sealed class StoreSleepWindow
 {
-    private static readonly Color FatigueInk = new Color32(133, 62, 38, 255);
     private readonly GameObject root;
     private readonly Text currentTime, wakeTime, sleepDuration, outcome, note, sleepButtonText;
-    private readonly Button earlier, later;
+    private readonly Button earlier, later, sleepButton;
     internal bool IsOpen => root.activeSelf;
 
     internal StoreSleepWindow(Transform parent, Sprite bed, Action<int> changeHour, Action sleep, Action close)
@@ -22,13 +21,14 @@ internal sealed class StoreSleepWindow
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 800);
         scaler.matchWidthOrHeight = 1f;
+        TavernUiTheme.ConfigureCanvas(scaler);
         var backdrop = new GameObject("Dim", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
         backdrop.transform.SetParent(root.transform, false);
         var backdropRect = backdrop.rectTransform;
         backdropRect.anchorMin = Vector2.zero;
         backdropRect.anchorMax = Vector2.one;
         backdropRect.offsetMin = backdropRect.offsetMax = Vector2.zero;
-        backdrop.color = new Color(0.12f, 0.07f, 0.04f, 0.54f);
+        TavernUiTheme.SkinModalBackdrop(backdrop, new Color(0.12f, 0.07f, 0.04f, 0.54f));
 
         var font = GameFonts.Resolve(null);
         var frame = StoreEditorControls.Rect(backdropRect, "Bedside", 0, 0, 546, 374);
@@ -60,8 +60,8 @@ internal sealed class StoreSleepWindow
         sleepDuration = StoreEditorControls.Label(resultFrame, "Duration", "", font, 12, 5, 460, 32, 19, TavernUiTheme.Ink);
         outcome = StoreEditorControls.Label(resultFrame, "Outcome", "", font, 12, 36, 460, 31, 17, TavernUiTheme.Ink);
         note = StoreEditorControls.Label(paper, "Notice", "", font, 23, 214, 478, 42, 15, TavernUiTheme.Ink);
-        var confirm = StoreEditorControls.Button(paper, "Sleep", "자기", font, 94, 257, 336, 37, sleep);
-        sleepButtonText = confirm.GetComponentInChildren<Text>();
+        sleepButton = StoreEditorControls.Button(paper, "Sleep", "자기", font, 94, 257, 336, 37, sleep);
+        sleepButtonText = sleepButton.GetComponentInChildren<Text>();
         root.SetActive(false);
     }
 
@@ -77,7 +77,7 @@ internal sealed class StoreSleepWindow
     }
 
     internal void SetTime(string now, string wake, string duration, SleepFatigue fatigue, SleepFatigue current,
-        bool closing, bool confirming, bool canDecrease, bool canIncrease)
+        bool closing, bool confirming, bool remaining, bool canDecrease, bool canIncrease)
     {
         currentTime.text = $"현재 {now}";
         wakeTime.text = wake;
@@ -85,12 +85,20 @@ internal sealed class StoreSleepWindow
         outcome.text = fatigue.IsActive
             ? $"피로  {StoreBedroom.FormatDuration(fatigue.RemainingMinutes)} 동안 채집 속도 -{fatigue.PenaltyPercent}%"
             : "피로 없이 일어나요.";
-        outcome.color = fatigue.IsActive ? FatigueInk : TavernUiTheme.Ink;
-        note.text = confirming
-            ? "남은 손님은 계산하거나 떠나요. 서빙 전인 주문은 평판에 반영돼요."
-            : closing ? "지금 자면 오늘 영업을 마감해요."
-            : current.IsActive ? $"현재 피로가 {StoreBedroom.FormatDuration(current.RemainingMinutes)} 남아 있어요." : "";
-        sleepButtonText.text = confirming ? "마감하고 자기" : closing ? "영업 마감 후 자기" : "자기";
+        outcome.color = fatigue.IsActive ? TavernUiTheme.WarningInk : TavernUiTheme.Ink;
+        if (closing)
+        {
+            string penalty = $"조기 마감 시 평점 −{StoreRatingManager.EarlyCloseRatingCost:0.0}";
+            note.text = remaining ? penalty + "\n남은 손님을 응대한 뒤 잘 수 있어요." : penalty;
+            sleepButtonText.text = confirming ? (remaining ? "조기 마감" : "마감하고 자기") : "영업 마감 후 자기";
+        }
+        else
+        {
+            note.text = remaining ? "남은 손님을 응대한 뒤 잘 수 있어요."
+                : current.IsActive ? $"현재 피로가 {StoreBedroom.FormatDuration(current.RemainingMinutes)} 남아 있어요." : "";
+            sleepButtonText.text = "자기";
+        }
+        sleepButton.interactable = closing || !remaining;
         earlier.interactable = canDecrease;
         later.interactable = canIncrease;
     }

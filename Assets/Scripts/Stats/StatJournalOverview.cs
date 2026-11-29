@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -94,7 +94,6 @@ internal sealed class StatJournalOverview
             values[i] = Label(row, "Value", "", 249, 0, 120, 45, 20, TavernUiTheme.Cream, TextAnchor.MiddleRight);
             bonuses[i] = Label(row, "Modifier", "", 377, 0, 99, 45, 15, Green, TextAnchor.MiddleRight);
         }
-        Label(root, "StatsKey", "색 숫자 · 장비와 음식이 바꾼 수치", Left + 8, 634, ColumnWidth - 16, 20, 13, TavernUiTheme.Ink);
 
         Heading(root, "GearHeader", "장착 장비", icons[8], Right, 181, ColumnWidth);
         for (int i = 0; i < gearIcons.Length; i++)
@@ -131,9 +130,8 @@ internal sealed class StatJournalOverview
         foodScroll.horizontal = false;
         foodScroll.movementType = ScrollRect.MovementType.Clamped;
         foodScroll.scrollSensitivity = 32;
-        emptyLabel = Label(viewport, "Empty", "적용 중인 음식 효과가 없어요.\n음식을 손에 들고 F로 먹을 수 있어요.", 14, 0, FoodContentWidth - 28, FoodContentHeight,
+        emptyLabel = Label(viewport, "Empty", "적용 중인 음식 효과가 없어요.", 14, 0, FoodContentWidth - 28, FoodContentHeight,
             16, Muted, TextAnchor.MiddleCenter);
-        Label(root, "FoodKey", "효과 카드에 마우스를 올려 상세 보기", Right + 8, 634, ColumnWidth - 16, 20, 13, TavernUiTheme.Ink);
 
         tooltip = Wood(root, "FoodTooltip", Right, 258, ColumnWidth, 126);
         tipTitle = Label(tooltip, "Title", "", 14, 6, ColumnWidth - 28, 23, 17, TavernUiTheme.Gold);
@@ -149,8 +147,6 @@ internal sealed class StatJournalOverview
         Align(parent, "Eyebrow", 32, 19);
         Align(parent, "Title", 32, 34);
         Align(parent, "CloseButton", parent.rect.width - 141, 27);
-        Align(parent, "FooterLine", Left, 665, Right + ColumnWidth - Left);
-        Align(parent, "Footer", Left, 672, Right + ColumnWidth - Left);
     }
 
     private static void Align(RectTransform parent, string name, float x, float y, float? width = null)

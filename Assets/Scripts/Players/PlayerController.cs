@@ -1,6 +1,6 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
-using System.Collections;
+using System.Collections.Generic;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Animator))]
@@ -16,6 +16,8 @@ public class PlayerController : MonoBehaviour
         ? movementFootCollider.bounds.center : transform.position;
     public float MovementSpeedMultiplier => WaterSlowArea.GetMultiplier(FootPosition);
 
+    private const float WallClearance = 0.01f;
+    private readonly List<RaycastHit2D> movementHits = new List<RaycastHit2D>(8);
     private Rigidbody2D rb;
     private Animator animator;
     private Vector2 moveInput;
@@ -69,8 +71,62 @@ public class PlayerController : MonoBehaviour
         }
         float currentSpeed = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.moveSpeed : moveSpeed;
         currentSpeed *= MovementSpeedMultiplier;
-        rb.MovePosition(rb.position + moveInput * currentSpeed * Time.fixedDeltaTime);
+        MoveWithCollisions(moveInput * currentSpeed * Time.fixedDeltaTime);
         previousPosition = rb.position;
+    }
+
+    private void MoveWithCollisions(Vector2 displacement)
+    {
+        if (displacement == Vector2.zero || movementFootCollider == null || !movementFootCollider.enabled)
+        {
+            rb.MovePosition(rb.position + displacement);
+            return;
+        }
+
+        var filter = new ContactFilter2D { useTriggers = false };
+        int layerMask = Physics2D.GetLayerCollisionMask(movementFootCollider.gameObject.layer);
+        filter.SetLayerMask(layerMask);
+        Vector2 movement = SweepMovement(displacement, filter, out Vector2 wallNormal);
+        if (wallNormal != Vector2.zero)
+        {
+            Vector2 remainder = displacement - movement;
+            Vector2 slide = remainder - wallNormal * Mathf.Min(0f, Vector2.Dot(remainder, wallNormal));
+            // Check the combined step from the same start so sliding cannot cut through a corner.
+            movement = SweepMovement(movement + slide, filter, out _);
+        }
+
+        rb.MovePosition(rb.position + movement);
+    }
+
+    private Vector2 SweepMovement(Vector2 displacement, ContactFilter2D filter, out Vector2 wallNormal)
+    {
+        wallNormal = Vector2.zero;
+        float distance = displacement.magnitude;
+        if (distance <= Mathf.Epsilon) return Vector2.zero;
+
+        Vector2 direction = displacement / distance;
+        float allowedDistance = distance;
+        movementFootCollider.Cast(direction, filter, movementHits, distance + WallClearance);
+        foreach (var hit in movementHits)
+        {
+            if (hit.collider == null || Physics2D.GetIgnoreCollision(movementFootCollider, hit.collider)) continue;
+
+            Vector2 normal = hit.normal;
+            if (hit.distance <= 0f)
+            {
+                // A cast starting inside a shape reports a synthetic normal. Allow moving out of contact.
+                var separation = movementFootCollider.Distance(hit.collider);
+                if (separation.isValid) normal = -separation.normal;
+            }
+            if (Vector2.Dot(direction, normal) >= -0.0001f) continue;
+
+            float safeDistance = Mathf.Max(0f, hit.distance - WallClearance);
+            if (safeDistance >= allowedDistance) continue;
+            allowedDistance = safeDistance;
+            wallNormal = normal;
+        }
+
+        return direction * allowedDistance;
     }
 
     private void ReadMoveInput()
@@ -116,7 +172,7 @@ public class PlayerController : MonoBehaviour
     {
         Vector2 knifePos = Manager.Instance.knifeStuck.transform.position;
         Vector2 direction = (knifePos - (Vector2)rb.position).normalized;
-        rb.MovePosition(rb.position + direction * goToKnifeSpeed * Time.fixedDeltaTime);
+        MoveWithCollisions(direction * goToKnifeSpeed * Time.fixedDeltaTime);
         float movedDistance = Vector2.Distance(rb.position, previousPosition); // 이동 전후 위치 차이
         float expectedDistance = goToKnifeSpeed * Time.fixedDeltaTime; // 예상 위치 차이
 

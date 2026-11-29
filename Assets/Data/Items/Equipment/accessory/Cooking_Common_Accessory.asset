@@ -17,7 +17,7 @@ MonoBehaviour:
   itemName: "\uACAC\uC2B5 \uC694\uB9AC\uC0AC \uD0C0\uC774\uBA38"
   description: "\uC12C\uC138\uD55C \uC190\uB180\uB9BC\uACFC \uC548\uC815\uC801\uC778
     \uBD88 \uC870\uC808\uC744 \uB3D5\uB294 \uC8FC\uBC29 \uC7A5\uBE44\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21300000, guid: fc38725afd9df0e4cbc2cc03a0bea2ea, type: 3}
+  icon: {fileID: 21300000, guid: d277d37468a290349b1cd23fca9d2967, type: 3}
   recipeToUnlock: {fileID: 0}
   effectType: 0
   price: 35

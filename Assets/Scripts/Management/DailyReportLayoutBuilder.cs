@@ -40,7 +40,7 @@ public static class DailyReportLayoutBuilder
         window.sizeDelta = new Vector2(640f, 440f);
         if (Application.isPlaying)
         {
-            TavernUiTheme.SkinPanel(window.GetComponent<Image>());
+            TavernUiTheme.SkinLedger(window);
             TavernUiTheme.AddCornerHerbs(window);
         }
 

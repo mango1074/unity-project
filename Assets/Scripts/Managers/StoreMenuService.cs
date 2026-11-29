@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,6 +6,10 @@ using UnityEngine;
 public sealed class StoreMenuServiceSave
 {
     public bool intakePaused;
+    public int openHour, closeHour, lastServiceDate;
+
+    internal bool HasScheduledHours => openHour >= 0 && openHour < closeHour && closeHour <= 24;
+    internal bool IsScheduleValid => lastServiceDate >= 0 && ((openHour == 0 && closeHour == 0) || HasScheduledHours);
     public List<StoreMenuBatchSave> batches = new List<StoreMenuBatchSave>();
 }
 
@@ -44,7 +48,7 @@ public partial class StoreManager
 
     internal void ChangePortionLimit(CookingRecipe recipe, int change)
     {
-        if (!UsesDailyMenu || IsStoreOpen || !dailyMenu.Contains(recipe)) return;
+        if (!CanEditDailyMenu || !dailyMenu.Contains(recipe)) return;
         var batch = BatchFor(recipe);
         batch.Limit = Mathf.Clamp(batch.Limit + change, 0, MaxPortionLimit);
         DailyMenuConfirmed = false;
@@ -64,13 +68,28 @@ public partial class StoreManager
 
     private void ResetMenuSales(int day, int month, Season season, int year)
     {
+        if (UsesDailyMenu) ClearMenuConfirmation();
+        if (DailyReportManager.Instance?.IsDayInProgress != true) ClearSoldCounts();
+    }
+
+    internal void ClearPreviousDaySales()
+    {
+        if (lastServiceDate != CurrentServiceDate) ClearSoldCounts();
+    }
+
+    private void ClearSoldCounts()
+    {
         foreach (var batch in menuBatches.Values) batch.Sold = 0;
     }
 
     internal StoreMenuServiceSave CaptureMenuService()
     {
         if (!UsesDailyMenu) return null;
-        var data = new StoreMenuServiceSave { intakePaused = IsOrderIntakePaused };
+        var data = new StoreMenuServiceSave
+        {
+            intakePaused = IsOrderIntakePaused,
+            openHour = PlannedOpenHour, closeHour = PlannedCloseHour, lastServiceDate = lastServiceDate
+        };
         foreach (var pair in menuBatches)
         {
             if (pair.Value.Limit == 0 && pair.Value.Sold == 0) continue;
@@ -85,6 +104,9 @@ public partial class StoreManager
     private void RestoreMenuService(StoreMenuServiceSave data)
     {
         menuBatches.Clear();
+        scheduledOpenHour = data?.HasScheduledHours == true ? data.openHour : (int?)null;
+        scheduledCloseHour = data?.HasScheduledHours == true ? data.closeHour : (int?)null;
+        lastServiceDate = data?.lastServiceDate ?? 0;
         SetRestoredOrderIntakePause(data?.intakePaused == true);
         var database = RecipeBookManager.Instance?.Database;
         if (data == null || database == null) return;

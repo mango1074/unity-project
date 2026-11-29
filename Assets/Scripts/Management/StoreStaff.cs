@@ -46,6 +46,7 @@ internal sealed class StoreStaff : MonoBehaviour
     private TableSlot counter;
     private StoreExpansionManager expansion;
     private Employee carrying;
+    private bool deliveryBlocked;
     private static Sprite cleaningCloth;
 
     private static DailyReportManager Reports => DailyReportManager.Instance;
@@ -90,6 +91,41 @@ internal sealed class StoreStaff : MonoBehaviour
         Employees--;
         message = $"홀 직원 {Employees}명 · 하루 예상 급여 {ScheduledWages:N0}원";
         return true;
+    }
+
+    internal string CounterStatus
+    {
+        get
+        {
+            if (counter == null || !counter.isActiveAndEnabled) return null;
+            if (carrying != null) return carrying.PickedUp ? "접시 운반 중" : "직원이 가져가는 중";
+            if (counter.CurrentItem == null) return "완성 요리를 올려 주세요";
+            if (Employees == 0) return "홀 직원 고용 필요";
+            if (UnpaidWages > 0) return "미지급 급여 · 직원 휴무";
+            if (Reports?.IsDayInProgress != true) return "영업 대기";
+            if (!HasMatchingCounterOrder(counter.CurrentItem)) return "맞는 주문 없음";
+            if (deliveryBlocked) return "서빙 동선 막힘";
+            return "직원 배정 대기";
+        }
+    }
+
+    private static bool HasMatchingCounterOrder(Item dish)
+    {
+        foreach (var customer in CustomerNPC.OrderingCustomers)
+            if (customer != null && customer.CanReceiveStaffDish(customer.OrderTable, dish)) return true;
+        return false;
+    }
+
+    internal bool TryPayOverdue(out string message)
+    {
+        if (!CanEditRoster) { message = "영업과 마감이 끝난 뒤 지급할 수 있어요."; return false; }
+        if (UnpaidWages == 0) { message = "밀린 급여가 없어요."; return false; }
+        if (MoneyManager.Instance?.CanAfford(UnpaidWages) != true)
+        { message = $"미지급 급여 {UnpaidWages:N0}원을 지급하려면 소지금이 더 필요해요."; return false; }
+
+        int paid = PayOutstanding();
+        message = $"미지급 급여 {paid:N0}원을 지급했어요. 다음 영업부터 직원이 근무해요.";
+        return paid > 0;
     }
 
     internal int BeginShift() => UnpaidWages == 0 ? Employees : 0;
@@ -189,6 +225,7 @@ internal sealed class StoreStaff : MonoBehaviour
 
     private void DispatchWork()
     {
+        deliveryBlocked = false;
         if (actors.Count == 0) return;
         var seats = StoreExpansionManager.Instance?.GetAvailableTableSlots();
         foreach (var employee in actors)
@@ -213,9 +250,13 @@ internal sealed class StoreStaff : MonoBehaviour
         foreach (var customer in CustomerNPC.OrderingCustomers)
         {
             var seat = customer != null ? customer.OrderTable : null;
-            if (seat == null || !customer.CanReceiveStaffDish(seat, dish) ||
-                !TryWorkPath(employee, counter.transform.position, out var pickup)) continue;
-            if (!TryWorkPath(pickup[pickup.Count - 1], seat.SeatPosition, out _)) continue;
+            if (seat == null || !customer.CanReceiveStaffDish(seat, dish)) continue;
+            if (!TryWorkPath(employee, counter.transform.position, out var pickup) ||
+                !TryWorkPath(pickup[pickup.Count - 1], seat.SeatPosition, out _))
+            {
+                deliveryBlocked = true;
+                continue;
+            }
             Assign(employee, Work.Serve, seat, pickup);
             employee.Customer = customer;
             employee.Dish = dish;

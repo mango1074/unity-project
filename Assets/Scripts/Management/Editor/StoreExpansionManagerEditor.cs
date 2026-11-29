@@ -32,7 +32,7 @@ public sealed class StoreExpansionManagerEditor : Editor
                 messageType = manager.TryExpandImmediatelyForTest(out message) ? MessageType.Info : MessageType.Warning;
         }
 
-        var next = ready ? manager.GetCookingTool(manager.PurchasedCookingToolCount) : null;
+        var next = ready ? manager.GetCookingTool(manager.NextCookingToolIndex) : null;
         using (new EditorGUI.DisabledScope(!ready || next == null))
         {
             string label = next != null ? $"{next.DisplayName} 즉시 구매" : ready ? "구매할 다음 도구 없음" : "다음 조리 도구 즉시 구매";

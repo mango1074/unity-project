@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -9,7 +9,6 @@ internal sealed class SaveJournalView
     private readonly JournalMenu journal;
     private readonly Font font;
     private readonly RectTransform panel;
-    private const string Guide = "기존 저장에 덮어쓰거나 진행을 불러올 때는 먼저 확인합니다.";
     private readonly Text status;
     private readonly SlotRow[] slots = new SlotRow[GameSaveManager.SlotCount];
     private SlotRow pendingSlot;
@@ -38,13 +37,11 @@ internal sealed class SaveJournalView
         var header = Wood(Window, "Header", 14, 14, size.x - 28, 66);
         Label(header, "Title", "세이브 · 로드", 19, 0, 500, 66, 30, TavernUiTheme.Cream);
         MakeButton(header, "Close", "닫기", size.x - 126, 15, 83, 36, CloseOrCancel);
-        Label(Window, "Guide", "슬롯을 골라 현재 진행을 저장하거나 이전 진행을 불러올 수 있어요.",
-            40, 99, size.x - 80, 38, 19, TavernUiTheme.Ink);
 
         for (int i = 0; i < slots.Length; i++)
         {
             int slot = i + 1;
-            var row = Wood(Window, "Slot" + slot, 40, 150 + i * 131, size.x - 80, 115);
+            var row = Wood(Window, "Slot" + slot, 40, 110 + i * 131, size.x - 80, 115);
             var number = Rect(row, "Number", 15, 18, 83, 79);
             TavernUiTheme.SkinInset(number.gameObject.AddComponent<Image>());
             Label(number, "Label", slot.ToString("00"), 0, 0, 83, 79, 31, TavernUiTheme.Ink, TextAnchor.MiddleCenter);
@@ -60,13 +57,17 @@ internal sealed class SaveJournalView
             };
             var buttons = slots[i];
             buttons.ConfirmLabel = buttons.Confirm.GetComponentInChildren<Text>();
+            buttons.Detail.resizeTextForBestFit = true;
+            buttons.Detail.resizeTextMinSize = 13;
+            buttons.Detail.resizeTextMaxSize = 16;
             buttons.Cancel.gameObject.SetActive(false);
             buttons.Confirm.gameObject.SetActive(false);
         }
 
-        var notice = Rect(Window, "StatusFrame", 40, 548, size.x - 80, 92);
-        TavernUiTheme.SkinInset(notice.gameObject.AddComponent<Image>());
+        var notice = Rect(Window, "StatusFrame", 40, 510, size.x - 80, 92);
+        TavernUiTheme.SkinSolidInset(notice.gameObject.AddComponent<Image>(), TavernUiTheme.SlotPaper);
         status = Label(notice, "Status", "", 18, 8, size.x - 116, 76, 17, TavernUiTheme.Ink);
+        notice.gameObject.SetActive(false);
 
         panel.gameObject.SetActive(false);
     }
@@ -78,7 +79,7 @@ internal sealed class SaveJournalView
         if (!visible) return;
         Fit();
         RefreshSlots();
-        status.text = Guide;
+        SetStatus(null);
     }
 
     internal void Fit()
@@ -97,7 +98,7 @@ internal sealed class SaveJournalView
         row.Save.gameObject.SetActive(true);
         row.Load.gameObject.SetActive(true);
         RefreshSlots();
-        status.text = Guide;
+        SetStatus(null);
         EventSystem.current?.SetSelectedGameObject(null);
     }
 
@@ -122,7 +123,7 @@ internal sealed class SaveJournalView
             row.Load.interactable = row.Save.interactable && readable;
             if (!readable)
             {
-                row.Detail.text = saves.SlotHasFiles(slot) ? "읽을 수 없는 저장" : "비어 있음";
+                row.Detail.text = saves.SlotHasFiles(slot) ? "불러올 수 없음\n" + message : "비어 있음";
                 continue;
             }
 
@@ -153,7 +154,7 @@ internal sealed class SaveJournalView
         if (saves == null) return;
         saves.SaveFromJournal(slot, journal);
         RefreshSlots();
-        status.text = saves.Notice;
+        SetStatus(saves.Notice);
     }
 
     private void Load(int slot)
@@ -164,7 +165,7 @@ internal sealed class SaveJournalView
         else
         {
             RefreshSlots();
-            status.text = saves.Notice;
+            SetStatus(saves.Notice);
         }
     }
 
@@ -174,7 +175,7 @@ internal sealed class SaveJournalView
         var row = slots[slot - 1];
         pendingSlot = row;
         confirmAction = action;
-        status.text = description;
+        SetStatus(description);
         foreach (var entry in slots)
         {
             entry.Save.interactable = false;
@@ -202,6 +203,12 @@ internal sealed class SaveJournalView
         row.Cancel.gameObject.SetActive(true);
         row.Confirm.gameObject.SetActive(true);
         EventSystem.current?.SetSelectedGameObject(row.Cancel.gameObject);
+    }
+
+    private void SetStatus(string message)
+    {
+        status.text = message;
+        status.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(message));
     }
 
     private void CloseOrCancel()
@@ -273,4 +280,3 @@ internal sealed class SaveJournalView
         internal Button Save, Load, Cancel, Confirm;
     }
 }
-

@@ -32,6 +32,7 @@ public partial class StoreExpansionManager : MonoBehaviour
     private int currentStage;
     private int purchasedTableCount;
     private int purchasedCookingToolCount;
+    private bool stovePurchasedFirst;
 
     public int CurrentStage => currentStage;
     public int PurchasedTableCount => purchasedTableCount;
@@ -40,8 +41,16 @@ public partial class StoreExpansionManager : MonoBehaviour
     public int CookingToolCount => cookingTools != null ? cookingTools.Length : 0;
     public PurchasableCookingTool GetCookingTool(int index) =>
         index >= 0 && index < CookingToolCount ? cookingTools[index] : null;
+    internal bool StovePurchasedFirst => stovePurchasedFirst;
+    // The first two asset indices keep their legacy meanings for saves, placement, and upgrades.
+    internal bool CanBuyStoveFirst => CookingStationIndicator.UseWorldControls &&
+        GetCookingTool(1)?.ToolRoot?.GetComponentInChildren<Stove>(true) != null;
+    public int NextCookingToolIndex => purchasedCookingToolCount == 0 && CanBuyStoveFirst ? 1 :
+        stovePurchasedFirst ? 0 : purchasedCookingToolCount;
+    internal static bool WasToolPurchased(int index, int count, bool stoveFirst) =>
+        stoveFirst ? index == 1 : index >= 0 && index < count;
     public bool IsCookingToolPurchased(int index) =>
-        index >= 0 && index < purchasedCookingToolCount && GetCookingTool(index) != null;
+        WasToolPurchased(index, purchasedCookingToolCount, stovePurchasedFirst) && GetCookingTool(index) != null;
     public StoreStageLayout ActiveLayout => activeLayout;
     internal StoreBedroom Bedroom => activeLayout != null ? activeLayout.Bedroom : null;
     public bool IsMaxStage => stagePrefabs == null || currentStage >= stagePrefabs.Length;
@@ -199,7 +208,7 @@ public partial class StoreExpansionManager : MonoBehaviour
             return false;
         }
 
-        if (GetCookingToolRankLock(purchasedCookingToolCount) is string lockedRank)
+        if (GetCookingToolRankLock(NextCookingToolIndex) is string lockedRank)
         {
             message = $"{tool.DisplayName} 구매에는 {lockedRank} 랭크가 필요합니다.";
             return false;
@@ -220,6 +229,7 @@ public partial class StoreExpansionManager : MonoBehaviour
 
     private void UnlockNextCookingTool()
     {
+        stovePurchasedFirst = purchasedCookingToolCount == 0 && NextCookingToolIndex == 1;
         purchasedCookingToolCount++;
         ApplyPurchasedCookingTools();
         StateChanged?.Invoke();
@@ -336,11 +346,12 @@ public partial class StoreExpansionManager : MonoBehaviour
             tools >= 0 && tools <= CookingToolCount;
     }
 
-    public void RestoreState(int stage, int tables, int tools)
+    public void RestoreState(int stage, int tables, int tools, bool stoveFirst = false)
     {
         ResetExpansionProgress();
         purchasedTableCount = tables;
         purchasedCookingToolCount = tools;
+        stovePurchasedFirst = stoveFirst && tools == 1 && CanBuyStoveFirst;
         if (currentStage != stage) LoadStage(stage);
         activeLayout.ApplyPurchasedTableCount(tables);
         ApplyPurchasedCookingTools();
@@ -458,7 +469,7 @@ public partial class StoreExpansionManager : MonoBehaviour
             return false;
         }
 
-        tool = cookingTools[purchasedCookingToolCount];
+        tool = GetCookingTool(NextCookingToolIndex);
         return tool != null;
     }
 
@@ -471,7 +482,7 @@ public partial class StoreExpansionManager : MonoBehaviour
 
         for (int i = 0; i < cookingTools.Length; i++)
         {
-            cookingTools[i]?.SetUnlocked(i < purchasedCookingToolCount);
+            cookingTools[i]?.SetUnlocked(IsCookingToolPurchased(i));
         }
     }
 
@@ -484,4 +495,3 @@ public partial class StoreExpansionManager : MonoBehaviour
         }
     }
 }
-

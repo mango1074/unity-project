@@ -17,7 +17,7 @@ MonoBehaviour:
   itemName: "\uCC9C\uB465 \uAD70\uC8FC \uD749\uAC11"
   description: "\uC704\uD5D8\uD55C \uC0AC\uB0E5\uD130\uC5D0\uC11C \uBC84\uD2F0\uACE0
     \uC801\uC744 \uC81C\uC555\uD558\uAE30 \uC704\uD55C \uC7A5\uBE44\uC785\uB2C8\uB2E4."
-  icon: {fileID: 21300000, guid: 178e8dd4854a9854ea41cbedbf41c719, type: 3}
+  icon: {fileID: 21300000, guid: 49370f1655050df4f87d2c2736612c0c, type: 3}
   recipeToUnlock: {fileID: 0}
   effectType: 0
   price: 1250
@@ -28,6 +28,9 @@ MonoBehaviour:
   equipmentRarity: 4
   equipmentDiscipline: 1
   equipmentTint: {r: 0.94509804, g: 0.72156864, b: 0.2901961, a: 1}
+  equipmentVisualSprite: {fileID: 0}
+  equipmentVisualOffset: {x: 0, y: 0}
+  equipmentVisualScale: {x: 1, y: 1}
   defenceBonus: 0
   equipmentBonus:
     maxHealth: 30

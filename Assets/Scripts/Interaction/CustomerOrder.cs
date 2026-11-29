@@ -55,12 +55,12 @@ public class CustomerOrder
         }
     }
 
-    public CustomerOrder(Item requestedItem, CookingRecipe recipe = null, bool acceptsAnyDish = false)
+    public CustomerOrder(Item requestedItem, CookingRecipe recipe = null, bool acceptsAnyDish = false, float? orderedTime = null)
     {
         RequestedItem = requestedItem;
         Recipe = recipe;
         AcceptsAnyDish = acceptsAnyDish || requestedItem == null;
-        OrderedTime = Time.time;
+        OrderedTime = orderedTime ?? Time.time;
     }
 
     /// 건네받은 아이템이 이 주문을 만족하는지 확인합니다.

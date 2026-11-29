@@ -139,13 +139,19 @@ public class CookingToolUpgradeUI : MonoBehaviour
         overlayRect.anchorMin = Vector2.zero;
         overlayRect.anchorMax = Vector2.one;
         overlayRect.offsetMin = overlayRect.offsetMax = Vector2.zero;
-        overlay.GetComponent<Image>().color = new Color(0.02f, 0.04f, 0.05f, 0.74f);
+        TavernUiTheme.SkinModalBackdrop(overlay.GetComponent<Image>(), new Color(0.02f, 0.04f, 0.05f, 0.74f));
 
         var window = CreateImage(overlay.transform, "Window", new Color(0.92f, 0.83f, 0.67f),
             0, 0, 760, 580, true);
-        Text title = CreateText(window.transform, "Title", "조리 도구 강화", 25, -23, 520, 45, 29);
+        if (TavernUiTheme.Active)
+        {
+            var header = CreateImage(window.transform, "Header", TavernUiTheme.Shade, 12, -12, 736, 58);
+            TavernUiTheme.SkinLedger((RectTransform)window.transform);
+            header.GetComponent<Image>().raycastTarget = false;
+        }
+        Text title = CreateText(window.transform, "Title", "조리 도구 강화", 25, -19, 520, 45, 27);
         title.fontStyle = FontStyle.Bold;
-        TavernUiTheme.SkinPanel(window.GetComponent<Image>());
+        if (TavernUiTheme.Active) title.color = TavernUiTheme.Cream;
         TavernUiTheme.AddCornerHerbs((RectTransform)window.transform);
         CreateButton(window.transform, "Close", "닫기  [Esc]", 624, -28, 112, 36, Close);
         moneyText = CreateText(window.transform, "Money", "", 26, -77, 520, 30, 20);
@@ -162,7 +168,8 @@ public class CookingToolUpgradeUI : MonoBehaviour
             var row = CreateImage(window.transform, "ToolRow" + i,
                 i % 2 == 0 ? new Color(0.83f, 0.73f, 0.56f) : new Color(0.87f, 0.78f, 0.62f),
                 26, -144 - i * 72, 708, 65);
-            TavernUiTheme.SkinInset(row.GetComponent<Image>());
+            if (TavernUiTheme.Active)
+                TavernUiTheme.SkinSolidInset(row.GetComponent<Image>(), i % 2 == 0 ? TavernUiTheme.SlotPaper : TavernUiTheme.PanelPaper);
             toolTitles[i] = CreateText(row.transform, "Name", "", 14, -6, 485, 28, 19);
             toolTitles[i].fontStyle = FontStyle.Bold;
             toolDetails[i] = CreateText(row.transform, "Effect", "", 14, -34, 485, 22, 15);
@@ -203,7 +210,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
         text.font = GameFonts.Regular;
         text.fontSize = fontSize;
         text.alignment = TextAnchor.MiddleLeft;
-        text.color = new Color(0.13f, 0.09f, 0.05f);
+        text.color = TavernUiTheme.Active ? TavernUiTheme.Ink : new Color(0.13f, 0.09f, 0.05f);
         text.raycastTarget = false;
         return text;
     }

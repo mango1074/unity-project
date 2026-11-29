@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -70,7 +70,7 @@ public sealed class StorageChestUI : MonoBehaviour
         title.text = source.DisplayName;
         TooltipUI.Instance?.Hide();
         EventSystem.current?.SetSelectedGameObject(null);
-        status.text = "옮길 아이템을 클릭하세요. 요리 등급과 추가 가격은 그대로 유지됩니다.";
+        status.text = string.Empty;
         Refresh(); Fit();
         return true;
     }
@@ -164,9 +164,7 @@ public sealed class StorageChestUI : MonoBehaviour
         var slot = list[index];
         string grade = slot.item.itemType == ItemType.Dish ? " · " + DishGradeUtility.GetName(DishGradeUtility.NormalizeForItem(slot.item, slot.dishGrade)) : string.Empty;
         string adjustment = slot.priceAdjustment == 0 ? string.Empty : $" · 추가 가격 {slot.priceAdjustment:+0;-0}원";
-        string controls = stored ? "좌클릭: 1개 꺼내기   ·   우클릭: 묶음 전체 꺼내기"
-            : "좌클릭: 1개 보관   ·   Shift+클릭: 묶음 전체 보관";
-        status.text = $"{slot.item.itemName}{grade} · {slot.count:N0}개{adjustment}\n{controls}";
+        status.text = $"{slot.item.itemName}{grade} · {slot.count:N0}개{adjustment}";
     }
 
     public void CloseIfSource(StorageChest chest) { if (source == chest) Close(); }
@@ -201,20 +199,20 @@ public sealed class StorageChestUI : MonoBehaviour
         TavernUiTheme.ConfigureCanvas(canvasRoot.GetComponent<CanvasScaler>());
         var shade = Box(canvasRoot.transform, "StorageShade", 0, 0, 0, 0);
         shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = Vector2.one;
-        shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero; shade.color = TavernUiTheme.Shade;
+        shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+        TavernUiTheme.SkinModalBackdrop(shade, TavernUiTheme.Shade);
         var window = Box(canvasRoot.transform, "StorageChestWindow", 0, 0, 1100, 650);
         frame = window.rectTransform; frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 0.5f);
         TavernUiTheme.SkinDark(window);
         var paper = Box(frame, "StoragePaper", 16, -78, 1068, 556);
         TavernUiTheme.SkinLedgerPaper(paper); paper.raycastTarget = false;
         title = Label(frame, "StorageTitle", "보관 상자", 30, -18, 800, 44, 28, TavernUiTheme.Cream);
-        var close = MakeButton(frame, "CloseStorage", "닫기 [Esc]", 966, -22, 106, 36, Close);
+        MakeButton(frame, "CloseStorage", "닫기", 966, -22, 106, 36, Close);
         inventoryCapacity = BuildPane("Inventory", "소지품", 32, inventory.MaxSlotCount, false, inventorySlots);
         chestCapacity = BuildPane("Chest", "보관함", 568, source.Capacity, true, chestSlots);
         heldButton = MakeButton(frame, "StoreHeldItem", "손에 든 아이템 보관", 32, -550, 500, 38, () => StoreHeldItem());
         heldLabel = heldButton.GetComponentInChildren<Text>();
         heldLabel.resizeTextForBestFit = true; heldLabel.resizeTextMinSize = 13; heldLabel.resizeTextMaxSize = 18;
-        Label(frame, "StorageControls", "클릭: 1개 이동\nShift+클릭: 묶음 전체 이동", 568, -546, 500, 46, 18, TavernUiTheme.Ink);
         status = Label(frame, "StorageStatus", "", 32, -599, 1036, 34, 16, TavernUiTheme.Ink);
         canvasRoot.SetActive(false);
     }
@@ -249,32 +247,19 @@ public sealed class StorageChestUI : MonoBehaviour
             var outline = count.gameObject.AddComponent<Outline>(); outline.effectColor = TavernUiTheme.Cream; outline.effectDistance = new Vector2(1, -1);
             var grade = Box(cell.transform, "Grade", 50, -5, 8, 8); grade.raycastTarget = false;
             views.Add(new SlotView { icon = icon, count = count, grade = grade });
-            var hover = cell.gameObject.AddComponent<EventTrigger>();
-            var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            entry.callback.AddListener(_ =>
+            var input = cell.gameObject.AddComponent<StorageSlotInput>();
+            input.Enter = () =>
             {
                 ShowSlotInfo(stored, index);
                 refreshSlotTooltip = () => ShowSlotTooltip(stored, index, cell.rectTransform);
                 refreshSlotTooltip();
-            });
-            hover.triggers.Add(entry);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ =>
+            };
+            input.Exit = () =>
             {
                 refreshSlotTooltip = null;
                 TooltipUI.Instance?.Hide(cell.rectTransform);
-            });
-            hover.triggers.Add(exit);
-            if (stored)
-            {
-                var withdrawStack = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
-                withdrawStack.callback.AddListener(data =>
-                {
-                    if (data is PointerEventData pointer && pointer.button == PointerEventData.InputButton.Right)
-                        MoveChestSlot(index, true);
-                });
-                hover.triggers.Add(withdrawStack);
-            }
+            };
+            if (stored) input.RightClick = () => MoveChestSlot(index, true);
         }
         return used;
     }
@@ -320,5 +305,18 @@ public sealed class StorageChestUI : MonoBehaviour
     {
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
         rect.anchoredPosition = new Vector2(x, y); rect.sizeDelta = new Vector2(width, height);
+    }
+}
+
+// The scroll view handles wheel and drag events on the grid.
+internal sealed class StorageSlotInput : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+{
+    internal System.Action Enter, Exit, RightClick;
+
+    public void OnPointerEnter(PointerEventData eventData) => Enter?.Invoke();
+    public void OnPointerExit(PointerEventData eventData) => Exit?.Invoke();
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button == PointerEventData.InputButton.Right) RightClick?.Invoke();
     }
 }

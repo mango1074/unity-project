@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,13 +10,21 @@ public partial class StoreManager : MonoBehaviour
     [SerializeField] private int openHour = 6;   //오픈시간
     [SerializeField] private int closeHour = 20; //마감시간
 
-    public const int DailyMenuLimit = 3;
+    public const int DailyMenuLimit = 7;
     private readonly List<CookingRecipe> dailyMenu = new List<CookingRecipe>(DailyMenuLimit);
 
     public bool UsesDailyMenu => TavernUiTheme.Supports(gameObject.scene.path);
     public IReadOnlyList<CookingRecipe> DailyMenu => dailyMenu;
     public bool DailyMenuConfirmed { get; private set; }
     public bool IsStoreOpen { get; private set; }
+    private int? scheduledOpenHour, scheduledCloseHour;
+    private int lastServiceDate;
+    internal int PlannedOpenHour => scheduledOpenHour ?? openHour;
+    internal int PlannedCloseHour => scheduledCloseHour ?? closeHour;
+    internal bool ServiceEndedToday => !IsStoreOpen && ((lastServiceDate > 0 && lastServiceDate == CurrentServiceDate) ||
+        DailyReportManager.Instance?.HasFinishedToday == true);
+    internal bool CanEditDailyMenu => UsesDailyMenu && !IsStoreOpen && !ServiceEndedToday &&
+        DailyReportManager.Instance?.IsDayInProgress != true;
     public event Action<bool> OnStoreOpenStateChanged;
     internal StoreStaff Staff { get; private set; }
 
@@ -47,7 +55,7 @@ public partial class StoreManager : MonoBehaviour
 
     internal void ToggleDailyMenuRecipe(CookingRecipe recipe)
     {
-        if (!UsesDailyMenu || IsStoreOpen || !IsMenuRecipe(recipe)) return;
+        if (!CanEditDailyMenu || !IsMenuRecipe(recipe)) return;
         if (!dailyMenu.Remove(recipe))
         {
             if (dailyMenu.Count >= DailyMenuLimit) return;
@@ -58,7 +66,7 @@ public partial class StoreManager : MonoBehaviour
 
     internal void ConfirmDailyMenu()
     {
-        if (!UsesDailyMenu || IsStoreOpen || DailyMenuConfirmed || dailyMenu.Count == 0) return;
+        if (!CanEditDailyMenu || DailyMenuConfirmed || dailyMenu.Count == 0) return;
         string issue = DailyMenuConfirmationIssue(GetMenuSupply());
         if (issue != null)
         {
@@ -71,6 +79,9 @@ public partial class StoreManager : MonoBehaviour
 
     internal string DailyMenuConfirmationIssue(IReadOnlyDictionary<CookingRecipe, MenuSupply> supply)
     {
+        if (ServiceEndedToday) return "오늘 영업은 끝났어요.";
+        if (!IsStoreOpen && DailyReportManager.Instance?.IsDayInProgress == true) return "남은 손님을 응대 중이에요.";
+        if (TimeManager.Instance?.CurrentHour >= PlannedCloseHour) return "오늘 마감 시각이 지났어요.";
         if (dailyMenu.Count == 0) return "배운 요리를 오늘의 메뉴에 등록하세요.";
         string missingStation = null;
         foreach (var recipe in dailyMenu)
@@ -131,7 +142,26 @@ public partial class StoreManager : MonoBehaviour
             && RecipeBookManager.Instance != null && RecipeBookManager.Instance.IsUnlocked(recipe);
     }
 
-    internal void CloseForSleep()
+    internal void ChangeServiceHour(bool opening, int change)
+    {
+        if (!CanEditDailyMenu) return;
+        int start = opening ? Mathf.Clamp(PlannedOpenHour + change, 0, PlannedCloseHour - 1) : PlannedOpenHour;
+        int end = opening ? PlannedCloseHour : Mathf.Clamp(PlannedCloseHour + change, start + 1, 24);
+        if (start == PlannedOpenHour && end == PlannedCloseHour) return;
+        scheduledOpenHour = start;
+        scheduledCloseHour = end;
+        DailyMenuConfirmed = false;
+    }
+
+    internal bool CloseEarlyForSleep()
+    {
+        if (!UsesDailyMenu || !IsStoreOpen) return false;
+        StoreRatingManager.Instance?.ApplyEarlyClosePenalty();
+        ClearMenuConfirmation();
+        return true;
+    }
+
+    internal void ClearMenuConfirmation()
     {
         if (!UsesDailyMenu) return;
         DailyMenuConfirmed = false;
@@ -145,8 +175,10 @@ public partial class StoreManager : MonoBehaviour
 
     private void UpdateOpenState(int hour, bool invokeEvent, bool restoringSession = false)
     {
-        bool withinHours = hour >= openHour && hour < closeHour;
-        if (UsesDailyMenu && IsStoreOpen && !withinHours) DailyMenuConfirmed = false;
+        bool withinHours = hour >= (UsesDailyMenu ? PlannedOpenHour : openHour) &&
+            hour < (UsesDailyMenu ? PlannedCloseHour : closeHour);
+        if (UsesDailyMenu && !withinHours && (IsStoreOpen || hour >= PlannedCloseHour))
+            DailyMenuConfirmed = false;
         bool shouldBeOpen = withinHours && (!UsesDailyMenu || (DailyMenuConfirmed && dailyMenu.Count > 0));
         if (shouldBeOpen == IsStoreOpen) return;
         // A confirmed morning menu may lose its last portion before service starts.
@@ -161,6 +193,7 @@ public partial class StoreManager : MonoBehaviour
             }
         } 
         IsStoreOpen = shouldBeOpen;
+        if (IsStoreOpen && UsesDailyMenu) lastServiceDate = CurrentServiceDate;
 
         if (invokeEvent)
             OnStoreOpenStateChanged?.Invoke(IsStoreOpen);

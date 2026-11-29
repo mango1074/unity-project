@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -56,8 +56,7 @@ public class RecipeBookUI : MonoBehaviour
     internal void AttachJournal(JournalMenu owner)
     {
         journal = owner;
-        var footer = bookWindow != null ? bookWindow.Find("Footer")?.GetComponent<Text>() : null;
-        if (footer != null) footer.text = "마우스 휠 스크롤   ·   Esc 닫기   ·   게임 일시정지";
+        bookWindow?.Find("Footer")?.gameObject.SetActive(false);
         var label = closeButton != null ? closeButton.GetComponentInChildren<Text>(true) : null;
         if (label != null) label.text = "닫기";
     }
@@ -86,8 +85,6 @@ public class RecipeBookUI : MonoBehaviour
             close.anchoredPosition = new Vector2(-15, 0);
             close.sizeDelta = new Vector2(83, 36);
         }
-        if (bookWindow.Find("Footer")?.GetComponent<Text>() is Text footer)
-            footer.alignment = TextAnchor.MiddleLeft;
 
         if (detailName == null || detailScroll == null || detailScroll.content == null) return;
         var detailLayout = detailScroll.content.GetComponent<VerticalLayoutGroup>();

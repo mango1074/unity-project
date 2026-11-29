@@ -80,6 +80,7 @@ public class CustomerOrderListHUD : MonoBehaviour
     private int lastOverflowCount = -1;
     private int lastStationCount = -1;
     private bool usesServiceStatus;
+    private int serviceLines;
     private float nextStationRefresh;
     private readonly List<CustomerNPC> visibleOrders = new List<CustomerNPC>();
     private readonly List<CookingStationIndicator> stationIndicators = new List<CookingStationIndicator>();
@@ -130,9 +131,9 @@ public class CustomerOrderListHUD : MonoBehaviour
         if (Time.unscaledTime >= nextStationRefresh)
         {
             nextStationRefresh = Time.unscaledTime + 0.2f;
-            RefreshStationStatus(daily && inside);
+            serviceLines = RefreshStationStatus(daily && inside, store);
         }
-        int stationCount = daily && inside ? stationIndicators.Count : 0;
+        int stationCount = daily && inside ? serviceLines : 0;
         int orderCount = visibleOrders.Count;
         int shownCount = Mathf.Min(orderCount, daily ? Mathf.Min(maximumRows, 4) : maximumRows);
         int overflowCount = orderCount - shownCount;
@@ -171,9 +172,9 @@ public class CustomerOrderListHUD : MonoBehaviour
         return urgency != 0 ? urgency : first.CurrentOrder.OrderedTime.CompareTo(second.CurrentOrder.OrderedTime);
     }
 
-    private void RefreshStationStatus(bool show)
+    private int RefreshStationStatus(bool show, StoreManager store)
     {
-        if (!show) { stationIndicators.Clear(); return; }
+        if (!show) { stationIndicators.Clear(); return 0; }
         CookingStationIndicator.ReadActive(stationIndicators);
         stationText.Clear();
         foreach (var station in stationIndicators)
@@ -183,7 +184,14 @@ public class CustomerOrderListHUD : MonoBehaviour
             if (station.Phase == CookingStationPhase.Baking)
                 stationText.Append(' ').Append(Mathf.RoundToInt(station.Progress * 100f)).Append('%');
         }
+        string counter = store?.Staff?.CounterStatus;
+        if (!string.IsNullOrEmpty(counter))
+        {
+            if (stationText.Length > 0) stationText.AppendLine();
+            stationText.Append("전달대 · ").Append(counter);
+        }
         stationStatus.text = stationText.ToString();
+        return stationIndicators.Count + (string.IsNullOrEmpty(counter) ? 0 : 1);
     }
 
     private static string StationPhaseText(CookingStationPhase phase) => phase switch

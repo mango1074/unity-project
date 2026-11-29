@@ -27,6 +27,11 @@ public class CustomerAppearanceRandomizer : MonoBehaviour
 
     public int AppearanceIndex => appearanceIndex;
 
+    internal void RestoreAppearance(int index)
+    {
+        if (index >= 0 && index < CharacterCount) appearanceIndex = index;
+    }
+
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();

@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,19 +8,24 @@ internal sealed class DailyMenuView
     private readonly Text heading, status, limit;
     private readonly Text[] dishes = new Text[StoreManager.DailyMenuLimit];
     private readonly Button toggleButton, confirmButton, decrementButton, incrementButton;
-    private readonly Text toggleLabel, intakeLabel;
+    private readonly Text toggleLabel, intakeLabel, opening, closing;
+    private readonly Button openEarlier, openLater, closeEarlier, closeLater;
     private readonly Button intakeButton;
     internal RectTransform Root { get; }
     private CookingRecipe selectedRecipe;
 
     internal DailyMenuView(StoreManager store, RectTransform content, Font font)
     {
+        const int dishRowsTop = 101;
+        const int dishRowSpacing = 24;
+        int controlsTop = dishRowsTop + dishes.Length * dishRowSpacing + 5;
+
         this.store = store;
         var card = new GameObject("DailyMenu", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
         var rect = (RectTransform)card.transform;
         Root = rect;
         rect.SetParent(content, false);
-        card.GetComponent<LayoutElement>().preferredHeight = 295;
+        card.GetComponent<LayoutElement>().preferredHeight = controlsTop + 158;
         var background = card.GetComponent<Image>();
         TavernUiTheme.SkinSolidInset(background, TavernUiTheme.SlotPaper);
         background.raycastTarget = false;
@@ -28,34 +33,51 @@ internal sealed class DailyMenuView
         AddIcon(rect, "MenuLedger", 12, 7, 26);
         heading = AddLabel(rect, "Heading", font, 21, 0, 1, 44, -12, 6, 27);
         heading.fontStyle = FontStyle.Bold;
-        AddIcon(rect, "MenuStock", 12, 36, 23);
-        var quantities = AddLabel(rect, "Quantities", font, 15, 0, 1, 42, -12, 35, 22);
+        opening = AddLabel(rect, "OpeningHour", font, 17, 0, .5f, 15, -79, 34, 31);
+        closing = AddLabel(rect, "ClosingHour", font, 17, .5f, 1, 10, -79, 34, 31);
+        openEarlier = AddButton(rect, font, "OpenEarlier", .5f, .5f, -75, -44, 35, "−", out _);
+        openLater = AddButton(rect, font, "OpenLater", .5f, .5f, -41, -10, 35, "+", out _);
+        closeEarlier = AddButton(rect, font, "CloseEarlier", 1, 1, -75, -44, 35, "−", out _);
+        closeLater = AddButton(rect, font, "CloseLater", 1, 1, -41, -10, 35, "+", out _);
+        openEarlier.onClick.AddListener(() => ChangeHours(true, -1));
+        openLater.onClick.AddListener(() => ChangeHours(true, 1));
+        closeEarlier.onClick.AddListener(() => ChangeHours(false, -1));
+        closeLater.onClick.AddListener(() => ChangeHours(false, 1));
+
+        AddIcon(rect, "MenuStock", 12, 77, 23);
+        var quantities = AddLabel(rect, "Quantities", font, 15, 0, 1, 42, -12, 76, 22);
         quantities.text = "완성 · 조리 중 · 재료로 더 만들기 · 접수 가능";
         for (int i = 0; i < dishes.Length; i++)
-            dishes[i] = AddLabel(rect, "Dish" + (i + 1), font, 16, 0, 1, 14, -14, 60 + i * 24, 22);
+            dishes[i] = AddLabel(rect, "Dish" + (i + 1), font, 16, 0, 1, 14, -14, dishRowsTop + i * dishRowSpacing, 22);
 
-        toggleButton = AddButton(rect, font, "ToggleDish", 0, .5f, 12, -4, 137, "메뉴에 등록", out toggleLabel);
+        toggleButton = AddButton(rect, font, "ToggleDish", 0, .5f, 12, -4, controlsTop, "메뉴에 등록", out toggleLabel);
         toggleButton.onClick.AddListener(() => { store.ToggleDailyMenuRecipe(selectedRecipe); Refresh(); });
-        confirmButton = AddButton(rect, font, "Confirm", .5f, 1, 4, -12, 137, "메뉴 확정", out _);
+        confirmButton = AddButton(rect, font, "Confirm", .5f, 1, 4, -12, controlsTop, "메뉴 확정", out _);
         confirmButton.onClick.AddListener(() => { store.ConfirmDailyMenu(); Refresh(); });
 
-        limit = AddLabel(rect, "PortionLimit", font, 16, 0, 1, 14, -84, 174, 28);
-        decrementButton = AddButton(rect, font, "LowerLimit", 1, 1, -80, -48, 174, "−", out _);
+        limit = AddLabel(rect, "PortionLimit", font, 16, 0, 1, 14, -84, controlsTop + 37, 28);
+        decrementButton = AddButton(rect, font, "LowerLimit", 1, 1, -80, -48, controlsTop + 37, "−", out _);
         decrementButton.onClick.AddListener(() => { store.ChangePortionLimit(selectedRecipe, -1); Refresh(); });
-        incrementButton = AddButton(rect, font, "RaiseLimit", 1, 1, -44, -12, 174, "+", out _);
+        incrementButton = AddButton(rect, font, "RaiseLimit", 1, 1, -44, -12, controlsTop + 37, "+", out _);
         incrementButton.onClick.AddListener(() => { store.ChangePortionLimit(selectedRecipe, 1); Refresh(); });
 
-        status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, 205, 23);
-        var traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, 226, 20);
+        status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, controlsTop + 68, 23);
+        var traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, controlsTop + 89, 20);
         traffic.text = StoreTraffic.RushHours;
 
-        intakeButton = AddButton(rect, font, "OrderIntake", 0, 1, 12, -12, 254, "", out intakeLabel);
+        intakeButton = AddButton(rect, font, "OrderIntake", 0, 1, 12, -12, controlsTop + 117, "", out intakeLabel);
         intakeButton.onClick.AddListener(() => { store.ToggleOrderIntake(); Refresh(); });
     }
 
     internal void ShowRecipe(CookingRecipe recipe)
     {
         selectedRecipe = recipe;
+        Refresh();
+    }
+
+    private void ChangeHours(bool opening, int direction)
+    {
+        store.ChangeServiceHour(opening, direction);
         Refresh();
     }
 
@@ -83,7 +105,14 @@ internal sealed class DailyMenuView
         }
 
         bool selected = selectedRecipe != null && menu.Contains(selectedRecipe);
-        bool editable = !store.IsStoreOpen;
+        bool editable = store.CanEditDailyMenu;
+        opening.text = $"개점 {store.PlannedOpenHour:D2}:00";
+        closing.text = $"마감 {store.PlannedCloseHour:D2}:00";
+        bool canShorten = editable && store.PlannedCloseHour - store.PlannedOpenHour > 1;
+        openEarlier.interactable = editable && store.PlannedOpenHour > 0;
+        openLater.interactable = canShorten;
+        closeEarlier.interactable = canShorten;
+        closeLater.interactable = editable && store.PlannedCloseHour < 24;
         toggleLabel.text = selected ? "메뉴에서 빼기" : "메뉴에 등록";
         toggleButton.interactable = editable && StoreManager.IsMenuRecipe(selectedRecipe)
             && (selected || menu.Count < StoreManager.DailyMenuLimit);
@@ -100,8 +129,9 @@ internal sealed class DailyMenuView
         intakeLabel.text = store.IsOrderIntakePaused ? "신규 주문 다시 받기" : "신규 주문 잠시 멈추기";
         status.text = store.IsStoreOpen
             ? $"{(store.IsTakingOrders ? "신규 접수 중" : "신규 접수 중지")} · 접수된 주문 {pending}건"
-            : store.DailyMenuConfirmed ? "확정 완료 · 영업 시간이 되면 개점합니다."
-            : confirmationIssue ?? "메뉴를 확정하면 영업 시간에 개점합니다.";
+            : DailyReportManager.Instance?.IsDayInProgress == true ? $"마감 · 남은 주문 {pending}건"
+            : store.DailyMenuConfirmed ? $"개점 예정 {store.PlannedOpenHour:D2}:00"
+            : confirmationIssue ?? "메뉴를 확정하면 예약한 시간에 개점해요.";
     }
 
     private static void AddIcon(RectTransform parent, string name, int x, int top, int size)

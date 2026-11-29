@@ -83,8 +83,9 @@ public partial class StoreExpansionManager
             var dishes = Array.ConvertAll(seats, seat => (seat.CurrentItem, seat.CurrentDishGrade, seat.CurrentPriceAdjustment));
             design.Furniture.Add(new FurnitureTransfer { Index = i, Anchor = seats[0].transform.position, Dishes = dishes });
         }
-        for (int i = 0; i < purchasedCookingToolCount; i++)
+        for (int i = 0; i < CookingToolCount; i++)
         {
+            if (!IsCookingToolPurchased(i)) continue;
             var root = GetCookingTool(i)?.ToolRoot;
             if (root == null || !TablePlacementMode.TryGetStation(root.transform, out var station, out _, out _)) continue;
             design.Furniture.Add(new FurnitureTransfer { CookingTool = true, Index = i, Anchor = station.transform.position });

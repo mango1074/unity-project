@@ -215,7 +215,12 @@ public partial class StoreExpansionManager
     {
         if (data == null) return true; // Existing saves predate construction contracts.
         int target = stage < stagePrefabs.Length ? stage + 1 : 0;
-        if (data.targetStage != target || data.delivered == null) return false;
+        if (data.delivered == null) return false;
+        // Older JSON can deserialize the missing contract field into an empty record.
+        if (data.targetStage == 0 && data.delivered.Count == 0 && data.pendingStage == 0 &&
+            data.requestYear == 0 && data.requestSeason == 0 && data.requestMonth == 0 && data.requestDay == 0)
+            return true;
+        if (data.targetStage != target) return false;
         var contract = expansionContracts != null ? expansionContracts.Find(target) : null;
         if (contract == null) return data.delivered.Count == 0 && data.pendingStage == 0;
         if (data.delivered.Count > contract.dishCount) return false;

@@ -147,6 +147,8 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
         if (currentItem == null)
         {
             TryPlaceItemFromPlayer();
+            if (isServingCounter && currentItem != null && StoreManager.Instance?.Staff?.CounterStatus is string status)
+                GameSaveManager.Instance?.SetNotice("전달대 · " + status);
             return;
         }
 
@@ -244,6 +246,13 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
             return false;
         }
 
+        reservedCustomer = customer;
+        return true;
+    }
+
+    internal bool RestoreReservation(CustomerNPC customer)
+    {
+        if (!isActiveAndEnabled || isServingCounter || IsReserved) return false;
         reservedCustomer = customer;
         return true;
     }

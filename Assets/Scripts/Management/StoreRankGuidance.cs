@@ -23,8 +23,8 @@ internal static class StoreRankGuidance
                 return $"지금 할 일 · {recipe.DisplayName} · {preparation}";
             }
             var store = StoreExpansionManager.Instance;
-            var tool = store?.GetCookingTool(store.PurchasedCookingToolCount);
-            if (tool != null && store.GetCookingToolRankLock(store.PurchasedCookingToolCount) == null)
+            var tool = store?.GetCookingTool(store.NextCookingToolIndex);
+            if (tool != null && store.GetCookingToolRankLock(store.NextCookingToolIndex) == null)
                 return $"지금 할 일 · 경영 NPC에게 {tool.DisplayName}을(를) 구매하고 만들 수 있는 메뉴를 늘리세요.";
             return "지금 할 일 · 사용 중인 도구로 만들 수 있는 레시피를 해금하고 새 메뉴를 판매하세요.";
         }

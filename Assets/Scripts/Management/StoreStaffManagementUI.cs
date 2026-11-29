@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 public partial class StoreManagementUI
 {
-    private Button staffTab, hireStaff, dismissStaff, retrieveStaffDish;
+    private Button staffTab, hireStaff, dismissStaff, retrieveStaffDish, payWages;
     private GameObject staffPanel;
     private Text staffTitle, delegatedDuties, wageFooter;
     private readonly Text[] rosterLabels = new Text[StoreStaff.MaximumEmployees];
@@ -34,9 +34,10 @@ public partial class StoreManagementUI
         }
 
         wageFooter = StoreEditorControls.Label(page, "Wages", "", font, 22, 215, 695, 41, 17, TavernUiTheme.Ink);
-        hireStaff = StoreEditorControls.Button(page, "Hire", "홀 직원 고용", font, 22, 266, 213, 44, () => ChangeStaffRoster(true));
-        dismissStaff = StoreEditorControls.Button(page, "Dismiss", "한 명 계약 종료", font, 248, 266, 213, 44, () => ChangeStaffRoster(false));
-        retrieveStaffDish = StoreEditorControls.Button(page, "Retrieve", "전달대 접시 회수", font, 474, 266, 244, 44, RetrieveStaffDish);
+        hireStaff = StoreEditorControls.Button(page, "Hire", "홀 직원 고용", font, 22, 266, 165, 44, () => ChangeStaffRoster(true));
+        dismissStaff = StoreEditorControls.Button(page, "Dismiss", "한 명 계약 종료", font, 199, 266, 165, 44, () => ChangeStaffRoster(false));
+        payWages = StoreEditorControls.Button(page, "PayWages", "미지급 급여 지급", font, 376, 266, 165, 44, PayStaffWages);
+        retrieveStaffDish = StoreEditorControls.Button(page, "Retrieve", "전달대 접시 회수", font, 553, 266, 165, 44, RetrieveStaffDish);
     }
 
     private void ChangeStaffRoster(bool hire)
@@ -46,6 +47,15 @@ public partial class StoreManagementUI
         string message;
         if (hire) staff.TryHire(out message);
         else staff.TryDismiss(out message);
+        SetStatus(message);
+        RefreshStaffPage();
+    }
+
+    private void PayStaffWages()
+    {
+        var staff = StoreManager.Instance?.Staff;
+        if (staff == null) return;
+        staff.TryPayOverdue(out string message);
         SetStatus(message);
         RefreshStaffPage();
     }
@@ -74,7 +84,11 @@ public partial class StoreManagementUI
             rosterIcons[i].color = i < count ? Color.white : new Color32(130, 113, 95, 145);
         }
         wageFooter.text = $"1인 {StoreStaff.DailyWage:N0}원 / 영업일   ·   예상 급여 {staff.ScheduledWages:N0}원 · 마감 정산에서 차감";
-        if (staff.UnpaidWages > 0) wageFooter.text = $"미지급 급여 {staff.UnpaidWages:N0}원 · 다음 정산에서 지급 · 지급 전까지 휴무";
+        if (staff.UnpaidWages > 0)
+            wageFooter.text = $"미지급 급여 {staff.UnpaidWages:N0}원 · 영업 전에 지급하면 다음 근무부터 복귀";
+        payWages.gameObject.SetActive(staff.UnpaidWages > 0);
+        payWages.interactable = staff.CanEditRoster;
+        payWages.GetComponentInChildren<Text>().text = $"급여 지급 {staff.UnpaidWages:N0}원";
         hireStaff.interactable = staff.CanHire;
         dismissStaff.interactable = staff.CanDismiss;
         retrieveStaffDish.gameObject.SetActive(staff.Counter?.HasItem() == true);

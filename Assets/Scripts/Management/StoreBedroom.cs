@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Tilemaps;
 
 public sealed class StoreBedroom : MonoBehaviour, IInteractable
@@ -72,7 +72,8 @@ public sealed class StoreBedroom : MonoBehaviour, IInteractable
         var current = clock.SleepFatigueStatus;
         bool closing = StoreManager.Instance?.IsStoreOpen == true;
         window.SetTime($"{clock.CurrentHour:D2}:{clock.CurrentMinute:D2}", $"{(nextDay ? "다음 날" : "오늘")} {hour:D2}:00",
-            FormatDuration(duration), projected, current, closing, confirmingClose, selectedHour > 0, selectedHour < 23);
+            FormatDuration(duration), projected, current, closing, confirmingClose, CustomerNPC.HasUnfinishedService(),
+            selectedHour > 0, selectedHour < 23);
     }
 
     private int MinutesUntilWake(TimeManager clock) => 60 - clock.CurrentMinute + selectedHour * 60;
@@ -82,21 +83,34 @@ public sealed class StoreBedroom : MonoBehaviour, IInteractable
         var clock = TimeManager.Instance;
         if (window?.IsOpen != true || clock == null) return;
         var store = StoreManager.Instance;
-        if (!confirmingClose && (store?.IsStoreOpen == true || FindAnyObjectByType<CustomerNPC>() != null))
+        bool remaining = CustomerNPC.HasUnfinishedService();
+        if (store?.IsStoreOpen == true && !confirmingClose)
         {
             confirmingClose = true;
             Refresh();
             return;
         }
 
+        bool early = store?.CloseEarlyForSleep() == true;
+        if (remaining)
+        {
+            if (early)
+            {
+                Close();
+                GameSaveManager.Instance?.SetNotice(
+                    $"조기 마감 · 평점 −{StoreRatingManager.EarlyCloseRatingCost:0.0} · 남은 손님을 응대해 주세요.");
+            }
+            return;
+        }
+
         int duration = MinutesUntilWake(clock);
         Close();
-        store?.CloseForSleep();
-        CustomerNPC.FinishServiceForSleep();
+        store?.ClearMenuConfirmation();
         clock.SleepUntilWake(duration);
         var fatigue = clock.SleepFatigueStatus;
         string result = fatigue.IsActive ? $" · 피로: 채집 속도 -{fatigue.PenaltyPercent}%" : " · 충분히 쉬었어요.";
-        GameSaveManager.Instance?.SetNotice($"기상 {clock.CurrentHour:D2}:{clock.CurrentMinute:D2}{result}");
+        string earlyNotice = early ? $" · 조기 마감 평점 −{StoreRatingManager.EarlyCloseRatingCost:0.0}" : "";
+        GameSaveManager.Instance?.SetNotice($"기상 {clock.CurrentHour:D2}:{clock.CurrentMinute:D2}{result}{earlyNotice}");
     }
 
     private void Close()

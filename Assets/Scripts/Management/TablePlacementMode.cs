@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -10,7 +10,6 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
 {
     private static readonly Color ValidColor = new Color32(144, 224, 122, 255);
     private static readonly Color InvalidColor = new Color32(235, 102, 83, 255);
-    private const string Instructions = "금색 선: 편집 경계   ·   휠: 확대/축소   ·   휠 버튼 드래그: 이동";
     private enum Brush { Furniture, Floor, Wall, Door, Erase }
     private enum SeatAccess { Open, Blocked, ServingBlocked, CustomerBlocked }
 
@@ -193,7 +192,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
         ClearSelection();
         palette.Refresh(keepScroll: true);
         RefreshRoutes();
-        SetMessage("배치했습니다. " + Instructions);
+        SetMessage("배치했습니다.");
     }
 
     private void SelectCategory(StorePlacementCategory next)
@@ -202,7 +201,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
         category = next;
         brush = Brush.Furniture;
         material = null;
-        SetMessage(category >= StorePlacementCategory.Floors ? "왼쪽 목록에서 사용할 타일을 선택하세요." : Instructions);
+        SetMessage(string.Empty);
     }
 
     private void BrowseTestCookingTools()
@@ -287,7 +286,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             InvalidateSeatAccess();
             palette.Refresh(keepScroll: true);
             RefreshRoutes();
-            SetMessage("테스트 도구를 배치했습니다. " + Instructions);
+            SetMessage("테스트 도구를 배치했습니다.");
             return;
         }
         preview.Show(bounds, valid ? ValidColor : InvalidColor);
@@ -393,7 +392,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
         routeView = StoreRouteView.Hidden;
         showCrossings = false;
         RefreshRoutes();
-        SetMessage(Instructions);
+        SetMessage(string.Empty);
         palette.Show();
         if (store.RelocationCount > 0 || store.SkippedExpansionTiles > 0)
             SetMessage($"재배치 가구 {store.RelocationCount}개 · 새 공간과 겹친 타일 {store.SkippedExpansionTiles}칸");
@@ -511,8 +510,9 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             SelectTable(root, table, i);
             return;
         }
-        for (int i = 0; i < store.PurchasedCookingToolCount; i++)
+        for (int i = 0; i < store.CookingToolCount; i++)
         {
+            if (!store.IsCookingToolPurchased(i)) continue;
             var tool = store.GetCookingTool(i)?.ToolRoot;
             if (tool != null && TryGetStation(tool.transform, out _, out var job, out var interaction) &&
                 interaction.OverlapPoint(pointer))
@@ -582,8 +582,9 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
         }
         if (tab == StorePlacementCategory.Tools)
         {
-            for (int i = 0; i < store.PurchasedCookingToolCount; i++)
+            for (int i = 0; i < store.CookingToolCount; i++)
             {
+                if (!store.IsCookingToolPurchased(i)) continue;
                 int index = i;
                 var tool = store.GetCookingTool(index);
                 var root = tool?.ToolRoot != null ? tool.ToolRoot.transform : null;
@@ -1050,8 +1051,9 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
     private IEnumerable<(Transform Root, Component Station, ICookingJobStation Job, Collider2D Interaction, string Name)>
         ActiveCookingTools()
     {
-        for (int i = 0; i < store.PurchasedCookingToolCount; i++)
+        for (int i = 0; i < store.CookingToolCount; i++)
         {
+            if (!store.IsCookingToolPurchased(i)) continue;
             var tool = store.GetCookingTool(i);
             var root = tool?.ToolRoot != null ? tool.ToolRoot.transform : null;
             if (TryGetStation(root, out var station, out var job, out var interaction))
@@ -1276,8 +1278,8 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
                 SetRouteView, ToggleRouteCrossings);
         }
         ((RectTransform)message.transform.parent).anchoredPosition = new Vector2(IsOpen ? 155 : 0, -20);
-        message.transform.parent.gameObject.SetActive(true);
         message.text = text;
+        message.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(text));
     }
 
     private void CreateServingCounter(bool forStaff = false)

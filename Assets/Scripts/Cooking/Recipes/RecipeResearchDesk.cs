@@ -200,13 +200,14 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 800);
             scaler.matchWidthOrHeight = .5f;
+            TavernUiTheme.ConfigureCanvas(scaler);
             var dim = new GameObject("Dim", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             dim.transform.SetParent(root.transform, false);
             var screen = dim.rectTransform;
             screen.anchorMin = Vector2.zero;
             screen.anchorMax = Vector2.one;
             screen.offsetMin = screen.offsetMax = Vector2.zero;
-            dim.color = new Color(0.12f, 0.07f, 0.04f, .60f);
+            TavernUiTheme.SkinModalBackdrop(dim, new Color(0.12f, 0.07f, 0.04f, .60f));
 
             font = GameFonts.Resolve(null);
             page = StoreEditorControls.Rect(screen, "ResearchBook", 0, 0, 944, 570);
@@ -308,7 +309,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
                 tests[i].interactable = held;
                 tests[i].GetComponentInChildren<Text>().text = profiles[i].Name;
                 observations[i].text = logged ? profiles[i].Result : "미관찰";
-                observations[i].color = logged ? TavernUiTheme.Ink : new Color32(120,88,61,255);
+                observations[i].color = logged ? TavernUiTheme.Ink : TavernUiTheme.MutedInk;
             }
 
             float scroll = shownSpecimen == chosen ? recipeScroll.verticalNormalizedPosition : 1f;

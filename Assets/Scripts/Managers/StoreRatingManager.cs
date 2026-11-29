@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,6 +19,9 @@ public class StoreRatingManager : MonoBehaviour
     [SerializeField] private DishGrade customerLeftGrade = DishGrade.Failed;
 
     public float CurrentRating { get; private set; }
+    internal const float EarlyCloseRatingCost = 0.5f;
+    private const float PositiveReviewRecovery = 0.1f;
+    internal float EarlyClosePenalty { get; private set; }
 
     // 평점에 반영된 요리 건수 (아직 0이면 기본 평점을 유지)
     public int RatedDishCount => recentDishGrades.Count;
@@ -56,6 +59,9 @@ public class StoreRatingManager : MonoBehaviour
 
         float ratingBefore = CurrentRating;
         DishGrade[] historyBefore = PreventDrop ? CaptureHistory() : null;
+        float penaltyBefore = EarlyClosePenalty;
+        if (grade >= DishGrade.High)
+            EarlyClosePenalty = Mathf.Max(0f, EarlyClosePenalty - PositiveReviewRecovery);
         recentDishGrades.Enqueue(grade);
 
         while (recentDishGrades.Count > recentDishSampleSize)
@@ -64,7 +70,13 @@ public class StoreRatingManager : MonoBehaviour
         }
 
         RecalculateRating();
-        if (PreventDrop && CurrentRating < ratingBefore) RestoreHistory(historyBefore);
+        if (PreventDrop && CurrentRating < ratingBefore) RestoreHistory(historyBefore, penaltyBefore);
+    }
+
+    internal void ApplyEarlyClosePenalty()
+    {
+        EarlyClosePenalty = Mathf.Min(10f, EarlyClosePenalty + EarlyCloseRatingCost);
+        RecalculateRating();
     }
 
     // 손님이 음식을 받지 못하고 떠났을 때 호출해서 평점에 반영
@@ -78,28 +90,30 @@ public class StoreRatingManager : MonoBehaviour
     public void ResetRating()
     {
         recentDishGrades.Clear();
-        CurrentRating = initialRating;
-        OnRatingChanged?.Invoke();
+        EarlyClosePenalty = 0f;
+        RecalculateRating();
     }
 
     public DishGrade[] CaptureHistory() => recentDishGrades.ToArray();
 
-    public void RestoreHistory(DishGrade[] grades)
+    public void RestoreHistory(DishGrade[] grades, float earlyClosePenalty = 0f)
     {
+        EarlyClosePenalty = earlyClosePenalty;
         recentDishGrades.Clear();
         foreach (DishGrade grade in grades)
         {
             recentDishGrades.Enqueue(grade);
             while (recentDishGrades.Count > recentDishSampleSize) recentDishGrades.Dequeue();
         }
-        if (recentDishGrades.Count == 0) ResetRating();
-        else RecalculateRating();
+        RecalculateRating();
     }
 
     private void RecalculateRating()
     {
         if (recentDishGrades.Count == 0)
         {
+            CurrentRating = Mathf.Max(0f, initialRating - EarlyClosePenalty);
+            OnRatingChanged?.Invoke();
             return;
         }
 
@@ -113,7 +127,7 @@ public class StoreRatingManager : MonoBehaviour
         float averageGrade = sum / recentDishGrades.Count;      // DishGrade 기준 1~5
         float normalizedRating = (averageGrade - 1f) / 4f * 10f; // 0~10 점수로 변환
 
-        CurrentRating = Mathf.Clamp(normalizedRating, 0f, 10f);
+        CurrentRating = Mathf.Clamp(normalizedRating - EarlyClosePenalty, 0f, 10f);
         OnRatingChanged?.Invoke();
     }
 }

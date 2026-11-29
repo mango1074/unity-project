@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -27,6 +27,8 @@ public sealed class GameSaveData
     public List<string> dailyMenuRecipeIds;
     public bool dailyMenuConfirmed;
     public StoreMenuServiceSave menuService;
+    public List<SavedGuest> guests;
+    public bool stovePurchasedFirst;
     public StoreStaffSaveData staff;
     public List<int> discoveredItems;
     public List<int> discoveredMonsters;
@@ -34,6 +36,7 @@ public sealed class GameSaveData
     public int minute, hour, day, month, season, year;
     public int sleepFatigueMinutes, sleepFatiguePercent;
     public DishGrade[] ratingHistory;
+    public float earlyClosePenalty;
     public DailyReportSaveData dailyReport;
     public List<SavedTablePlacement> tablePlacements;
     public List<SavedTableStyle> tableStyles;
@@ -104,6 +107,8 @@ public sealed class DailyReportSaveData
     public bool dayInProgress;
     public int revenue, servedCount, leftCount, turnedAwayCount, gradeSum;
     public int staffServed, shiftStaff;
+    public int shiftDay, shiftMonth, shiftYear;
+    public Season shiftSeason;
     public float ratingAtDayStart;
     public StorePeriodReport[] periods;
     public StoreRankSaveData rankProgress;

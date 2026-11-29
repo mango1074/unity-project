@@ -248,7 +248,7 @@ public partial class StoreManagementUI : MonoBehaviour
             out _
         );
 
-        string toolRequirements = expansionManager.GetCookingToolPurchaseRequirements(expansionManager.PurchasedCookingToolCount);
+        string toolRequirements = expansionManager.GetCookingToolPurchaseRequirements(expansionManager.NextCookingToolIndex);
         if (cookingToolButton != null)
         {
             cookingToolButton.interactable = hasNextTool && string.IsNullOrEmpty(toolRequirements);

@@ -1,13 +1,14 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public static class TavernUiTheme
 {
+    private const string MainScenePath = "Assets/Scenes/정은기.unity";
     private static readonly string[] ScenePaths =
     {
-        "Assets/Scenes/정은기.unity",
+        MainScenePath,
         "Assets/Scenes/최이준.unity",
         "Assets/Scenes/김민규.unity"
     };
@@ -17,6 +18,8 @@ public static class TavernUiTheme
     public static readonly Color Ink = new Color32(48, 30, 32, 255);
     public static readonly Color Cream = new Color32(255, 232, 187, 255);
     public static readonly Color Gold = new Color32(244, 194, 116, 255);
+    internal static readonly Color MutedInk = new Color32(101, 68, 49, 255);
+    internal static readonly Color WarningInk = new Color32(133, 62, 38, 255);
     public static readonly Color Shade = new Color32(33, 22, 29, 235);
     internal static readonly Color JournalBackdrop = new Color32(33, 22, 29, 191);
     internal static readonly Color SlotPaper = new Color32(250, 224, 179, 255);
@@ -25,6 +28,7 @@ public static class TavernUiTheme
     private static Sprite parchment, dark, button, inset, emblem, garnish, cornerHerbs;
 
     public static bool Active => Supports(SceneManager.GetActiveScene().path);
+    internal static bool SuppressWorldGuideLabels => SceneManager.GetActiveScene().path == MainScenePath;
     internal static bool Supports(string scenePath) => System.Array.IndexOf(ScenePaths, scenePath) >= 0;
     public static Sprite Emblem => Active ? emblem ??= Resources.Load<Sprite>(ResourcePath + "Emblem") : null;
     public static Sprite Garnish => Active ? garnish ??= Resources.Load<Sprite>(ResourcePath + "Garnish") : null;
@@ -55,6 +59,8 @@ public static class TavernUiTheme
 
         foreach (GameObject root in roots)
         {
+            if (scene.path == MainScenePath) HideWorldGuideLabels(root);
+
             foreach (var scaler in root.GetComponentsInChildren<CanvasScaler>(true))
                 ConfigureCanvas(scaler);
 
@@ -82,9 +88,15 @@ public static class TavernUiTheme
                         break;
                     case "StoreManagementPanel":
                         SkinDark(rect.GetComponent<Image>());
+                        if (rect.Find("Title")?.GetComponent<TMP_Text>() is TMP_Text title)
+                            title.color = Cream;
                         AddCornerHerbs(rect);
                         foreach (var control in rect.GetComponentsInChildren<Button>(true))
                             SkinButton(control);
+                        break;
+                    case "DailyReportPanel":
+                        SkinModalBackdrop(rect.GetComponent<Image>(), DailyReportLayoutBuilder.Dim);
+                        SkinLedger(rect.Find("Window") as RectTransform);
                         break;
                     case "Tooltip":
                         SkinDark(rect.GetComponent<Image>());
@@ -94,6 +106,16 @@ public static class TavernUiTheme
         }
 
         TavernHudTheme.Apply(scene);
+    }
+
+    private static void HideWorldGuideLabels(GameObject root)
+    {
+        foreach (var label in root.GetComponentsInChildren<TextMeshPro>(true))
+        {
+            if (label.name is "Route Label" or "PortalLabel" or "Quarry Portal Label" or "ManagementLabel" ||
+                label.transform.parent?.name is "TownLandmarks" or "Nightcap Cave Map" or "Stoneclaw Quarry Map")
+                label.enabled = false;
+        }
     }
 
     private static void AnchorTopRight(RectTransform rect, float top)
@@ -182,6 +204,13 @@ public static class TavernUiTheme
         image.type = Image.Type.Simple;
         image.color = JournalBackdrop;
         image.canvasRenderer.SetAlpha(1f);
+    }
+
+    internal static void SkinModalBackdrop(Image image, Color fallback)
+    {
+        if (image == null) return;
+        if (Active) SkinJournalBackdrop(image);
+        else image.color = fallback;
     }
 
     public static void SkinLedgerPaper(Image image)

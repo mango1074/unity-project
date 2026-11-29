@@ -5,7 +5,7 @@ using UnityEditor.Build.Reporting;
 
 public sealed class SaveAssetCatalogBuilder : IPreprocessBuildWithReport
 {
-    public const string CatalogPath = "Assets/Save/SaveItemCatalog.asset";
+    public const string CatalogPath = SaveAssetCatalog.EditorAssetPath;
     public int callbackOrder => 0;
 
     [InitializeOnLoadMethod]

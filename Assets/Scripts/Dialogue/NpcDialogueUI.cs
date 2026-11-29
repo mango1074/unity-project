@@ -283,7 +283,7 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
         var shade = ImageBox(canvasRoot.transform, "DialogueShade", Vector2.zero, Vector2.zero);
         shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = Vector2.one;
         shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
-        shade.color = new Color(0.08f, 0.045f, 0.025f, 0.32f);
+        TavernUiTheme.SkinModalBackdrop(shade, new Color(0.08f, 0.045f, 0.025f, 0.32f));
         var panel = ImageBox(canvasRoot.transform, "DialogueFrame", new Vector2(1100, 220), new Vector2(0, 28));
         frame = panel.rectTransform;
         frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0f); frame.pivot = new Vector2(0.5f, 0f);
@@ -316,7 +316,7 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
         bodyLabel = Label(frame, "DialogueText", new Vector2(830, 100), new Vector2(214, 50), 26, TavernUiTheme.Ink);
         bodyLabel.alignment = TextAnchor.UpperLeft;
         bodyLabel.supportRichText = false;
-        hintLabel = Label(frame, "DialogueHint", new Vector2(830, 28), new Vector2(214, 14), 17, new Color32(122, 91, 58, 255));
+        hintLabel = Label(frame, "DialogueHint", new Vector2(830, 28), new Vector2(214, 14), 17, TavernUiTheme.MutedInk);
         hintLabel.alignment = TextAnchor.MiddleRight;
         var close = ImageBox(frame, "CloseDialogue", new Vector2(66, 34), new Vector2(-22, -16));
         close.rectTransform.anchorMin = close.rectTransform.anchorMax = Vector2.one;
@@ -394,4 +394,3 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
         return label;
     }
 }
-

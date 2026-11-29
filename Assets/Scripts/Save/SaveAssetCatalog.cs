@@ -40,6 +40,8 @@ public sealed class SaveAssetCatalog : ScriptableObject
     }
 
 #if UNITY_EDITOR
+    public const string EditorAssetPath = "Assets/Save/SaveItemCatalog.asset";
+
     public void SetEntries(Entry[] value)
     {
         entries = value;
