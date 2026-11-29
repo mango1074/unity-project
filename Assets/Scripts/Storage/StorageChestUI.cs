@@ -72,6 +72,7 @@ public sealed class StorageChestUI : MonoBehaviour
         EventSystem.current?.SetSelectedGameObject(null);
         status.text = string.Empty;
         Refresh(); Fit();
+        Sfx.Play(SfxId.ChestOpen);
         return true;
     }
 
@@ -173,6 +174,7 @@ public sealed class StorageChestUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        Sfx.Play(SfxId.ChestClose);
         refreshSlotTooltip = null;
         TooltipUI.Instance?.Hide();
         blockedUntilFrame = Time.frameCount + 1;

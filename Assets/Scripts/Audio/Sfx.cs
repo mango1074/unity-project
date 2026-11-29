@@ -29,6 +29,9 @@ public enum SfxId
     FootstepGrass,
     FootstepWood,
     FootstepStone,
+    ChestOpen,
+    ChestClose,
+    Typing,
 }
 
 public enum FootstepSurface

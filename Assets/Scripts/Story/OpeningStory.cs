@@ -282,11 +282,14 @@ public class OpeningStory : MonoBehaviour
     {
         int[] offsets = StringInfo.ParseCombiningCharacters(line);
         float shown = 0f;
+        int typed = 0;
         yield return null;
         while (shown < offsets.Length && !skipping)
         {
             shown = AdvancePressed ? offsets.Length : shown + Time.unscaledDeltaTime * charactersPerSecond;
             int count = Mathf.FloorToInt(shown);
+            if (count > typed && count < offsets.Length && !char.IsWhiteSpace(line[offsets[count - 1]])) Sfx.Play(SfxId.Typing);
+            typed = count;
             int cut = count >= offsets.Length ? line.Length : offsets[count];
             // 남은 글자를 투명하게 깔아 줄바꿈이 흔들리지 않게 한다.
             body.text = line.Substring(0, cut) + "<color=#00000000>" + line.Substring(cut) + "</color>";
