@@ -48,6 +48,8 @@ public class TimeDisplayUI : MonoBehaviour
         if (displayHour == 0) displayHour = 12;
 
         timeText.text = $"{period} {displayHour}:{minute:D2}";
+        if (GameplayTestSettings.UsesRestaurantProgression && TimeManager.Instance.SleepFatigueStatus.IsActive)
+            timeText.text += $"  피로 -{TimeManager.Instance.SleepFatigueStatus.PenaltyPercent}%";
     }
 
     private void UpdateDateDisplay()

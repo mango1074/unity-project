@@ -19,7 +19,9 @@ internal sealed class CookingStationIndicator
     private static AudioClip readyChime;
     private static readonly List<CookingStationIndicator> busy = new List<CookingStationIndicator>();
 
-    internal static bool UseWorldControls => SceneManager.GetActiveScene().path == "Assets/Scenes/정은기.unity";
+    internal static bool UseWorldControls =>
+        SceneManager.GetActiveScene().path == "Assets/Scenes/정은기.unity" ||
+        SceneManager.GetActiveScene().path == "Assets/Scenes/김민규.unity";
 
     internal static bool CanUseWorldControls => Time.timeScale > 0f && Manager.Instance?.CanAct == true &&
         !NpcServicePause.BlocksWorldInput && StoreExpansionManager.Instance?.PlacementMode?.IsOpen != true &&

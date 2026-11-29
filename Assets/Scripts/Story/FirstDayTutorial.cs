@@ -8,7 +8,7 @@ public class FirstDayTutorial : MonoBehaviour
     private enum Goal
     {
         LeaveStore, TakeScroll, LearnRecipe, TakeIngredient, Gather, BuyTools, ConfirmMenu,
-        Cook, OpenStore, Serve, Hunt, PickUp, Settle, ResearchSpecimen, PrepareTrial
+        Cook, OpenStore, Serve, Hunt, PickUp, Settle, ResearchSpecimen, PrepareTrial, Sleep
     }
 
     private enum Zone { Yard, Store, CaveHall, Cave, Farm, Forest }
@@ -64,7 +64,7 @@ public class FirstDayTutorial : MonoBehaviour
         new Step(Goal.OpenStore, "가게 열기", "오전 6시에 문이 열립니다. 가게 안에 있어야 손님이 들어와요."),
         new Step(Goal.Serve, "손님에게 서빙하기", "주문한 손님의 테이블에 요리를 들고 다가가 좌클릭하세요."),
         new Step(Goal.Hunt, "몬스터 사냥하기", "손님을 다 맞았으면 사다리 아래 동굴에서 몬스터를 잡으세요. 좌클릭 베기 · 우클릭 칼 던지기"),
-        new Step(Goal.PickUp, "재료 줍기", "몬스터가 떨어뜨린 재료에 다가가 좌클릭하세요."),
+        new Step(Goal.PickUp, "재료 줍기", "몬스터가 떨어뜨린 재료에 몸이 닿으면 자동으로 주워요."),
         new Step(Goal.Settle, "하루 정산하기", "영업은 20시에 끝나고, 남은 손님이 나가면 정산표가 나옵니다. 그때까지 장사하거나 사냥하세요.")
     };
     [SerializeField] private string endTitle = "첫날 안내 끝!";
@@ -89,6 +89,8 @@ public class FirstDayTutorial : MonoBehaviour
     private int itemsBeforePickUp;
     private float stepStartedAt;
     private bool holdingClock;
+    private int sleepCountBeforeStep;
+    private bool RestaurantProgression => GameplayTestSettings.UsesRestaurantProgression;
 
     public bool IsRunning => index >= 0;
 
@@ -113,8 +115,13 @@ public class FirstDayTutorial : MonoBehaviour
         if (inventory == null || Player == null || TimeManager.Instance == null) yield break;
         if (isNewGame) SetStartTime();
 
+<<<<<<< Updated upstream
         researchStart = RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
         activeSteps = researchStart ? BuildResearchSteps() : steps;
+=======
+        activeSteps = RestaurantProgression ? BuildRestaurantSteps() :
+            RecipeBookManager.Instance?.RequiresResearch(recipe) == true ? BuildResearchSteps() : steps;
+>>>>>>> Stashed changes
         panel = TutorialPanel.Create(transform, Skip);
         for (index = 0; index < activeSteps.Length; index++)
         {
@@ -133,7 +140,8 @@ public class FirstDayTutorial : MonoBehaviour
         index = -1;
         ReleaseClock();
         ProtectRating(false);
-        panel.Show(null, endTitle, endDetail, null);
+        panel.Show(null, endTitle, RestaurantProgression
+            ? "낮에는 사냥·채집과 새 재료 연구, 저녁 17~22시에는 요리 판매, 밤에는 수면! 연구한 재료는 다시 연구하지 않아도 돼요." : endDetail, null);
         float closeAt = Time.time + 10f;
         while (Time.time < closeAt) yield return null;
         panel.Close();
@@ -250,10 +258,31 @@ public class FirstDayTutorial : MonoBehaviour
         return result.ToArray();
     }
 
+    private Step[] BuildRestaurantSteps() => new[]
+    {
+        new Step(Goal.BuyTools, "시작 자금으로 도구 사기", "시작 자금은 1,000원이에요. '경영' 담당의 설비 구매에서 도마(300원)와 화로(600원)를 사세요."),
+        new Step(Goal.LeaveStore, "재료를 찾아 밖으로", "WASD로 이동해 가게 아래쪽 문으로 나가세요. 첫 준비 중에는 시간이 흐르지 않아요."),
+        new Step(Goal.ResearchSpecimen, "사냥해서 밤빛 버섯 모으기", "동굴의 첫 좀비를 잡고 떨어진 밤빛 버섯을 3개 모으세요. 좌클릭 베기 · 우클릭 칼 던지기 · 재료에 몸이 닿으면 자동 획득"),
+        new Step(Goal.PrepareTrial, "새 재료 연구하기", "가게 개인 방의 연구대를 누르세요. 밤빛 버섯의 서로 다른 관찰 두 가지를 마치면 관련 요리가 모두 영구 해금돼요. 재료는 소모되지 않아요."),
+        new Step(Goal.Cook, "첫 몬스터 요리 만들기", "I로 밤빛 버섯을 클릭해 손에 들고 화로를 좌클릭하세요. 게이지가 표시 구간에 들어오면 다시 클릭해 밤빛 버섯구이를 꺼내세요."),
+        new Step(Goal.ConfirmMenu, "오늘의 메뉴 확정하기", "E 수첩의 레시피북에서 밤빛 버섯구이를 오늘의 메뉴로 등록하고 확정하세요. 준비가 끝나면 첫 저녁 영업 시간으로 이동해요."),
+        new Step(Goal.OpenStore, "저녁 영업 시작", "17~22시에 영업해요. 가게 안으로 들어가 손님을 기다리세요."),
+        new Step(Goal.Serve, "첫 손님에게 서빙하기", "밤빛 버섯구이를 손에 들고 주문한 손님의 테이블을 좌클릭하세요. 요리 가격과 품질에 따라 돈을 받아요."),
+        new Step(Goal.Settle, "첫 영업 마무리", "22시까지 남은 재료로 요리하고 판매하세요. 마감 후 손님이 떠나면 정산표를 확인하세요."),
+        new Step(Goal.Sleep, "침대에서 다음 날 준비", "개인 방 침대를 눌러 6시간 이상 자세요. 18시간 이상 깨어 있으면 이동·채집 속도가 20% 느려져요. 다음 날도 낮 사냥, 저녁 영업을 이어가세요.")
+    };
+
     private void BeginStep()
     {
         stepStartedAt = Time.time;
         itemsBeforePickUp = CountAllItems();
+        sleepCountBeforeStep = TimeManager.Instance.CompletedSleeps;
+        if (RestaurantProgression && activeSteps[index].goal == Goal.OpenStore)
+        {
+            var clock = TimeManager.Instance;
+            int remaining = StoreManager.Instance.OpenHour * 60 - clock.CurrentHour * 60 - clock.CurrentMinute;
+            if (remaining > 0) clock.AdvanceMinutes(remaining);
+        }
     }
 
     private void Refresh()
@@ -270,7 +299,13 @@ public class FirstDayTutorial : MonoBehaviour
                 detail = detail.Replace("{0}", ScrollSlotHint);
                 break;
             case Goal.ResearchSpecimen:
+                target = RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
+                break;
             case Goal.TakeIngredient: target = ingredientChest; break;
+            case Goal.Sleep:
+                var bedroom = FindAnyObjectByType<StoreBedroom>();
+                target = bedroom != null ? bedroom.transform : storeEntrance;
+                break;
             case Goal.PrepareTrial:
                 var desk = FindAnyObjectByType<RecipeResearchDesk>();
                 target = desk != null ? desk.transform : storeEntrance;
@@ -299,7 +334,7 @@ public class FirstDayTutorial : MonoBehaviour
             case Goal.LearnRecipe:
                 return RecipeBookManager.Instance != null && RecipeBookManager.Instance.IsUnlocked(recipe);
             case Goal.ResearchSpecimen:
-                return Count(Ingredient) > 0 || HasDish || RecipeBookManager.Instance?.IsUnlocked(recipe) == true ||
+                return Count(Ingredient) >= (RestaurantProgression ? ingredientCount : 1) || HasDish || RecipeBookManager.Instance?.IsUnlocked(recipe) == true ||
                     RecipeBookManager.Instance?.IsTrialRecipe(recipe) == true;
             case Goal.PrepareTrial:
                 return RecipeBookManager.Instance?.IsUnlocked(recipe) == true ||
@@ -322,6 +357,8 @@ public class FirstDayTutorial : MonoBehaviour
                 return HasDeadEnemy();
             case Goal.Settle:
                 return Report != null && Report.History.Count > 0 && !Report.IsClosingOrShowing;
+            case Goal.Sleep:
+                return TimeManager.Instance.CompletedSleeps > sleepCountBeforeStep && !TimeManager.Instance.SleepFatigueStatus.IsActive;
             default:
                 return CountAllItems() > itemsBeforePickUp ||
                        (Time.time - stepStartedAt > 2f && NearestPickUp() == null);
@@ -331,8 +368,8 @@ public class FirstDayTutorial : MonoBehaviour
     private Transform CookTarget(ref string detail)
     {
         if (Count(Ingredient) > 0 || IsCooking) return Station;
-        detail = NoIngredientHint;
-        return ingredientChest;
+        detail = RestaurantProgression ? "재료가 떨어졌어요. 동굴에서 밤빛 버섯을 더 모으세요." : NoIngredientHint;
+        return RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
     }
 
     private Transform ServeTarget(ref string detail)
@@ -353,8 +390,8 @@ public class FirstDayTutorial : MonoBehaviour
     {
         if (Count(Ingredient) == 0 && !IsCooking)
         {
-            detail = NoIngredientHint;
-            return ingredientChest;
+            detail = RestaurantProgression ? "동굴에서 밤빛 버섯을 더 모으거나 오늘 영업을 마치고 쉬세요." : NoIngredientHint;
+            return RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
         }
         detail = NoDishHint;
         return Station;
@@ -413,7 +450,8 @@ public class FirstDayTutorial : MonoBehaviour
         foreach (ItemPickup pickup in FindObjectsByType<ItemPickup>(FindObjectsInactive.Exclude))
         {
             float distance = Vector2.Distance(pickup.transform.position, Player.position);
-            if (pickup.HasBeenPickedUp || distance >= best) continue;
+            if (pickup.HasBeenPickedUp || distance >= best ||
+                (RestaurantProgression && pickup.ItemToGive != Ingredient)) continue;
             best = distance;
             nearest = pickup.transform;
         }

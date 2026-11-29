@@ -24,6 +24,7 @@ public class EnemySpawner : MonoBehaviour
 
     private void Update()
     {
+        if (!CaveVisitReset.AllowsSpawning(this)) { timer = 0f; return; }
         // 활성화된(진짜 살아있는) 자식이 있으면 아무것도 하지 않음
         if (sequence.IsSpawning || sequence.HasLivingEnemy)
         {
@@ -39,6 +40,16 @@ public class EnemySpawner : MonoBehaviour
             sequence.TrySpawn();
             timer = 0f;
         }
+    }
+    internal void ResetForVisit()
+    {
+        timer = 0f;
+        if (sequence != null) sequence.ResetForVisit();
+    }
+    internal void EnterVisit()
+    {
+        timer = 0f;
+        if (spawnOnStart && isActiveAndEnabled) sequence.TrySpawn();
     }
     private void OnDisable()
     {

@@ -163,6 +163,8 @@ public partial class RecipeBookManager : MonoBehaviour
 
     public bool UnlockRecipe(CookingRecipe recipe)
     {
+        if (GameplayTestSettings.UsesRestaurantProgression && IsResearchRecipe(recipe) && !HasResearchedIngredient(recipe))
+            return false;
         if (!IsListedRecipe(recipe) || !recipe.IsValid || !unlockedRecipeIds.Add(recipe.RecipeId))
         {
             return false;
@@ -490,7 +492,9 @@ public partial class RecipeBookManager : MonoBehaviour
         if (recipe != null && Instance != null && !Instance.IsListedRecipe(recipe))
             return "현재 조리 목록에서 제외된 요리입니다";
         if (Instance?.RequiresResearch(recipe) == true)
-            return "개인 방의 연구대에서 시험 조리를 먼저 준비하세요.";
+            return GameplayTestSettings.UsesRestaurantProgression
+                ? "개인 방 연구대에서 몬스터 재료의 관찰 두 가지를 완료하세요."
+                : "개인 방의 연구대에서 시험 조리를 먼저 준비하세요.";
         if (Instance?.IsResearchRecipe(recipe) == true)
             return "연구대에서 시험 조리를 준비하거나 레시피 두루마리를 배우세요.";
         string recipeName = recipe != null ? recipe.DisplayName : "해당 요리";
@@ -499,6 +503,10 @@ public partial class RecipeBookManager : MonoBehaviour
 
     private void AddDefaultRecipes()
     {
+        // 이전 저장에서도 이미 끝낸 재료 연구는 재실험 없이 조합 요리까지 복구한다.
+        if (GameplayTestSettings.UsesRestaurantProgression && recipeDatabase != null)
+            foreach (var recipe in recipeDatabase.Recipes)
+                if (recipe != null && recipe.IsValid && HasResearchedIngredient(recipe)) unlockedRecipeIds.Add(recipe.RecipeId);
         foreach (CookingRecipe recipe in starterRecipes)
             if (recipe != null && recipe.IsValid && IsListedRecipe(recipe)) unlockedRecipeIds.Add(recipe.RecipeId);
 

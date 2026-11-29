@@ -343,12 +343,12 @@ public class InventoryManager : MonoBehaviour
     {
         GameObject player = Manager.Instance != null ? Manager.Instance.player : null;
         Vector3 basePosition = player != null ? player.transform.position : transform.position;
-        SpawnDroppedItemAt(item, basePosition, dishGrade, priceAdjustment);
+        SpawnDroppedItemAt(item, basePosition, dishGrade, priceAdjustment)?.RequirePlayerExit();
     }
 
     /// <summary>소지품을 차감하지 않고 지정한 위치 주변에 획득 가능한 아이템을 생성한다.</summary>
     public ItemPickup SpawnDroppedItemAt(Item item, Vector3 basePosition,
-        DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0)
+        DishGrade dishGrade = DishGrade.None, int priceAdjustment = 0, int quantity = 1)
     {
         if (item == null) return null;
         Vector2 scatter = Random.insideUnitCircle * dropScatterRadius;
@@ -366,8 +366,31 @@ public class InventoryManager : MonoBehaviour
         dropCollider.isTrigger = true;
 
         ItemPickup pickup = dropObject.AddComponent<ItemPickup>();
-        pickup.Initialize(this, item, dishGrade, priceAdjustment);
+        pickup.Initialize(this, item, dishGrade, priceAdjustment, quantity);
         return pickup;
+    }
+
+    internal void DropAllOnDeath(Vector3 position)
+    {
+        CancelCursorSelection();
+        foreach (var slot in items)
+            if (slot != null && slot.item != null && slot.count > 0)
+                SpawnDroppedItemAt(slot.item, position, slot.dishGrade, slot.priceAdjustment, slot.count);
+        items.Clear();
+        var holder = ItemHolder;
+        if (holder != null && holder.TryTakeItem(out var held, out var grade, out var adjustment))
+            SpawnDroppedItemAt(held, position, grade, adjustment);
+        var equipment = EquipmentManager.Instance;
+        if (equipment != null)
+        {
+            foreach (EquipmentSlotType slot in System.Enum.GetValues(typeof(EquipmentSlotType)))
+            {
+                var item = equipment.GetEquipped(slot);
+                if (item != null) SpawnDroppedItemAt(item, position);
+            }
+            equipment.RestoreEquipment(null);
+        }
+        NotifyItemsChanged();
     }
 
     private void Start()

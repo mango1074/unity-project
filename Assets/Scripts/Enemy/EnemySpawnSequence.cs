@@ -33,7 +33,7 @@ public class EnemySpawnSequence : MonoBehaviour
 
     public bool TrySpawn(bool alwaysChasePlayer)
     {
-        if (!isActiveAndEnabled || IsSpawning || HasLivingEnemy) return false;
+        if (!isActiveAndEnabled || !CaveVisitReset.AllowsSpawning(this) || IsSpawning || HasLivingEnemy) return false;
         if (Manager.Instance == null || Manager.Instance.pool == null) return false;
         PoolManager pool = Manager.Instance.pool;
         EnemyData data = enemy != null ? enemy.Data : null;
@@ -88,6 +88,7 @@ public class EnemySpawnSequence : MonoBehaviour
         if (body != null) body.position = position;
         spawnedEnemy.Init();
         spawnedEnemy.SetAlwaysChasePlayer(alwaysChasePlayer);
+        CaveVisitReset.RegisterEnemy(this, spawnedEnemy);
         IsSpawning = false;
         routine = null;
     }
@@ -101,4 +102,17 @@ public class EnemySpawnSequence : MonoBehaviour
         IsSpawning = false;
     }
     private void OnDisable() => CancelSpawn();
+    internal void ResetForVisit()
+    {
+        CancelSpawn();
+        // 사망 처리를 호출하지 않으므로 퇴장 정리에 보상이나 아이템 드롭이 없다.
+        var children = GetComponentsInChildren<Enemy>(true);
+        foreach (var child in children)
+        {
+            child.gameObject.SetActive(false);
+            if (Manager.Instance != null && Manager.Instance.pool != null)
+                child.transform.SetParent(Manager.Instance.pool.transform, true);
+        }
+        spawnedEnemy = null;
+    }
 }

@@ -115,7 +115,18 @@ public class ClickInteractor : MonoBehaviour
 
         Vector2 mouseScreenPosition = Mouse.current.position.ReadValue();
         Vector3 mouseWorldPosition = targetCamera.ScreenToWorldPoint(mouseScreenPosition);
-        return Physics2D.OverlapPoint(mouseWorldPosition, interactableLayer);
+        return GetInteractableAtPoint(mouseWorldPosition);
+    }
+
+    private Collider2D GetInteractableAtPoint(Vector2 worldPosition)
+    {
+        foreach (var hit in Physics2D.OverlapPointAll(worldPosition, interactableLayer))
+        {
+            // 자동 획득 아이템은 공격과 그 뒤의 다른 상호작용을 가로채지 않는다.
+            if (hit.GetComponentInParent<ItemPickup>() != null) continue;
+            if (hit.GetComponentInParent<IInteractable>() != null) return hit;
+        }
+        return null;
     }
 
     private void OnDestroy()

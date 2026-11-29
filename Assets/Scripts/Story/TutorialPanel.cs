@@ -36,6 +36,7 @@ public class TutorialPanel : MonoBehaviour
         detail.text = detailText;
         stripText.text = $"<color=#F4C274>{titleText}</color>   {detailText}";
         target = newTarget;
+        FitText();
     }
 
     internal void ShowDone(string titleText)
@@ -45,6 +46,7 @@ public class TutorialPanel : MonoBehaviour
         detail.text = string.Empty;
         stripText.text = $"<color=#96DE80>완료!  {titleText}</color>";
         target = null;
+        FitText();
     }
 
     internal void Close()
@@ -63,6 +65,7 @@ public class TutorialPanel : MonoBehaviour
     {
         Manager manager = Manager.Instance;
         bool blocked = GameSaveManager.BlocksGameplayInput ||
+            manager?.Vitality?.IsDead == true ||
             (DailyReportManager.Instance != null && DailyReportManager.Instance.IsClosingOrShowing) ||
             StoreExpansionManager.Instance?.PlacementMode?.IsOpen == true;
         // 다른 창이 열려 있으면 아래쪽 한 줄로 줄인다.
@@ -71,6 +74,7 @@ public class TutorialPanel : MonoBehaviour
         card.gameObject.SetActive(!windowOpen);
         strip.gameObject.SetActive(windowOpen);
         UpdateArrow(!blocked && !windowOpen);
+        FitText();
     }
 
     private void UpdateArrow(bool allowed)
@@ -100,7 +104,10 @@ public class TutorialPanel : MonoBehaviour
         canvas = GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 600;
-        TavernUiTheme.ConfigureCanvas(GetComponent<CanvasScaler>());
+        // 픽셀 글꼴을 소수 배율로 축소하거나 Best Fit으로 줄이지 않는다.
+        var scaler = GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        canvas.pixelPerfect = true;
 
         arrow = Box("Arrow", transform, new Vector2(40f, 40f)).rectTransform;
         var arrowImage = arrow.GetComponent<Image>();
@@ -115,14 +122,13 @@ public class TutorialPanel : MonoBehaviour
         cardImage.raycastTarget = false;
         if (!TavernUiTheme.SkinDark(cardImage)) cardImage.color = TavernUiTheme.Shade;
 
-        progress = Label("Progress", card, 15, 18f, -12f, 280f, 20f);
-        progress.color = new Color(1f, 0.91f, 0.73f, 0.7f);
+        progress = Label("Progress", card, 22, 18f, -12f, 280f, 28f);
+        progress.color = TavernUiTheme.Cream;
         title = Label("Title", card, 22, 18f, -34f, 404f, 30f);
-        title.fontStyle = FontStyle.Bold;
-        detail = Label("Detail", card, 17, 18f, -66f, 404f, 62f);
+        detail = Label("Detail", card, 22, 18f, -76f, 404f, 62f);
         detail.alignment = TextAnchor.UpperLeft;
 
-        Image buttonImage = Box("Skip", card, new Vector2(92f, 28f));
+        Image buttonImage = Box("Skip", card, new Vector2(120f, 32f));
         skipButton = buttonImage.gameObject;
         RectTransform buttonRect = buttonImage.rectTransform;
         buttonRect.anchorMin = buttonRect.anchorMax = buttonRect.pivot = Vector2.one;
@@ -130,7 +136,7 @@ public class TutorialPanel : MonoBehaviour
         var button = buttonImage.gameObject.AddComponent<Button>();
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.onClick.AddListener(() => skip());
-        Text skipLabel = Label("Label", buttonRect, 15, 0f, 0f, 92f, 28f);
+        Text skipLabel = Label("Label", buttonRect, 22, 0f, 0f, 120f, 32f);
         skipLabel.alignment = TextAnchor.MiddleCenter;
         skipLabel.text = "건너뛰기";
         TavernUiTheme.SkinButton(button);
@@ -143,15 +149,33 @@ public class TutorialPanel : MonoBehaviour
         strip.anchoredPosition = Vector2.zero;
         stripImage.color = new Color(0.1f, 0.06f, 0.07f, 0.9f);
         stripImage.raycastTarget = false;
-        stripText = Label("Text", strip, 17, 0f, 0f, 0f, 0f);
+        stripText = Label("Text", strip, 22, 0f, 0f, 0f, 0f);
         stripText.rectTransform.anchorMin = Vector2.zero;
         stripText.rectTransform.anchorMax = Vector2.one;
-        stripText.rectTransform.offsetMin = new Vector2(12f, 0f);
-        stripText.rectTransform.offsetMax = new Vector2(-12f, 0f);
+        stripText.rectTransform.offsetMin = new Vector2(12f, 12f);
+        stripText.rectTransform.offsetMax = new Vector2(-12f, -12f);
         stripText.alignment = TextAnchor.MiddleCenter;
-        stripText.resizeTextForBestFit = true;
-        stripText.resizeTextMinSize = 11;
-        stripText.resizeTextMaxSize = 17;
+        FitText();
+    }
+
+    private void FitText()
+    {
+        if (detail == null || stripText == null) return;
+        float scale = Mathf.Max(1, Mathf.Floor(Screen.height / 800f));
+        GetComponent<CanvasScaler>().scaleFactor = scale;
+        float screenWidth = Screen.width / scale;
+        float width = Mathf.Min(560, Mathf.Max(200, screenWidth - 32));
+        float textWidth = width - 36;
+        title.rectTransform.sizeDelta = new Vector2(textWidth, 30);
+        float titleHeight = Mathf.Ceil(title.preferredHeight);
+        title.rectTransform.anchoredPosition = new Vector2(18, -48);
+        title.rectTransform.sizeDelta = new Vector2(textWidth, titleHeight);
+        detail.rectTransform.sizeDelta = new Vector2(textWidth, 0);
+        float detailHeight = Mathf.Ceil(detail.preferredHeight);
+        detail.rectTransform.anchoredPosition = new Vector2(18, -56 - titleHeight);
+        detail.rectTransform.sizeDelta = new Vector2(textWidth, detailHeight);
+        card.sizeDelta = new Vector2(width, 72 + titleHeight + detailHeight);
+        strip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Ceil(stripText.preferredHeight) + 24);
     }
 
     private static Image Box(string boxName, Transform parent, Vector2 size)
@@ -172,6 +196,8 @@ public class TutorialPanel : MonoBehaviour
         rect.sizeDelta = new Vector2(width, height);
         label.font = GameFonts.Regular;
         label.fontSize = size;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
         label.alignment = TextAnchor.MiddleLeft;
         label.color = TavernUiTheme.Cream;
         label.raycastTarget = false;

@@ -29,6 +29,12 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         foreach (var item in RecipeResearch.Specimens)
         {
             if (item == null || available.Contains(item)) continue;
+            if (GameplayTestSettings.UsesRestaurantProgression)
+            {
+                bool hasRecipe = false;
+                foreach (var related in book.ResearchRecipes(item)) { hasRecipe = true; break; }
+                if (!hasRecipe) continue;
+            }
             if (RecipeResearch.HasSpecimen(item, inventory)) available.Insert(0, item);
             else if (book.ResearchObservations(item) != 0 || GameSaveManager.Instance?.Discoveries.Knows(item) == true)
                 available.Add(item);
@@ -71,6 +77,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
     private void BeginTest(int index)
     {
         if (!RecipeResearch.HasSpecimen(specimen, inventory)) return;
+        if (GameplayTestSettings.UsesRestaurantProgression && RecipeBookManager.Instance.IsMaterialResearched(specimen)) return;
         var studied = specimen;
         window.ShowExperiment(studied, RecipeResearch.Tests(studied)[index], () => RecordObservation(studied, index));
     }
@@ -87,6 +94,15 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         }
 
         feedback = "관찰 결과를 연구 노트에 기록했어요.";
+        if (GameplayTestSettings.UsesRestaurantProgression && book.IsMaterialResearched(studied))
+        {
+            int count = 0;
+            foreach (var unlocked in book.ResearchRecipes(studied)) if (book.IsUnlocked(unlocked)) count++;
+            feedback = $"{studied.itemName} 연구 완료! 관련 요리 {count}종을 영구 해금했어요. 다시 연구할 필요가 없습니다.";
+            window.BackToNotebook();
+            Refresh();
+            return;
+        }
         int observed = book.ResearchObservations(studied);
         var tests = RecipeResearch.Tests(studied);
         int next = 0;
@@ -127,6 +143,13 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
     private void Approve(CookingRecipe recipe)
     {
         var book = RecipeBookManager.Instance;
+        if (GameplayTestSettings.UsesRestaurantProgression && book.IsUnlocked(recipe))
+        {
+            book.ToggleTrackedRecipe(recipe);
+            feedback = book.TrackedRecipe == recipe ? "필요 재료와 조리 도구를 추적합니다." : "추적을 해제했어요.";
+            Refresh();
+            return;
+        }
         if (book.IsTrialRecipe(recipe))
         {
             book.ToggleTrackedRecipe(recipe);
@@ -306,7 +329,8 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
                 observations[i].gameObject.SetActive(visible);
                 if (!visible) continue;
                 bool logged = (observationsMask & (1 << i)) != 0;
-                tests[i].interactable = held;
+                tests[i].interactable = held && (!GameplayTestSettings.UsesRestaurantProgression ||
+                    (!logged && !book.IsMaterialResearched(chosen)));
                 tests[i].GetComponentInChildren<Text>().text = profiles[i].Name;
                 observations[i].text = logged ? profiles[i].Result : "미관찰";
                 observations[i].color = logged ? TavernUiTheme.Ink : TavernUiTheme.MutedInk;
@@ -326,7 +350,11 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             recipeEmpty.text = visible ? "시료를 관찰하면 성질을 노트에 기록할 수 있어요." : "";
             LayoutRebuilder.ForceRebuildLayoutImmediate(recipeList);
             recipeScroll.verticalNormalizedPosition = scroll;
-            status.text = feedback ?? (held ? "실험에 사용한 시료는 보존돼요. 재료는 주방에서 요리할 때 사용합니다." :
+            status.text = feedback ?? (GameplayTestSettings.UsesRestaurantProgression && book.IsMaterialResearched(chosen)
+                ? "연구 완료 · 관련 요리를 모두 배웠어요. 기록은 저장되며 다시 연구할 필요가 없습니다."
+                : held ? (GameplayTestSettings.UsesRestaurantProgression
+                    ? "서로 다른 관찰 두 가지로 재료를 연구하세요. 시료는 보존됩니다."
+                    : "실험에 사용한 시료는 보존돼요. 재료는 주방에서 요리할 때 사용합니다.") :
                 "관찰 기록은 다시 읽을 수 있어요. 직접 실험하려면 가방에 시료를 챙기세요.");
         }
 
@@ -335,6 +363,17 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         {
             int evidence = RecipeResearch.RequiredTest(item, recipe);
             bool learned = book.IsUnlocked(recipe);
+            if (GameplayTestSettings.UsesRestaurantProgression)
+            {
+                var card = StoreEditorControls.Rect(recipeList, "Recipe-" + recipe.RecipeId, 0, 0, 628, 105);
+                card.gameObject.AddComponent<LayoutElement>().preferredHeight = 105;
+                var action = StoreEditorControls.Button(card, "Track", learned
+                    ? (book.TrackedRecipe == recipe ? "추적 해제" : "요리 추적") : "재료 연구 필요", font, 4, 7, 209, 46, () => approve(recipe));
+                action.interactable = learned;
+                StoreEditorControls.Label(card, "Details", recipe.DisplayName + (learned ? " · 해금 완료\n" : " · 관찰 두 가지 완료 시 해금\n") +
+                    FormatRequirements(recipe, inventory, stations), font, 222, 3, 392, 99, 15, TavernUiTheme.Ink);
+                return;
+            }
             bool trial = book.IsTrialRecipe(recipe);
             bool ready = RecipeResearchProgress.HasEvidence(observed, evidence);
             bool clueKnown = (observed & (1 << evidence)) != 0;

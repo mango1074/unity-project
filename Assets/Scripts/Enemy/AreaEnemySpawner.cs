@@ -31,4 +31,10 @@ public class AreaEnemySpawner : MonoBehaviour
     {
         if (sequence != null) sequence.CancelSpawn();
     }
+    internal void ResetForVisit()
+    {
+        hasTriggered = false;
+        if (sequence == null) sequence = GetComponent<EnemySpawnSequence>();
+        if (sequence != null) sequence.ResetForVisit();
+    }
 }

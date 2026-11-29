@@ -77,7 +77,7 @@ public static class FirstFieldEquipmentChecks
             foreach (bool test in new[] { false, true })
             {
                 settings.enableTestGrants = test;
-                Check(GameplayTestSettings.StartingMoney(0) == (test ? 1000000 : 0), "Starting money mode");
+                Check(GameplayTestSettings.StartingMoney(0) == (test ? settings.testStartingMoney : settings.normalStartingMoney), "Starting money mode");
                 int equipment = 0, bossMaterials = 0;
                 foreach (var source in liveChests)
                 {

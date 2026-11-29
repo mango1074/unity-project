@@ -73,7 +73,7 @@ public class EnemyTimeSpawner : MonoBehaviour
 
     public void BeginEncounter()
     {
-        if (!isActiveAndEnabled || state != EncounterState.Ready) return;
+        if (!isActiveAndEnabled || !CaveVisitReset.AllowsSpawning(this) || state != EncounterState.Ready) return;
         resolvedBossPrefab = ResolvePrefab(bossEnemy, bossPrefab);
         if (bossSpawnPoint == null || !bossSpawnPoint.CanSpawn(resolvedBossPrefab)
             || (secondBossPrefab != null && !bossSpawnPoint.CanSpawn(secondBossPrefab)))
@@ -199,6 +199,20 @@ public class EnemyTimeSpawner : MonoBehaviour
         foreach (EncounterSpawnPoint point in usedPoints) if (point != null) point.CancelPendingSpawns();
     }
     private void OnDisable() => CancelEncounter();
+    internal void ResetForVisit()
+    {
+        // 취소 콜백이 실패 처리나 뒤늦은 보스 소환을 하지 않도록 상태를 먼저 닫는다.
+        state = EncounterState.Cancelled;
+        if (bossHealthHUD != null) bossHealthHUD.Hide(boss);
+        foreach (var point in usedPoints) if (point != null) point.CancelPendingSpawns();
+        foreach (var enemy in ownedEnemies)
+            if (enemy != null) { enemy.gameObject.SetActive(false); Destroy(enemy.gameObject); }
+        ownedEnemies.Clear(); normalEnemies.Clear(); usedPoints.Clear(); timeline.Clear();
+        boss = null; resolvedBossPrefab = null;
+        pending = 0; nextEntry = 0; elapsed = 0; secondBossRequested = false;
+        if (caveWall != null) caveWall.SetActive(false);
+        state = EncounterState.Ready;
+    }
     private void OnDestroy()
     {
         foreach (Enemy enemy in ownedEnemies) if (enemy != null) Destroy(enemy.gameObject);

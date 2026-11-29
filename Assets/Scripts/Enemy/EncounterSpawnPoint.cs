@@ -22,7 +22,7 @@ public class EncounterSpawnPoint : MonoBehaviour
     {
         if (dirtEffectPrefab == null)
             dirtEffectPrefab = Resources.Load<DirtSpawnEffect>("EnemySpawn/DirtSpawnEffect");
-        return isActiveAndEnabled && prefab != null && !prefab.gameObject.scene.IsValid()
+        return isActiveAndEnabled && CaveVisitReset.AllowsSpawning(this) && prefab != null && !prefab.gameObject.scene.IsValid()
             && prefab.gameObject.activeSelf && dirtEffectPrefab != null;
     }
 
@@ -55,6 +55,7 @@ public class EncounterSpawnPoint : MonoBehaviour
             // 공용 풀의 재사용과 전투 소유권이 섞이지 않도록 이 전투용 인스턴스를 만든다.
             enemy = Instantiate(prefab, position, Quaternion.identity);
             enemy.Init();
+            CaveVisitReset.RegisterEnemy(this, enemy);
             ready = true;
         }
         finally

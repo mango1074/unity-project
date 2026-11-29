@@ -34,6 +34,9 @@ public class TimeManager : MonoBehaviour
     internal SleepFatigue SleepFatigueStatus { get; private set; }
 
     private float timer;
+    private bool isSleeping;
+    public int MinutesAwake { get; private set; }
+    public int CompletedSleeps { get; private set; }
 
     public event Action OnMinuteChanged;
     public event Action OnHourChanged;
@@ -81,6 +84,16 @@ public class TimeManager : MonoBehaviour
             SleepFatigueStatus = remaining == 0 ? default : new SleepFatigue(remaining, SleepFatigueStatus.PenaltyPercent);
         }
 
+        if (!isSleeping && GameplayTestSettings.UsesRestaurantProgression)
+        {
+            MinutesAwake = Mathf.Min(2880, MinutesAwake + 1);
+            if (MinutesAwake >= 18 * 60)
+            {
+                SleepFatigueStatus = new SleepFatigue(180, 20);
+                if (MinutesAwake == 18 * 60)
+                    GameSaveManager.Instance?.SetNotice("오래 깨어 있어 피곤해요. 이동·채집 속도가 20% 감소합니다. 침대에서 쉬세요.");
+            }
+        }
         CurrentMinute++;
         if (CurrentMinute >= minutesPerHour)
         {
@@ -129,9 +142,21 @@ public class TimeManager : MonoBehaviour
     {
         // Apply the new fatigue at wake time. Minute and midnight listeners still see all the time spent asleep.
         timer = 0;
-        for (int i = 0; i < minutes; i++) AdvanceMinute();
+        isSleeping = true;
+        try { AdvanceMinutes(minutes); }
+        finally { isSleeping = false; }
+        MinutesAwake = 0;
+        CompletedSleeps++;
         SleepFatigueStatus = SleepFatigue.FromSleep(minutes);
+        OnMinuteChanged?.Invoke();
     }
+
+    public void AdvanceMinutes(int minutes)
+    {
+        for (int i = 0; i < Mathf.Clamp(minutes, 0, 2880); i++) AdvanceMinute();
+    }
+
+    internal void RestoreMinutesAwake(int minutes) => MinutesAwake = Mathf.Clamp(minutes, 0, 2880);
 
     internal void RestoreSleepFatigue(SleepFatigue fatigue) =>
         SleepFatigueStatus = fatigue.IsValid ? fatigue : default;

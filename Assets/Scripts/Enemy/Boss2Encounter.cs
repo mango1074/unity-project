@@ -11,6 +11,7 @@ public class Boss2Encounter : MonoBehaviour
     private EncounterState state;
     private Vector3 bossStartPosition;
     public EncounterState State => state;
+    internal Enemy ManagedBoss => boss;
 
     private void Awake()
     {
@@ -35,7 +36,7 @@ public class Boss2Encounter : MonoBehaviour
 
     public void BeginEncounter()
     {
-        if (!isActiveAndEnabled || state != EncounterState.Ready || boss == null || entranceWall == null) return;
+        if (!isActiveAndEnabled || !CaveVisitReset.AllowsSpawning(this) || state != EncounterState.Ready || boss == null || entranceWall == null) return;
         state = EncounterState.Entering;
         entranceWall.SetActive(true);
         boss.gameObject.SetActive(true);
@@ -61,11 +62,9 @@ public class Boss2Encounter : MonoBehaviour
 
     internal void ResetForDeparture()
     {
-        if (state != EncounterState.Entering && state != EncounterState.Fighting) return;
-        if (boss == null || boss.IsDead) return;
-
         state = EncounterState.Ready;
         if (entranceWall != null) entranceWall.SetActive(false);
+        if (boss == null) return;
         boss.gameObject.SetActive(false);
         boss.transform.position = bossStartPosition;
         var body = boss.GetComponent<Rigidbody2D>();

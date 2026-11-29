@@ -9,6 +9,15 @@ public partial class StoreManager : MonoBehaviour
     [Header("영업 시간 설정")]
     [SerializeField] private int openHour = 6;   //오픈시간
     [SerializeField] private int closeHour = 20; //마감시간
+    [Tooltip("자동화가 갖춰진 뒤 선택적으로 점심 영업을 켤 수 있습니다.")]
+    [SerializeField] private bool enableLunchService;
+    [Range(0, 23)] [SerializeField] private int lunchOpenHour = 11;
+    [Range(1, 24)] [SerializeField] private int lunchCloseHour = 14;
+    public int OpenHour => openHour;
+    public int CloseHour => closeHour;
+    public string ServiceHours => enableLunchService
+        ? $"점심 {lunchOpenHour}~{lunchCloseHour}시 · 저녁 {openHour}~{closeHour}시"
+        : $"영업 {openHour}~{closeHour}시";
 
     public const int DailyMenuLimit = 7;
     private readonly List<CookingRecipe> dailyMenu = new List<CookingRecipe>(DailyMenuLimit);
@@ -177,10 +186,16 @@ public partial class StoreManager : MonoBehaviour
 
     private void UpdateOpenState(int hour, bool invokeEvent, bool restoringSession = false)
     {
+<<<<<<< Updated upstream
         bool withinHours = hour >= (UsesDailyMenu ? PlannedOpenHour : openHour) &&
             hour < (UsesDailyMenu ? PlannedCloseHour : closeHour);
         if (UsesDailyMenu && !withinHours && (IsStoreOpen || hour >= PlannedCloseHour))
             DailyMenuConfirmed = false;
+=======
+        bool withinHours = (hour >= openHour && hour < closeHour) ||
+            (enableLunchService && hour >= lunchOpenHour && hour < lunchCloseHour);
+        if (UsesDailyMenu && IsStoreOpen && !withinHours) DailyMenuConfirmed = false;
+>>>>>>> Stashed changes
         bool shouldBeOpen = withinHours && (!UsesDailyMenu || (DailyMenuConfirmed && dailyMenu.Count > 0));
         if (shouldBeOpen == IsStoreOpen) return;
         // A confirmed morning menu may lose its last portion before service starts.

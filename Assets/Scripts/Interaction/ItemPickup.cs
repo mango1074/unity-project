@@ -10,12 +10,33 @@ public class ItemPickup : MonoBehaviour, IInteractable
     [SerializeField] private bool destroyAfterPickup = true;
 
     private bool hasBeenPickedUp;
+    private Collider2D pickupCollider;
+    private GameObject contactPlayer;
+    private Collider2D[] playerBodies;
+    private float nextCheck, nextNotice;
+    private bool waitForPlayerExit;
     internal int Quantity { get; private set; } = 1;
 
     public Item ItemToGive => itemToGive;
     public DishGrade Grade => dishGrade;
     public int PriceAdjustment => priceAdjustment;
     public bool HasBeenPickedUp => hasBeenPickedUp;
+
+    private void Awake()
+    {
+        pickupCollider = GetComponent<Collider2D>();
+        pickupCollider.isTrigger = true;
+    }
+
+    private void Update()
+    {
+        if (Time.time < nextCheck || hasBeenPickedUp) return;
+        nextCheck = Time.time + 0.1f;
+        Interact();
+    }
+
+    // 직접 내려놓은 물건은 몸에서 한 번 떨어진 뒤에 다시 줍는다.
+    internal void RequirePlayerExit() => waitForPlayerExit = true;
 
     public void Initialize(InventoryManager targetInventoryManager, Item item)
     {
@@ -35,14 +56,27 @@ public class ItemPickup : MonoBehaviour, IInteractable
         priceAdjustment = adjustment;
         Quantity = Mathf.Clamp(quantity, 1, ItemStackTransfer.MaxStackCount);
         hasBeenPickedUp = false;
+        waitForPlayerExit = false;
+        nextCheck = Time.time + 0.25f;
     }
 
     public void Interact()
     {
-        if (hasBeenPickedUp || inventoryManager == null || itemToGive == null || !IsPlayerCloseEnough())
+        if (hasBeenPickedUp || itemToGive == null || Time.timeScale <= 0 ||
+            GameSaveManager.BlocksGameplayInput || Manager.Instance == null ||
+            Manager.Instance.isInteracting || Manager.Instance.Vitality?.IsDead == true)
         {
             return;
         }
+        bool touching = IsTouchingPlayerBody();
+        if (waitForPlayerExit)
+        {
+            if (!touching) waitForPlayerExit = false;
+            return;
+        }
+        if (!touching) return;
+        if (inventoryManager == null) inventoryManager = FindAnyObjectByType<InventoryManager>();
+        if (inventoryManager == null) return;
 
         if (Quantity > 1)
         {
@@ -67,15 +101,17 @@ public class ItemPickup : MonoBehaviour, IInteractable
         }
 
         Sfx.Play(SfxId.Pickup);
+        hasBeenPickedUp = true;
         if (destroyAfterPickup)
         {
-            hasBeenPickedUp = true;
             Destroy(gameObject);
         }
     }
 
     private void ShowCapacityNotice()
     {
+        if (Time.unscaledTime < nextNotice) return;
+        nextNotice = Time.unscaledTime + 2f;
         var stack = ItemStackTransfer.FindStack(inventoryManager.items, itemToGive, dishGrade, priceAdjustment);
         string message = stack != null && stack.count >= ItemStackTransfer.MaxStackCount
             ? $"{itemToGive.itemName} 보관 한도({ItemStackTransfer.MaxStackCount}개)에 도달했어요. I를 눌러 아이템을 정리해 주세요."
@@ -87,11 +123,22 @@ public class ItemPickup : MonoBehaviour, IInteractable
             Debug.Log(message, this);
     }
 
-    private bool IsPlayerCloseEnough()
+    private bool IsTouchingPlayerBody()
     {
-        Vector2 playerPosition = Manager.Instance.player.transform.position;
-        Vector2 pickupPosition = transform.position;
-        return Vector2.Distance(playerPosition, pickupPosition) <= Manager.Instance.interactDistance;
+        var player = Manager.Instance?.player;
+        if (player == null || pickupCollider == null || !pickupCollider.enabled) return false;
+        if (contactPlayer != player)
+        {
+            contactPlayer = player;
+            playerBodies = player.GetComponentsInChildren<Collider2D>(true);
+        }
+        // 상호작용/공격 트리거가 아닌 실제 몸통 콜라이더만 사용한다.
+        // 레이어 충돌 설정과 관계없이 접촉을 확인하므로 몬스터 통과 설정과 독립적이다.
+        foreach (var body in playerBodies)
+            if (body != null && body.enabled && body.gameObject.activeInHierarchy && !body.isTrigger &&
+                body.bounds.Intersects(pickupCollider.bounds) && body.Distance(pickupCollider).isOverlapped)
+                return true;
+        return false;
     }
 
     private void Reset()

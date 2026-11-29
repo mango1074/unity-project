@@ -35,6 +35,7 @@ public sealed class GameSaveData
     public List<string> discoveredLocations;
     public int minute, hour, day, month, season, year;
     public int sleepFatigueMinutes, sleepFatiguePercent;
+    public int minutesAwake;
     public DishGrade[] ratingHistory;
     public float earlyClosePenalty;
     public DailyReportSaveData dailyReport;

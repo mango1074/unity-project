@@ -337,6 +337,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
             day = clock.CurrentDay, month = clock.CurrentMonth, season = (int)clock.CurrentSeason, year = clock.CurrentYear,
             sleepFatigueMinutes = clock.SleepFatigueStatus.RemainingMinutes,
             sleepFatiguePercent = clock.SleepFatigueStatus.PenaltyPercent,
+            minutesAwake = clock.MinutesAwake,
             ratingHistory = StoreRatingManager.Instance.CaptureHistory(),
             earlyClosePenalty = StoreRatingManager.Instance.EarlyClosePenalty,
             dailyReport = DailyReportManager.Instance != null ? DailyReportManager.Instance.CaptureState() : new DailyReportSaveData()
@@ -468,6 +469,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         // 개장 이벤트가 정산 정보를 초기화하므로 날짜/시간을 먼저, 당일 실적을 나중에 복원합니다.
         TimeManager.Instance.LoadTime(data.minute, data.hour, data.day, data.month, (Season)data.season, data.year);
         TimeManager.Instance.RestoreSleepFatigue(new SleepFatigue(data.sleepFatigueMinutes, data.sleepFatiguePercent));
+        TimeManager.Instance.RestoreMinutesAwake(data.minutesAwake);
         StoreManager.Instance?.RestoreDailyMenu(data.dailyMenuRecipeIds, data.dailyMenuConfirmed, data.menuService);
         expansion.RestoreExpansionProgress(data.expansionProgress);
         TimeManager.Instance.SetPaused(false);
@@ -573,6 +575,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         Require(data.minute >= 0 && data.minute < 60 && data.hour >= 0 && data.hour < 24 && data.day >= 1 && data.day <= 10 &&
             data.month >= 1 && data.month <= 3 && data.season >= 0 && data.season < 4 && data.year >= 1, "날짜 정보가 올바르지 않습니다.");
         Require(new SleepFatigue(data.sleepFatigueMinutes, data.sleepFatiguePercent).IsValid, "수면 피로 정보가 올바르지 않습니다.");
+        Require(data.minutesAwake >= 0 && data.minutesAwake <= 2880, "깨어 있던 시간이 올바르지 않습니다.");
         Require(data.ratingHistory != null && data.ratingHistory.Length <= 1000, "가게 평점 정보가 올바르지 않습니다.");
         Require(Finite(data.earlyClosePenalty) && data.earlyClosePenalty >= 0f && data.earlyClosePenalty <= 10f,
             "조기 마감 평점 정보가 올바르지 않습니다.");

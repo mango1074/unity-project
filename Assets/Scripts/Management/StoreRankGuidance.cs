@@ -29,7 +29,9 @@ internal static class StoreRankGuidance
             return "지금 할 일 · 사용 중인 도구로 만들 수 있는 레시피를 해금하고 새 메뉴를 판매하세요.";
         }
         if (manager.BestRush < target.rushServes)
-            return "지금 할 일 · 점심(11~14시) 또는 저녁(17~20시)에 요리를 미리 준비해 손님 인내심이 절반이 되기 전에 서빙하세요.";
+            return GameplayTestSettings.UsesRestaurantProgression
+                ? "지금 할 일 · 저녁 혼잡 시간(17~20시)에 요리를 미리 준비해 손님 인내심이 절반이 되기 전에 서빙하세요."
+                : "지금 할 일 · 점심(11~14시) 또는 저녁(17~20시)에 요리를 미리 준비해 손님 인내심이 절반이 되기 전에 서빙하세요.";
         if (manager.LifetimeSales < target.sales)
             return $"지금 할 일 · 오늘의 메뉴에 판매 가능한 요리를 올려 {target.sales - manager.LifetimeSales}접시 더 서빙하세요.";
         if (rating < target.rating)

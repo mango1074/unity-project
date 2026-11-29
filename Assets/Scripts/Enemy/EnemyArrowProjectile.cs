@@ -12,6 +12,7 @@ public class EnemyArrowProjectile : MonoBehaviour
     private int obstacleLayers;
     private Action onPlayerHit;
     private bool finished;
+    internal Vector2 Origin { get; private set; }
 
     public static void Launch(Vector2 origin, Vector2 direction, Sprite sprite,
         float speed, float maxDistance, LayerMask playerLayers, LayerMask obstacleLayers,
@@ -41,6 +42,7 @@ public class EnemyArrowProjectile : MonoBehaviour
             renderer.sortingOrder = source.sortingOrder + 2;
         }
         var arrow = root.AddComponent<EnemyArrowProjectile>();
+        arrow.Origin = origin;
         arrow.direction = direction.normalized;
         arrow.speed = Mathf.Max(0.1f, speed);
         arrow.remainingDistance = Mathf.Max(0.1f, maxDistance);

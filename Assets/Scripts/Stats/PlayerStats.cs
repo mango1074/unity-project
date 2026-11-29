@@ -16,6 +16,9 @@ public class PlayerStats : MonoBehaviour
     public int MaxPillarCount => Mathf.Max(0, baseData != null ? baseData.maxPillarCount : 3);
     private GameplayTestSettings testSettings;
     private bool lastTestMode;
+    private int lastFatigue;
+    private int Fatigue => GameplayTestSettings.UsesRestaurantProgression && TimeManager.Instance != null
+        ? TimeManager.Instance.SleepFatigueStatus.PenaltyPercent : 0;
     private float lastTestSpeed, lastTestInterval;
     public StatValues Current { get; private set; }
     public event Action Changed;
@@ -41,7 +44,7 @@ public class PlayerStats : MonoBehaviour
     {
         RemoveExpiredModifiers(Time.time);
         bool testMode = testSettings != null && testSettings.enableTestStat;
-        if (testMode != lastTestMode || (testMode &&
+        if (lastFatigue != Fatigue || testMode != lastTestMode || (testMode &&
             (lastTestSpeed != testSettings.testMoveSpeed || lastTestInterval != testSettings.testAttackInterval)))
             Recalculate();
     }
@@ -91,6 +94,8 @@ public class PlayerStats : MonoBehaviour
         lastTestMode = testSettings != null && testSettings.enableTestStat;
         lastTestSpeed = testSettings != null ? testSettings.testMoveSpeed : 0f;
         lastTestInterval = testSettings != null ? testSettings.testAttackInterval : 0f;
+        lastFatigue = Fatigue;
+        total.moveSpeed *= 1f - lastFatigue / 100f;
         Current = ApplyTestStats(total.Clamped());
         Changed?.Invoke();
     }

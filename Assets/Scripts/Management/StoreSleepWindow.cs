@@ -83,7 +83,7 @@ internal sealed class StoreSleepWindow
         wakeTime.text = wake;
         sleepDuration.text = $"수면 시간  {duration}";
         outcome.text = fatigue.IsActive
-            ? $"피로  {StoreBedroom.FormatDuration(fatigue.RemainingMinutes)} 동안 채집 속도 -{fatigue.PenaltyPercent}%"
+            ? $"피로  {StoreBedroom.FormatDuration(fatigue.RemainingMinutes)} 동안 {(GameplayTestSettings.UsesRestaurantProgression ? "이동·채집" : "채집")} 속도 -{fatigue.PenaltyPercent}%"
             : "피로 없이 일어나요.";
         outcome.color = fatigue.IsActive ? TavernUiTheme.WarningInk : TavernUiTheme.Ink;
         if (closing)

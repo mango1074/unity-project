@@ -63,7 +63,7 @@ public static class FirstFieldEquipmentBalance
         var settings = UnityEngine.Object.FindFirstObjectByType<GameplayTestSettings>();
         if (settings == null) settings = new GameObject("Gameplay Test Settings").AddComponent<GameplayTestSettings>();
         settings.enableTestGrants = false;
-        settings.normalStartingMoney = 0;
+        settings.normalStartingMoney = 1000;
         settings.testStartingMoney = 1000000;
         EditorUtility.SetDirty(settings);
         foreach (var chest in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<StorageChest>(true)))

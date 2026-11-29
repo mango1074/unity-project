@@ -369,17 +369,34 @@ public partial class RecipeBookManager
     internal bool IsResearchRecipe(CookingRecipe recipe) => CookingStationIndicator.UseWorldControls && IsListedRecipe(recipe) &&
         Array.Exists(recipe.Ingredients, part => RecipeResearch.Includes(part?.Item));
 
-    internal bool RequiresResearch(CookingRecipe recipe) => IsResearchRecipe(recipe) && RecipeResearch.LegacyTrialBit(recipe.RecipeId) != 0;
-    internal bool IsTrialRecipe(CookingRecipe recipe) => IsResearchRecipe(recipe) && !IsUnlocked(recipe) && research.IsApproved(recipe.RecipeId);
+    internal bool RequiresResearch(CookingRecipe recipe) => IsResearchRecipe(recipe) &&
+        (GameplayTestSettings.UsesRestaurantProgression || RecipeResearch.LegacyTrialBit(recipe.RecipeId) != 0);
+    internal bool IsTrialRecipe(CookingRecipe recipe) => !GameplayTestSettings.UsesRestaurantProgression &&
+        IsResearchRecipe(recipe) && !IsUnlocked(recipe) && research.IsApproved(recipe.RecipeId);
 
     internal int ResearchObservations(Item specimen) => specimen != null ? research.Read(specimen.itemId) : 0;
+
+    internal bool IsMaterialResearched(Item specimen)
+    {
+        int mask = ResearchObservations(specimen);
+        return mask != 0 && (mask & (mask - 1)) != 0;
+    }
+
+    internal bool HasResearchedIngredient(CookingRecipe recipe) => recipe != null &&
+        Array.Exists(recipe.Ingredients, part => part?.Item != null &&
+            RecipeResearch.Includes(part.Item) && IsMaterialResearched(part.Item));
 
     internal bool RecordResearchObservation(Item specimen, int test, InventoryManager inventory)
     {
         if (!CookingStationIndicator.UseWorldControls || !RecipeResearch.Includes(specimen) ||
             !RecipeResearch.HasSpecimen(specimen, inventory) || test < 0 || test >= RecipeResearch.Tests(specimen).Length) return false;
+        if (GameplayTestSettings.UsesRestaurantProgression && IsMaterialResearched(specimen)) return false;
+        if (GameplayTestSettings.UsesRestaurantProgression && (ResearchObservations(specimen) & (1 << test)) != 0) return false;
         research.Record(specimen.itemId, test);
+        if (GameplayTestSettings.UsesRestaurantProgression && IsMaterialResearched(specimen))
+            foreach (var recipe in ResearchRecipes(specimen)) UnlockRecipe(recipe);
         if (saveAutomatically) Save();
+        RecipeBookChanged?.Invoke();
         return true;
     }
 
@@ -387,12 +404,20 @@ public partial class RecipeBookManager
     {
         if (recipeDatabase == null || specimen == null) yield break;
         foreach (var recipe in recipeDatabase.Recipes)
-            if (recipe != null && recipe.IsValid && Array.Exists(recipe.Ingredients, part => part?.Item == specimen))
+            if (recipe != null && recipe.IsValid && IsListedRecipe(recipe) && Array.Exists(recipe.Ingredients, part => part?.Item == specimen))
                 yield return recipe;
     }
 
     internal bool TryApproveTrial(Item specimen, CookingRecipe recipe, out string message)
     {
+        if (GameplayTestSettings.UsesRestaurantProgression)
+        {
+            message = "재료의 서로 다른 관찰 두 가지를 마치면 관련 요리가 모두 해금돼요.";
+            if (!IsUnlocked(recipe)) return false;
+            TrackRecipe(recipe);
+            message = "재료 연구 완료 · 이 요리를 추적합니다.";
+            return true;
+        }
         message = "이 시료와 연결된 요리를 선택하세요.";
         if (!IsResearchRecipe(recipe) || !RecipeResearch.Includes(specimen) ||
             !Array.Exists(recipe.Ingredients, part => part?.Item == specimen)) return false;
