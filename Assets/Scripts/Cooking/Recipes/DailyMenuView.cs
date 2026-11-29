@@ -61,16 +61,10 @@ internal sealed class DailyMenuView
         incrementButton = AddButton(rect, font, "RaiseLimit", 1, 1, -44, -12, controlsTop + 37, "+", out _);
         incrementButton.onClick.AddListener(() => { store.ChangePortionLimit(selectedRecipe, 1); Refresh(); });
 
-<<<<<<< Updated upstream
         status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, controlsTop + 68, 23);
         var traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, controlsTop + 89, 20);
-        traffic.text = StoreTraffic.RushHours;
-=======
-        status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, 205, 23);
-        var traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, 226, 20);
         traffic.text = GameplayTestSettings.UsesRestaurantProgression && StoreManager.Instance != null
             ? StoreManager.Instance.ServiceHours + " · 낮에는 재료 수집" : StoreTraffic.RushHours;
->>>>>>> Stashed changes
 
         intakeButton = AddButton(rect, font, "OrderIntake", 0, 1, 12, -12, controlsTop + 117, "", out intakeLabel);
         intakeButton.onClick.AddListener(() => { store.ToggleOrderIntake(); Refresh(); });

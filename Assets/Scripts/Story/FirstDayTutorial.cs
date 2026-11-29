@@ -115,13 +115,8 @@ public class FirstDayTutorial : MonoBehaviour
         if (inventory == null || Player == null || TimeManager.Instance == null) yield break;
         if (isNewGame) SetStartTime();
 
-<<<<<<< Updated upstream
-        researchStart = RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
-        activeSteps = researchStart ? BuildResearchSteps() : steps;
-=======
-        activeSteps = RestaurantProgression ? BuildRestaurantSteps() :
-            RecipeBookManager.Instance?.RequiresResearch(recipe) == true ? BuildResearchSteps() : steps;
->>>>>>> Stashed changes
+        researchStart = !RestaurantProgression && RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
+        activeSteps = RestaurantProgression ? BuildRestaurantSteps() : researchStart ? BuildResearchSteps() : steps;
         panel = TutorialPanel.Create(transform, Skip);
         for (index = 0; index < activeSteps.Length; index++)
         {

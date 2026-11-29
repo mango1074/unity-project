@@ -186,16 +186,11 @@ public partial class StoreManager : MonoBehaviour
 
     private void UpdateOpenState(int hour, bool invokeEvent, bool restoringSession = false)
     {
-<<<<<<< Updated upstream
-        bool withinHours = hour >= (UsesDailyMenu ? PlannedOpenHour : openHour) &&
-            hour < (UsesDailyMenu ? PlannedCloseHour : closeHour);
+        bool withinHours = (hour >= (UsesDailyMenu ? PlannedOpenHour : openHour) &&
+            hour < (UsesDailyMenu ? PlannedCloseHour : closeHour)) ||
+            (enableLunchService && hour >= lunchOpenHour && hour < lunchCloseHour);
         if (UsesDailyMenu && !withinHours && (IsStoreOpen || hour >= PlannedCloseHour))
             DailyMenuConfirmed = false;
-=======
-        bool withinHours = (hour >= openHour && hour < closeHour) ||
-            (enableLunchService && hour >= lunchOpenHour && hour < lunchCloseHour);
-        if (UsesDailyMenu && IsStoreOpen && !withinHours) DailyMenuConfirmed = false;
->>>>>>> Stashed changes
         bool shouldBeOpen = withinHours && (!UsesDailyMenu || (DailyMenuConfirmed && dailyMenu.Count > 0));
         if (shouldBeOpen == IsStoreOpen) return;
         // A confirmed morning menu may lose its last portion before service starts.
