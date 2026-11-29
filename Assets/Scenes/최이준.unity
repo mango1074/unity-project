@@ -100701,6 +100701,50 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &159847266
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 159847268}
+  - component: {fileID: 159847267}
+  m_Layer: 0
+  m_Name: DailyMenuReminder
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &159847267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159847266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a14d0c7cfd549db4b9267cf006729f07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DailyMenuReminder
+--- !u!4 &159847268
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159847266}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &161427080
 GameObject:
   m_ObjectHideFlags: 0
@@ -107708,7 +107752,7 @@ MonoBehaviour:
   titleClip: {fileID: 8300000, guid: 879e333f8d680b34da6a36143bf5d477, type: 3}
   openingClip: {fileID: 8300000, guid: 7584455118f22e34caf0c0c59e6137fd, type: 3}
   defaultClip: {fileID: 8300000, guid: 33f960d6f4060d14db90bb22752e39bb, type: 3}
-  defaultNightClip: {fileID: 0}
+  defaultNightClip: {fileID: 8300000, guid: 7584455118f22e34caf0c0c59e6137fd, type: 3}
   bossClip: {fileID: 8300000, guid: 7c4dede7c0381e24887cd13cb73250ba, type: 3}
   clipStarts:
   - clip: {fileID: 8300000, guid: 33f960d6f4060d14db90bb22752e39bb, type: 3}
@@ -242334,12 +242378,11 @@ MonoBehaviour:
   entries:
   - id: 0
     clips:
-    - {fileID: 8300000, guid: a086bdb7bf220d94bb47cdacbbe6de1e, type: 3}
-    - {fileID: 8300000, guid: 0618eee3809f1854db1259991bb941d3, type: 3}
-    - {fileID: 8300000, guid: c5c118f35fd927243935c0725ccca4bc, type: 3}
-    volume: 0.5
+    - {fileID: 8300000, guid: f539eb37e692be84aa8344013af4f10b, type: 3}
+    - {fileID: 8300000, guid: 4261b34a5de32b74597cf9775b153f79, type: 3}
+    volume: 0.55
     pitch: 1
-    pitchVariation: 0.04
+    pitchVariation: 0.03
     minInterval: 0.05
   - id: 1
     clips:
@@ -242552,12 +242595,17 @@ MonoBehaviour:
     minInterval: 0.4
   - id: 25
     clips:
-    - {fileID: 8300000, guid: f56d43bfb98d0b54db103ae7d7793e1b, type: 3}
-    - {fileID: 8300000, guid: c1022894635eff34fbdfe10fe2a9a6f2, type: 3}
-    - {fileID: 8300000, guid: b7217e85cdc149745b1f433551cf5dd9, type: 3}
-    - {fileID: 8300000, guid: f3a05613e16f6ef4c9a124c7fa7f5b86, type: 3}
-    - {fileID: 8300000, guid: 9544e1415b35a7e45b626f94217be899, type: 3}
-    volume: 0.3
+    - {fileID: 8300000, guid: 0216c604d596bcd46903ea8e88e8609e, type: 3}
+    - {fileID: 8300000, guid: 8e679175416fc394ba7746ee0e232091, type: 3}
+    - {fileID: 8300000, guid: d775ff837effa7b48bf28a9705ac1ec3, type: 3}
+    - {fileID: 8300000, guid: 4c793cc614c305745b479fdab08a0ac9, type: 3}
+    - {fileID: 8300000, guid: 1df25c00503ec754f85c4a88befbb0d2, type: 3}
+    - {fileID: 8300000, guid: 7031059f8949dcd41b095b916522f1aa, type: 3}
+    - {fileID: 8300000, guid: a5ccdcae050e6d14e92969f2501abe48, type: 3}
+    - {fileID: 8300000, guid: 0e3690c76981577409616cda0e399caf, type: 3}
+    - {fileID: 8300000, guid: 06efd90067901ff44a1e721b9672680f, type: 3}
+    - {fileID: 8300000, guid: 652df4e7e6733f7488888fb74f89cd90, type: 3}
+    volume: 0.22
     pitch: 1
     pitchVariation: 0.08
     minInterval: 0.1
@@ -242568,9 +242616,9 @@ MonoBehaviour:
     - {fileID: 8300000, guid: f9f8e0014807d9245aa6003fe6a5dafa, type: 3}
     - {fileID: 8300000, guid: e0a5c5cca2a5c404bad9fc26c75ec8f7, type: 3}
     - {fileID: 8300000, guid: 1c9837df9a791c34ea70b1277b9bc0db, type: 3}
-    volume: 0.3
-    pitch: 1
-    pitchVariation: 0.08
+    volume: 0.5
+    pitch: 1.12
+    pitchVariation: 0.05
     minInterval: 0.1
   - id: 27
     clips:
@@ -242579,10 +242627,34 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 3588186aa75dcc242ac921c2d8b3b02d, type: 3}
     - {fileID: 8300000, guid: 1697af6d439aa2841bd7fc6bc3b2fb89, type: 3}
     - {fileID: 8300000, guid: cacb95e8e3efa9f438b7313c6a463a69, type: 3}
-    volume: 0.3
-    pitch: 1
-    pitchVariation: 0.08
+    volume: 0.4
+    pitch: 0.92
+    pitchVariation: 0.05
     minInterval: 0.1
+  - id: 28
+    clips:
+    - {fileID: 8300000, guid: 05cdd6bf887f12340b609261ff83c94e, type: 3}
+    - {fileID: 8300000, guid: 389484ae4d22a9b4e8459f2598cefece, type: 3}
+    volume: 0.85
+    pitch: 1.1
+    pitchVariation: 0.05
+    minInterval: 0.2
+  - id: 29
+    clips:
+    - {fileID: 8300000, guid: e7105b0d39691db46a1de1aff8957cd6, type: 3}
+    - {fileID: 8300000, guid: dd7ce1cacef575246a6e2ca2dedba916, type: 3}
+    volume: 0.45
+    pitch: 1.2
+    pitchVariation: 0.05
+    minInterval: 0.2
+  - id: 30
+    clips:
+    - {fileID: 8300000, guid: 93e420afe2614cc4badc5adb9297daeb, type: 3}
+    - {fileID: 8300000, guid: 9af36e80e85900e44b7593f4fc47adaf, type: 3}
+    volume: 0.35
+    pitch: 1
+    pitchVariation: 0.12
+    minInterval: 0.07
 --- !u!114 &936740617
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -243725,7 +243797,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BgmZone
   size: {x: 50, y: 30}
   dayClip: {fileID: 8300000, guid: 33f960d6f4060d14db90bb22752e39bb, type: 3}
-  nightClip: {fileID: 0}
+  nightClip: {fileID: 8300000, guid: 7584455118f22e34caf0c0c59e6137fd, type: 3}
   priority: 0
   combat: 0
   footstep: 0
@@ -405986,7 +406058,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BgmZone
   size: {x: 70, y: 40}
   dayClip: {fileID: 8300000, guid: 33f960d6f4060d14db90bb22752e39bb, type: 3}
-  nightClip: {fileID: 0}
+  nightClip: {fileID: 8300000, guid: 7584455118f22e34caf0c0c59e6137fd, type: 3}
   priority: 0
   combat: 0
   footstep: 0
@@ -408072,3 +408144,4 @@ SceneRoots:
   - {fileID: 1085514175}
   - {fileID: 1658204470}
   - {fileID: 1394863774}
+  - {fileID: 159847268}

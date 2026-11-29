@@ -72,6 +72,7 @@ public sealed class StorageChestUI : MonoBehaviour
         EventSystem.current?.SetSelectedGameObject(null);
         status.text = "옮길 아이템을 클릭하세요. 요리 등급과 추가 가격은 그대로 유지됩니다.";
         Refresh(); Fit();
+        Sfx.Play(SfxId.ChestOpen);
         return true;
     }
 
@@ -175,6 +176,7 @@ public sealed class StorageChestUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        Sfx.Play(SfxId.ChestClose);
         refreshSlotTooltip = null;
         TooltipUI.Instance?.Hide();
         blockedUntilFrame = Time.frameCount + 1;

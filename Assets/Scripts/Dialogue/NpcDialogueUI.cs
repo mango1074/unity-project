@@ -94,6 +94,7 @@ public sealed partial class NpcDialogueUI : MonoBehaviour
             {
                 visibleCharacters = next;
                 RenderText();
+                if (!char.IsWhiteSpace(fullText[characterOffsets[next - 1]])) Sfx.Play(SfxId.Typing);
                 if (!IsTyping) ShowChoices();
             }
         }

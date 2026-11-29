@@ -125,6 +125,8 @@ public partial class StoreManager : MonoBehaviour
             UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: true, restoringSession: true);
     }
 
+    internal bool IsBusinessHour(int hour) => hour >= openHour && hour < closeHour;
+
     internal static bool IsMenuRecipe(CookingRecipe recipe)
     {
         return recipe != null && recipe.IsValid && recipe.ResultItem.itemType == ItemType.Dish

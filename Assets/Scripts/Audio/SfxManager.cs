@@ -70,7 +70,8 @@ public class SfxManager : MonoBehaviour
 
     private void Update()
     {
-        if (clickSoundForButtons && Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame && IsOverButton())
+        // 버튼이 클릭 처리 중에 창을 닫으면 뗄 때는 이미 사라져 있으므로 누를 때 낸다.
+        if (clickSoundForButtons && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && IsOverClickable())
             Play(SfxId.UiClick);
     }
 
@@ -105,7 +106,7 @@ public class SfxManager : MonoBehaviour
         return oldest;
     }
 
-    private bool IsOverButton()
+    private bool IsOverClickable()
     {
         EventSystem events = EventSystem.current;
         if (events == null) return false;
@@ -113,7 +114,11 @@ public class SfxManager : MonoBehaviour
         uiHits.Clear();
         events.RaycastAll(pointer, uiHits);
         if (uiHits.Count == 0) return false;
-        Selectable selectable = uiHits[0].gameObject.GetComponentInParent<Selectable>();
-        return selectable != null && selectable.IsInteractable() && (selectable is Button || selectable is Toggle);
+        GameObject hit = uiHits[0].gameObject;
+        GameObject handler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit);
+        if (handler == null) handler = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hit);
+        if (handler == null) return false;
+        Selectable selectable = handler.GetComponent<Selectable>();
+        return selectable == null || selectable.IsInteractable();
     }
 }
