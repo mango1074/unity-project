@@ -50,7 +50,7 @@ public class EnemyTimeSpawner : MonoBehaviour
         get
         {
             int count = 0;
-            foreach (Enemy enemy in normalEnemies) if (enemy != null && !enemy.IsDead) count++;
+            foreach (Enemy enemy in normalEnemies) if (enemy != null && enemy.isActiveAndEnabled && !enemy.IsDead) count++;
             return count;
         }
     }
@@ -95,7 +95,11 @@ public class EnemyTimeSpawner : MonoBehaviour
         elapsed = 0f;
         nextEntry = 0;
         state = EncounterState.Running;
-        if (caveWall != null) caveWall.SetActive(true);
+        if (caveWall != null)
+        {
+            CaveVisitReset.ClearEnemiesForBarrier(this);
+            caveWall.SetActive(true);
+        }
         TickTimeline();
     }
 

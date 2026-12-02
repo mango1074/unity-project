@@ -12,7 +12,9 @@ public class PlayerStats : MonoBehaviour
     public StatValues BaseValues => baseValues;
     internal StatValues WithoutModifiers => ApplyTestStats((baseValues + allocatedBonus).Clamped());
     public bool HasBaseData => baseData != null;
-    public int MaxKnifeCount => Mathf.Max(0, baseData != null ? baseData.maxKnifeCount : 5);
+    public int BaseKnifeCount => Mathf.Max(0, baseData != null ? baseData.maxKnifeCount : 5);
+    public int KnifePouchLevel { get; private set; }
+    public int MaxKnifeCount => BaseKnifeCount + KnifePouchLevel;
     public int MaxPillarCount => Mathf.Max(0, baseData != null ? baseData.maxPillarCount : 3);
     private GameplayTestSettings testSettings;
     private bool lastTestMode;
@@ -68,6 +70,20 @@ public class PlayerStats : MonoBehaviour
     public void SetAllocatedBonus(StatValues bonus)
     {
         allocatedBonus = bonus;
+        Recalculate();
+    }
+
+    // 장비/음식과 별개인 영구 개조. 사망이나 장비 해제에서는 초기화하지 않습니다.
+    internal bool TryExpandKnifePouch(int expectedLevel)
+    {
+        if (KnifePouchLevel != expectedLevel || KnifePouchLevel >= KnifePouchUpgradeCatalog.MaxLevel) return false;
+        RestoreKnifePouchLevel(KnifePouchLevel + 1);
+        return true;
+    }
+
+    public void RestoreKnifePouchLevel(int level)
+    {
+        KnifePouchLevel = Mathf.Clamp(level, 0, KnifePouchUpgradeCatalog.MaxLevel);
         Recalculate();
     }
 

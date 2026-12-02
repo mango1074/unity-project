@@ -326,6 +326,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
             expansionProgress = expansion.CaptureExpansionProgress(),
             upgradeLevels = new int[expansion.CookingToolCount], playerPosition = progression.transform.position,
             health = Manager.Instance.Vitality.Current, progression = progression.CaptureProgression(),
+            knifePouchLevel = Manager.Instance.Stats.KnifePouchLevel,
             skills = progression.Skills.CaptureState(), equipment = new string[4],
             heldItem = Pack(holder.HeldItem, holder.HeldDishGrade, holder.HeldPriceAdjustment),
             trayItem = Pack(holder.TrayDish?.item, holder.TrayDish?.dishGrade ?? DishGrade.None, holder.TrayDish?.priceAdjustment ?? 0),
@@ -436,6 +437,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         var body = progression.GetComponent<Rigidbody2D>();
         if (body != null) { body.position = playerPosition; body.linearVelocity = Vector2.zero; body.angularVelocity = 0; }
         progression.RestoreProgression(data.progression);
+        RestoreKnifePouch(data);
         var equipped = new Item[4];
         for (int i = 0; i < 4; i++) equipped[i] = itemCatalog.Resolve(data.equipment[i]);
         EquipmentManager.Instance.RestoreEquipment(equipped);
@@ -522,11 +524,19 @@ public sealed partial class GameSaveManager : MonoBehaviour
         root.AddComponent<ItemPickup>().Initialize(inventory, item, grade, adjustment, quantity);
     }
 
+    private void RestoreKnifePouch(GameSaveData data)
+    {
+        Manager.Instance.Stats.RestoreKnifePouchLevel(data.knifePouchLevel);
+        Manager.Instance.knifeNum = Manager.Instance.MaxKnifeCount;
+    }
+
     private void Validate(GameSaveData data)
     {
         Require(itemCatalog != null && inventory != null && StoreExpansionManager.Instance != null, "저장 시스템이 준비되지 않았습니다.");
         Require(data != null && data.version == 1 && data.scenePath == gameplayScene, "다른 씬 또는 지원하지 않는 저장 버전입니다.");
         Require(data.money >= 0 && StoreExpansionManager.Instance.CanRestoreState(data.stage, data.tables, data.tools), "가게 저장 정보가 올바르지 않습니다.");
+        Require(data.knifePouchLevel >= 0 && data.knifePouchLevel <= KnifePouchUpgradeCatalog.MaxLevel,
+            "칼집 확장 단계가 올바르지 않습니다.");
         Require(StoreExpansionManager.Instance.CanRestoreExpansionProgress(data.expansionProgress, data.stage,
             data.year, data.season, data.month, data.day), "증축 납품 또는 공사 정보가 올바르지 않습니다.");
         Require(data.upgradeLevels != null && data.upgradeLevels.Length == StoreExpansionManager.Instance.CookingToolCount, "조리 도구 목록이 변경되었습니다.");

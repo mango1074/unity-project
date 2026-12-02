@@ -11,6 +11,7 @@ public sealed class GameSaveData
     public int money, stage, tables, tools;
     public ExpansionProgressSaveData expansionProgress;
     public int[] upgradeLevels;
+    public int knifePouchLevel; // 필드가 없는 이전 저장은 0(미개조)으로 복원됩니다.
     public Vector3 playerPosition;
     public float health;
     public ProgressionSaveData progression;

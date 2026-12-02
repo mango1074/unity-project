@@ -145,6 +145,15 @@ public class EquipmentManager : MonoBehaviour
         }
     }
 
+    internal bool ReplaceForEnhancement(Item expected, Item upgraded)
+    {
+        if (expected == null || upgraded == null || GetEquipped(expected.equipmentSlot) != expected ||
+            upgraded.equipmentSlot != expected.equipmentSlot) return false;
+        if (playerStats == null && Manager.Instance != null) playerStats = Manager.Instance.Stats;
+        SetEquippedItem((int)expected.equipmentSlot, upgraded);
+        return true;
+    }
+
     public void Unequip(EquipmentSlotType slot)
     {
         int slotIndex = (int)slot;
