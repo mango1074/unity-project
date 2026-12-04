@@ -28,13 +28,23 @@ public sealed class SaveAssetCatalog : ScriptableObject
     public Item Resolve(string id)
     {
         Build();
-        return !string.IsNullOrEmpty(id) && byId.TryGetValue(id, out Item item) ? item : null;
+        if (string.IsNullOrEmpty(id)) return null;
+        if (byId.TryGetValue(id, out Item item)) return item;
+        const string marker = ":enhancement:";
+        int split = id.LastIndexOf(marker, StringComparison.Ordinal);
+        if (split <= 0 || !int.TryParse(id.Substring(split + marker.Length), out int level) ||
+            level < 1 || level > EquipmentEnhancement.MaxLevel ||
+            !byId.TryGetValue(id.Substring(0, split), out var basis) || basis.itemType != ItemType.Equipment)
+            return null;
+        return EquipmentEnhancement.Get(basis, level);
     }
 
     public string GetId(Item item)
     {
         if (item == null) return null;
         Build();
+        if (EquipmentEnhancement.Level(item) > 0)
+            return GetId(EquipmentEnhancement.BaseItem(item)) + ":enhancement:" + EquipmentEnhancement.Level(item);
         if (byItem.TryGetValue(item, out string id)) return id;
         throw new InvalidOperationException(item.name + "이 저장용 아이템 목록에 없습니다. Tools/Save/Refresh Item Catalog를 실행하세요.");
     }

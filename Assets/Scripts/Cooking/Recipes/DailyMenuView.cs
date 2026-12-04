@@ -63,6 +63,8 @@ internal sealed class DailyMenuView
 
         status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, controlsTop + 68, 23);
         traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, controlsTop + 89, 20);
+        traffic.text = GameplayTestSettings.UsesRestaurantProgression && StoreManager.Instance != null
+            ? StoreManager.Instance.ServiceHours + " · 낮에는 재료 수집" : StoreTraffic.RushHours;
 
         intakeButton = AddButton(rect, font, "OrderIntake", 0, 1, 12, -12, controlsTop + 117, "", out intakeLabel);
         intakeButton.onClick.AddListener(() => { store.ToggleOrderIntake(); Refresh(); });

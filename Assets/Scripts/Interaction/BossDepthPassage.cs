@@ -5,7 +5,8 @@ using UnityEngine;
 public sealed class BossDepthPassage : MonoBehaviour, IInteractable
 {
     [SerializeField] private Boss2Encounter encounter;
-    [SerializeField] private Collider2D bossBody;
+    [Tooltip("비워두면 보스 전투 영역의 중앙에 나타납니다. 보스의 자식이 아닌 고정 지점을 지정하세요.")]
+    [SerializeField] private Transform appearancePoint;
     [SerializeField] private Transform destination;
     [SerializeField] private GameObject indicator;
 
@@ -15,33 +16,24 @@ public sealed class BossDepthPassage : MonoBehaviour, IInteractable
     private void Awake()
     {
         selection = GetComponent<BoxCollider2D>();
-        roomAnchor = transform.position;
+        roomAnchor = appearancePoint != null ? appearancePoint.position
+            : encounter != null ? encounter.RoomCenter : transform.position;
+        transform.position = roomAnchor;
         SetVisible(false);
     }
 
     private void LateUpdate()
     {
-        if (encounter == null)
-            return;
-
-        if (encounter.State == Boss2Encounter.EncounterState.Completed)
-        {
-            transform.position = roomAnchor;
-            SetVisible(true);
-            return;
-        }
-
-        bool visible = encounter.State == Boss2Encounter.EncounterState.Fighting
-            && bossBody != null && bossBody.isActiveAndEnabled;
-        if (visible)
-            transform.position = bossBody.bounds.center;
-        SetVisible(visible);
+        // 보스 이동/돌진/착지 위치와 무관한 고정 월드 좌표를 사용합니다.
+        transform.position = roomAnchor;
+        SetVisible(encounter != null && encounter.State == Boss2Encounter.EncounterState.Completed);
     }
 
     public void Interact()
     {
         var manager = Manager.Instance;
-        if (selection == null || !selection.enabled || destination == null
+        if (!isActiveAndEnabled || encounter == null || encounter.State != Boss2Encounter.EncounterState.Completed
+            || selection == null || !selection.enabled || destination == null
             || manager == null || manager.player == null || !CLickTeleport.CanTravel())
             return;
 
@@ -57,8 +49,10 @@ public sealed class BossDepthPassage : MonoBehaviour, IInteractable
 
     private void SetVisible(bool visible)
     {
-        selection.enabled = visible;
+        if (selection != null) selection.enabled = visible;
         if (indicator != null && indicator.activeSelf != visible)
             indicator.SetActive(visible);
     }
+
+    private void OnDisable() => SetVisible(false);
 }

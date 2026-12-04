@@ -192,7 +192,9 @@ public partial class StoreManager : MonoBehaviour
 
     private void UpdateOpenState(int hour, bool invokeEvent, bool restoringSession = false)
     {
-        bool withinHours = IsBusinessHour(hour);
+        bool withinHours = (hour >= (UsesDailyMenu ? PlannedOpenHour : openHour) &&
+            hour < (UsesDailyMenu ? PlannedCloseHour : closeHour)) ||
+            (enableLunchService && hour >= lunchOpenHour && hour < lunchCloseHour);
         if (UsesDailyMenu && !withinHours && (IsStoreOpen || hour >= PlannedCloseHour))
             DailyMenuConfirmed = false;
         bool shouldBeOpen = withinHours && (!UsesDailyMenu || (DailyMenuConfirmed && dailyMenu.Count > 0));

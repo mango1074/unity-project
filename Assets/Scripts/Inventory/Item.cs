@@ -52,6 +52,10 @@ public class Item : ScriptableObject
     public StatValues equipmentBonus;
     public EquipmentUtilityBonus equipmentUtility;
 
+    // 강화품은 원본 에셋을 수정하지 않는 런타임 변형입니다.
+    [SerializeField, HideInInspector] internal Item enhancementBase;
+    [SerializeField, HideInInspector] internal int enhancementLevel;
+
     [Header("Processing")]
     [SerializeField] private ItemProcessResult[] processResults;
 

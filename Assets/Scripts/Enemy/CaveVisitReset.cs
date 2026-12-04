@@ -107,6 +107,42 @@ public sealed class CaveVisitReset : MonoBehaviour
         return true; // 관리 구역이 없는 다른 씬은 기존 동작을 유지한다.
     }
 
+    /// <summary>
+    /// 전투 입구를 막기 직전에 기존 적만 치웁니다. 방문/트리거/시간표/소환 대기 상태는 건드리지 않습니다.
+    /// 사망 함수를 호출하지 않아 처치 보상이나 추가 드롭이 생기지 않습니다.
+    /// </summary>
+    internal static int ClearEnemiesForBarrier(Component source, Enemy preservedBoss = null)
+    {
+        if (source == null) return 0;
+        CaveVisitReset region = regions.Find(r => r != null && r.isActiveAndEnabled &&
+            r.gameObject.scene == source.gameObject.scene && r.Contains(source.transform.position));
+        var trigger = source.GetComponent<Collider2D>();
+        // 관리 구역이 없는 씬에서는 해당 전투 영역까지만 정리합니다.
+        bool InScope(Vector2 position) => region != null ? region.Contains(position)
+            : trigger != null && trigger.OverlapPoint(position);
+
+        var targets = new HashSet<Enemy>();
+        if (region != null)
+        {
+            // 소환 후 추적 이동으로 구역 경계를 벗어난 적도 포함합니다.
+            targets.UnionWith(region.spawned);
+            foreach (var entry in region.placed) if (entry.enemy != null) targets.Add(entry.enemy);
+        }
+        foreach (var enemy in FindObjectsByType<Enemy>(FindObjectsInactive.Exclude))
+            if (enemy.gameObject.scene == source.gameObject.scene && InScope(enemy.transform.position)) targets.Add(enemy);
+        int removed = 0;
+        foreach (var enemy in targets)
+        {
+            if (enemy == null || enemy == preservedBoss || !enemy.gameObject.activeInHierarchy) continue;
+            enemy.gameObject.SetActive(false); // 풀 재사용 및 퇴장 시 원래 복구 절차 유지
+            removed++;
+        }
+        foreach (var arrow in FindObjectsByType<EnemyArrowProjectile>())
+            if (arrow.gameObject.scene == source.gameObject.scene && InScope(arrow.Origin))
+            { arrow.gameObject.SetActive(false); Destroy(arrow.gameObject); }
+        return removed;
+    }
+
     internal static void RegisterEnemy(Component source, Enemy enemy)
     {
         foreach (var region in regions)

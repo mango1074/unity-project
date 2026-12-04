@@ -12,6 +12,7 @@ public class Boss2Encounter : MonoBehaviour
     private Vector3 bossStartPosition;
     public EncounterState State => state;
     internal Enemy ManagedBoss => boss;
+    internal Vector3 RoomCenter => transform.TransformPoint(GetComponent<BoxCollider2D>().offset);
 
     private void Awake()
     {
@@ -38,6 +39,7 @@ public class Boss2Encounter : MonoBehaviour
     {
         if (!isActiveAndEnabled || !CaveVisitReset.AllowsSpawning(this) || state != EncounterState.Ready || boss == null || entranceWall == null) return;
         state = EncounterState.Entering;
+        CaveVisitReset.ClearEnemiesForBarrier(this, boss);
         entranceWall.SetActive(true);
         boss.gameObject.SetActive(true);
         boss.PlayEntrance();

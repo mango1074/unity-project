@@ -26,6 +26,7 @@ public class TooltipUI : MonoBehaviour
     private TMP_Text title, gradeLabel, descriptionLabel, descriptionBody, effectsLabel, effectsBody;
     private Image icon, iconFrame, divider;
     private Item shownItem;
+    private Item comparedEquipment;
     private DishGrade shownGrade;
     private int shownAdjustment;
 
@@ -54,8 +55,11 @@ public class TooltipUI : MonoBehaviour
         if (card == null) BuildCard();
         anchor = source;
         grade = DishGradeUtility.NormalizeForItem(item, grade);
-        if (shownItem != item || shownGrade != grade || shownAdjustment != priceAdjustment)
+        var equipped = item.itemType == ItemType.Equipment && EquipmentManager.Instance != null
+            ? EquipmentManager.Instance.GetEquipped(item.equipmentSlot) : null;
+        if (shownItem != item || shownGrade != grade || shownAdjustment != priceAdjustment || comparedEquipment != equipped)
         {
+            comparedEquipment = equipped;
             shownItem = item;
             shownGrade = grade;
             shownAdjustment = priceAdjustment;
@@ -78,7 +82,19 @@ public class TooltipUI : MonoBehaviour
     {
         if (card == null || !card.gameObject.activeSelf) return;
         if (anchor == null || !anchor.gameObject.activeInHierarchy) Hide();
-        else PositionCard();
+        else
+        {
+            if (shownItem != null && shownItem.itemType == ItemType.Equipment)
+            {
+                var equipped = EquipmentManager.Instance != null ? EquipmentManager.Instance.GetEquipped(shownItem.equipmentSlot) : null;
+                if (comparedEquipment != equipped)
+                {
+                    comparedEquipment = equipped;
+                    UpdateContent(shownItem, shownGrade, shownAdjustment);
+                }
+            }
+            PositionCard();
+        }
     }
 
     private void OnDisable() => Hide();
@@ -215,6 +231,7 @@ public class TooltipUI : MonoBehaviour
                 if (effects.Length > 0) effects.AppendLine();
                 effects.AppendLine("<b>착용 시</b>").Append(equipmentEffects);
             }
+            effects.AppendLine().AppendLine().Append(EquipmentComparison.WithEquipped(item));
         }
 
         return effects.ToString().TrimEnd();
