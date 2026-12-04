@@ -5,7 +5,7 @@ using UnityEngine.UI;
 internal sealed class DailyMenuView
 {
     private readonly StoreManager store;
-    private readonly Text heading, status, limit;
+    private readonly Text heading, status, limit, traffic;
     private readonly Text[] dishes = new Text[StoreManager.DailyMenuLimit];
     private readonly Button toggleButton, confirmButton, decrementButton, incrementButton;
     private readonly Text toggleLabel, intakeLabel, opening, closing;
@@ -61,16 +61,8 @@ internal sealed class DailyMenuView
         incrementButton = AddButton(rect, font, "RaiseLimit", 1, 1, -44, -12, controlsTop + 37, "+", out _);
         incrementButton.onClick.AddListener(() => { store.ChangePortionLimit(selectedRecipe, 1); Refresh(); });
 
-<<<<<<< Updated upstream
         status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, controlsTop + 68, 23);
-        var traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, controlsTop + 89, 20);
-        traffic.text = StoreTraffic.RushHours;
-=======
-        status = AddLabel(rect, "Status", font, 15, 0, 1, 14, -14, 205, 23);
-        var traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, 226, 20);
-        traffic.text = GameplayTestSettings.UsesRestaurantProgression && StoreManager.Instance != null
-            ? StoreManager.Instance.ServiceHours + " · 낮에는 재료 수집" : StoreTraffic.RushHours;
->>>>>>> Stashed changes
+        traffic = AddLabel(rect, "RushHours", font, 14, 0, 1, 14, -14, controlsTop + 89, 20);
 
         intakeButton = AddButton(rect, font, "OrderIntake", 0, 1, 12, -12, controlsTop + 117, "", out intakeLabel);
         intakeButton.onClick.AddListener(() => { store.ToggleOrderIntake(); Refresh(); });
@@ -113,6 +105,11 @@ internal sealed class DailyMenuView
 
         bool selected = selectedRecipe != null && menu.Contains(selectedRecipe);
         bool editable = store.CanEditDailyMenu;
+        int specialtyBonus = StoreTraffic.SpecialtyBonusFor(store.gameObject.scene.path, selectedRecipe, DishGrade.Medium);
+        traffic.text = specialtyBonus > 0
+            ? $"이 요리 판매 보너스 +{specialtyBonus:N0}원 · 중급 이상"
+            : GameplayTestSettings.UsesRestaurantProgression
+                ? store.ServiceHours + " · " + StoreTraffic.DinnerRushHours : StoreTraffic.RushHours;
         opening.text = $"개점 {store.PlannedOpenHour:D2}:00";
         closing.text = $"마감 {store.PlannedCloseHour:D2}:00";
         bool canShorten = editable && store.PlannedCloseHour - store.PlannedOpenHour > 1;

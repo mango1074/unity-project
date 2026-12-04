@@ -15,9 +15,9 @@ public partial class StoreManager : MonoBehaviour
     [Range(1, 24)] [SerializeField] private int lunchCloseHour = 14;
     public int OpenHour => openHour;
     public int CloseHour => closeHour;
-    public string ServiceHours => enableLunchService
-        ? $"점심 {lunchOpenHour}~{lunchCloseHour}시 · 저녁 {openHour}~{closeHour}시"
-        : $"영업 {openHour}~{closeHour}시";
+    public string ServiceHours => enableLunchService && !scheduledOpenHour.HasValue
+        ? $"점심 {lunchOpenHour}~{lunchCloseHour}시 · 저녁 {PlannedOpenHour}~{PlannedCloseHour}시"
+        : $"영업 {PlannedOpenHour}~{PlannedCloseHour}시";
 
     public const int DailyMenuLimit = 7;
     private readonly List<CookingRecipe> dailyMenu = new List<CookingRecipe>(DailyMenuLimit);
@@ -145,7 +145,13 @@ public partial class StoreManager : MonoBehaviour
             UpdateOpenState(TimeManager.Instance.CurrentHour, invokeEvent: true, restoringSession: true);
     }
 
-    internal bool IsBusinessHour(int hour) => hour >= openHour && hour < closeHour;
+    internal bool IsBusinessHour(int hour)
+    {
+        int start = UsesDailyMenu ? PlannedOpenHour : openHour;
+        int end = UsesDailyMenu ? PlannedCloseHour : closeHour;
+        return (hour >= start && hour < end) ||
+            (enableLunchService && !scheduledOpenHour.HasValue && hour >= lunchOpenHour && hour < lunchCloseHour);
+    }
 
     internal static bool IsMenuRecipe(CookingRecipe recipe)
     {
@@ -186,16 +192,9 @@ public partial class StoreManager : MonoBehaviour
 
     private void UpdateOpenState(int hour, bool invokeEvent, bool restoringSession = false)
     {
-<<<<<<< Updated upstream
-        bool withinHours = hour >= (UsesDailyMenu ? PlannedOpenHour : openHour) &&
-            hour < (UsesDailyMenu ? PlannedCloseHour : closeHour);
+        bool withinHours = IsBusinessHour(hour);
         if (UsesDailyMenu && !withinHours && (IsStoreOpen || hour >= PlannedCloseHour))
             DailyMenuConfirmed = false;
-=======
-        bool withinHours = (hour >= openHour && hour < closeHour) ||
-            (enableLunchService && hour >= lunchOpenHour && hour < lunchCloseHour);
-        if (UsesDailyMenu && IsStoreOpen && !withinHours) DailyMenuConfirmed = false;
->>>>>>> Stashed changes
         bool shouldBeOpen = withinHours && (!UsesDailyMenu || (DailyMenuConfirmed && dailyMenu.Count > 0));
         if (shouldBeOpen == IsStoreOpen) return;
         // A confirmed morning menu may lose its last portion before service starts.

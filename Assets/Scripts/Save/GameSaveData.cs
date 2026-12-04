@@ -26,6 +26,7 @@ public sealed class GameSaveData
     public string recipeBook;
     public List<string> dailyMenuRecipeIds;
     public bool dailyMenuConfirmed;
+    public bool firstDayGuideFinished;
     public StoreMenuServiceSave menuService;
     public List<SavedGuest> guests;
     public bool stovePurchasedFirst;
@@ -33,6 +34,7 @@ public sealed class GameSaveData
     public List<int> discoveredItems;
     public List<int> discoveredMonsters;
     public List<string> discoveredLocations;
+    public int regionalBossClears, epicCraftRewardsUsed;
     public int minute, hour, day, month, season, year;
     public int sleepFatigueMinutes, sleepFatiguePercent;
     public int minutesAwake;

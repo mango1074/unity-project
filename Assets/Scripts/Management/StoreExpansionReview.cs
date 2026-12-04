@@ -37,14 +37,17 @@ internal sealed class StoreExpansionReview
             font, 24, 10, 752, 33, 20, TavernUiTheme.Ink);
         string tools = blueprint.Tools.Count > 0 ? "새로 구매 가능  " + string.Join(" · ", blueprint.Tools) : "조리 도구 추가 해금 없음";
         StoreEditorControls.Label(content, "Tools", tools, font, 24, 49, 752, 35, 19, TavernUiTheme.Ink);
-        var diagram = StoreEditorControls.Rect(content, "BlueprintGrid", 24, 97, 752, 376);
+        if (blueprint.Stage == 2)
+            StoreEditorControls.Label(content, "FirstExpansion", "첫 증축 · 두 번째 테이블을 바로 사용할 수 있습니다.",
+                font, 24, 82, 752, 25, 17, TavernUiTheme.Ink);
+        var diagram = StoreEditorControls.Rect(content, "BlueprintGrid", 24, 112, 752, 361);
         var background = diagram.gameObject.AddComponent<Image>();
         TavernUiTheme.SkinSolidInset(background, TavernUiTheme.PanelPaper);
 
         var bounds = blueprint.Bounds;
-        float tileSize = Mathf.Min(25f, 700f / Mathf.Max(1, bounds.size.x), 338f / Mathf.Max(1, bounds.size.y));
+        float tileSize = Mathf.Min(25f, 700f / Mathf.Max(1, bounds.size.x), 323f / Mathf.Max(1, bounds.size.y));
         float startX = (752f - bounds.size.x * tileSize) * 0.5f;
-        float startY = (376f - bounds.size.y * tileSize) * 0.5f;
+        float startY = (361f - bounds.size.y * tileSize) * 0.5f;
         foreach (var cell in blueprint.NextFloor)
         {
             float x = startX + (cell.x - bounds.xMin) * tileSize;

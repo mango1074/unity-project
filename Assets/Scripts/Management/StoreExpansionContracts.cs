@@ -33,7 +33,11 @@ public partial class StoreExpansionManager
         Array.Exists(expansionContracts.monsterDishes, dish => dish != null && dish.itemId == itemId);
 
     public bool IsConstructionPending => pendingExpansionStage > currentStage;
-    public int DeliveredDishCount => deliveredDishes.Count;
+    public int DeliveredDishCount => Mathf.Min(deliveredDishes.Count, RequiredDeliveryCount);
+    internal int RequiredDeliveryCount => NextContract is StoreExpansionContract contract ? DeliveryCount(contract) : 0;
+
+    private int DeliveryCount(StoreExpansionContract contract) =>
+        contract.targetStage == 2 && gameObject.scene.path == TavernUiTheme.MainScenePath ? 2 : contract.dishCount;
     public StoreExpansionContract NextContract => IsMaxStage || expansionContracts == null
         ? null : expansionContracts.Find(currentStage + 1);
 
@@ -53,7 +57,7 @@ public partial class StoreExpansionManager
     public bool TryDeliverHeldDish(out string message)
     {
         var contract = NextContract;
-        if (contract == null || IsConstructionPending || deliveredDishes.Count >= contract.dishCount)
+        if (contract == null || IsConstructionPending || deliveredDishes.Count >= DeliveryCount(contract))
         {
             message = IsConstructionPending ? "공사 중입니다. 다음 게임 날짜에 완료됩니다." : "현재 납품할 요리가 없습니다.";
             return false;
@@ -81,16 +85,16 @@ public partial class StoreExpansionManager
             return false;
         }
         deliveredDishes.Add(new ExpansionDeliveredDish { itemId = consumed.itemId, grade = grade });
-        message = $"{consumed.itemName} 1접시 납품 완료 ({deliveredDishes.Count}/{contract.dishCount})";
+        message = $"{consumed.itemName} 1접시 납품 완료 ({DeliveredDishCount}/{RequiredDeliveryCount})";
         StateChanged?.Invoke();
         return true;
     }
 
     private bool MeetsContract(StoreExpansionContract contract, out string message)
     {
-        if (deliveredDishes.Count < contract.dishCount)
+        if (DeliveredDishCount < RequiredDeliveryCount)
         {
-            message = $"먼저 요리를 납품해 주세요. ({deliveredDishes.Count}/{contract.dishCount})";
+            message = $"먼저 요리를 납품해 주세요. ({DeliveredDishCount}/{RequiredDeliveryCount})";
             return false;
         }
         var rating = StoreRatingManager.Instance;
@@ -115,7 +119,7 @@ public partial class StoreExpansionManager
         }
     }
 
-    public bool CanDeliverDish => NextContract != null && !IsConstructionPending && deliveredDishes.Count < NextContract.dishCount;
+    public bool CanDeliverDish => NextContract != null && !IsConstructionPending && DeliveredDishCount < RequiredDeliveryCount;
 
     public string GetExpansionDescription()
     {
@@ -136,7 +140,7 @@ public partial class StoreExpansionManager
             string kind = contract.deliveryKind == ExpansionDeliveryKind.SpecificDish
                 ? (contract.specificDish != null ? contract.specificDish.itemName : "지정 요리")
                 : contract.deliveryKind == ExpansionDeliveryKind.DifferentMonsterDishes ? "서로 다른 몬스터 요리" : "요리";
-            text.AppendLine($"{Condition(deliveredDishes.Count >= contract.dishCount)} {kind} 납품  {deliveredDishes.Count}/{contract.dishCount}접시 · {DishGradeUtility.GetName(contract.minimumGrade)} 이상");
+            text.AppendLine($"{Condition(DeliveredDishCount >= RequiredDeliveryCount)} {kind} 납품  {DeliveredDishCount}/{RequiredDeliveryCount}접시 · {DishGradeUtility.GetName(contract.minimumGrade)} 이상");
             if (contract.minimumRating > 0f || contract.minimumRatingSamples > 0)
             {
                 var rating = StoreRatingManager.Instance;
@@ -147,6 +151,8 @@ public partial class StoreExpansionManager
             }
 
         }
+        if (contract.targetStage == 2)
+            text.AppendLine("첫 증축 보상 · 테이블 2개까지 바로 배치");
         if (deliveredDishes.Count > 0)
         {
             text.Append("납품: ");
@@ -169,7 +175,7 @@ public partial class StoreExpansionManager
         var contract = NextContract;
         if (contract != null)
         {
-            int dishes = contract.dishCount - DeliveredDishCount;
+            int dishes = RequiredDeliveryCount - DeliveredDishCount;
             if (dishes > 0) missing.Add($"요리 {dishes}접시 더 납품");
             var rating = StoreRatingManager.Instance;
             if (contract.minimumRating > 0f && (rating == null || rating.CurrentRating < contract.minimumRating))
@@ -195,7 +201,14 @@ public partial class StoreExpansionManager
         LoadStage(stage, carryDesign: true);
         if (currentStage != stage) return;
         ResetExpansionProgress();
-        if (stage == 2) GameSaveManager.Instance?.SetNotice("첫 증축 완료 · 새 테이블을 이용할 수 있어요. 배치에서 서빙 동선을 확인하세요.");
+        if (stage == 2)
+        {
+            int reachable = 0;
+            var seats = GetAvailableTableSlots();
+            foreach (var seat in seats)
+                if (PlacementMode == null || PlacementMode.IsSeatOpenForService(seat)) reachable++;
+            GameSaveManager.Instance?.SetNotice($"첫 증축 완료 · 이용 가능한 좌석 {reachable}/{seats.Length}석 · 인테리어에서 서빙 동선을 확인하세요.");
+        }
         StateChanged?.Invoke();
     }
 
@@ -231,7 +244,7 @@ public partial class StoreExpansionManager
             if (!ids.Add(dish.itemId) && contract.deliveryKind == ExpansionDeliveryKind.DifferentMonsterDishes) return false;
         }
         if (data.pendingStage == 0) return data.requestYear == 0 && data.requestSeason == 0 && data.requestMonth == 0 && data.requestDay == 0;
-        return data.pendingStage == target && data.delivered.Count == contract.dishCount &&
+        return data.pendingStage == target && data.delivered.Count >= DeliveryCount(contract) &&
             data.requestYear == year && data.requestSeason == season && data.requestMonth == month && data.requestDay == day;
     }
 

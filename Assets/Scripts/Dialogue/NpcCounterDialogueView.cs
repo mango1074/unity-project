@@ -4,7 +4,6 @@ using UnityEngine.UI;
 public sealed partial class NpcDialogueUI
 {
     private RectTransform counterStage;
-    private Image counterProps;
     private Text counterHeading, counterSign, counterMoney;
 
     private void ConfigureCounter()
@@ -44,9 +43,6 @@ public sealed partial class NpcDialogueUI
         front.sprite = Resources.Load<Sprite>("Dialogue/Counter/CounterFront");
         front.type = Image.Type.Simple; front.raycastTarget = false;
         TopLeft(front.rectTransform, 0, -80, 960, 160);
-        counterProps = ImageBox(counterStage, "CounterTools", new Vector2(144, 96), Vector2.zero);
-        counterProps.type = Image.Type.Simple; counterProps.preserveAspect = true; counterProps.raycastTarget = false;
-        TopLeft(counterProps.rectTransform, 664, -8, 144, 96);
 
         choicesRoot.SetParent(frame, false);
         foreach (var button in choiceButtons) button.transition = Selectable.Transition.None;
@@ -57,16 +53,15 @@ public sealed partial class NpcDialogueUI
 
     private void UpdateCounter(NpcTalker npc)
     {
-        var (heading, sign, props) = npc.Conversation.counterRole switch
+        var (heading, sign) = npc.Conversation.counterRole switch
         {
-            NpcCounterRole.StoreBuilder => ("가게 관리소", "인테리어 · 증축 · 설비", "BuilderProps"),
-            NpcCounterRole.Blacksmith => ("마을 대장간", "모자 · 작업복 · 장비", "ForgeProps"),
-            _ => ("조리 도구 공방", "손질 · 가열 · 조리", "KitchenProps")
+            NpcCounterRole.StoreBuilder => (npc.GetComponentInParent<WorkshopRoom>() != null ? "목공소" : "가게 관리소", "인테리어 · 증축 · 설비"),
+            NpcCounterRole.Blacksmith => ("마을 대장간", "모자 · 작업복 · 장비"),
+            _ => ("조리 도구 공방", "손질 · 가열 · 조리")
         };
         counterHeading.text = heading;
         counterSign.text = sign;
         counterMoney.text = MoneyManager.Instance != null ? $"소지금 {MoneyManager.Instance.CurrentMoney:N0}원" : "어서 오세요";
-        counterProps.sprite = Resources.Load<Sprite>("Dialogue/Counter/" + props);
         // Use the same full-body sprite as the NPC in the world.
         var renderer = npc.GetComponent<SpriteRenderer>();
         if (renderer != null && renderer.sprite != null) portrait.sprite = renderer.sprite;

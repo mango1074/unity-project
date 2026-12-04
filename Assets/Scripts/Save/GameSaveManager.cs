@@ -32,6 +32,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
     public bool MenuVisible => menuVisible;
     public bool IsBusy => busy;
     public bool HasSession => hasSession;
+    internal bool FirstDayGuideFinished { get; set; }
     public string Notice => notice;
     public int CurrentSlot { get; private set; }
     public string SavePath => CurrentSlot > 0 ? GetSlotPath(CurrentSlot) : null;
@@ -162,14 +163,31 @@ public sealed partial class GameSaveManager : MonoBehaviour
         if (busy) return;
         if (!startedOnce)
         {
-            CurrentSlot = 0;
-            RecipeBookManager.Instance?.RestoreSaveJson(null);
-            hasSession = true;
-            startedOnce = true;
-            SetMenuVisible(false);
+            StartCoroutine(StartNewSession());
             return;
         }
         if (CanReloadGameplayScene()) StartCoroutine(ReloadGame(null));
+    }
+
+    private IEnumerator StartNewSession()
+    {
+        busy = true;
+        startedOnce = true;
+        hasSession = false;
+        CurrentSlot = 0;
+        FirstDayGuideFinished = false;
+        RecipeBookManager.Instance?.RestoreSaveJson(null);
+
+        var opening = FindAnyObjectByType<OpeningStory>();
+        if (opening != null && opening.PlaysOnNewGame)
+        {
+            menu.Hide();
+            yield return opening.PlayOpening();
+        }
+
+        hasSession = true;
+        busy = false;
+        SetMenuVisible(false);
     }
 
     public void LoadGame(int slot) => TryLoadGame(slot);
@@ -281,23 +299,22 @@ public sealed partial class GameSaveManager : MonoBehaviour
         while (!operation.isDone) yield return null;
         yield return null;
         BindScene();
+        if (data == null)
+        {
+            yield return StartNewSession();
+            SetNotice("새 게임을 시작했습니다.");
+            yield break;
+        }
+
         try
         {
-            if (data == null)
-            {
-                CurrentSlot = 0;
-                RecipeBookManager.Instance?.RestoreSaveJson(null);
-            }
-            else
-            {
-                Restore(data);
-                CurrentSlot = slot;
-            }
+            Restore(data);
+            CurrentSlot = slot;
             hasSession = true;
             busy = false;
             SetMenuVisible(false);
-            SetNotice(data == null ? "새 게임을 시작했습니다." :
-                $"슬롯 {slot} 불러오기 완료." + (loadMessage != null && loadMessage.Contains("백업") ? " 이전 백업에서 복원했습니다." : ""));
+            SetNotice($"슬롯 {slot} 불러오기 완료." +
+                (loadMessage != null && loadMessage.Contains("백업") ? " 이전 백업에서 복원했습니다." : ""));
         }
         catch (Exception exception)
         {
@@ -333,6 +350,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
             staff = StoreManager.Instance?.Staff?.Capture(),
             dailyMenuRecipeIds = StoreManager.Instance?.CaptureDailyMenu(),
             dailyMenuConfirmed = StoreManager.Instance != null && StoreManager.Instance.DailyMenuConfirmed,
+            firstDayGuideFinished = FirstDayGuideFinished,
             recipeBook = RecipeBookManager.Instance.CaptureSaveJson(), minute = clock.CurrentMinute, hour = clock.CurrentHour,
             day = clock.CurrentDay, month = clock.CurrentMonth, season = (int)clock.CurrentSeason, year = clock.CurrentYear,
             sleepFatigueMinutes = clock.SleepFatigueStatus.RemainingMinutes,
@@ -412,15 +430,39 @@ public sealed partial class GameSaveManager : MonoBehaviour
         {
             if (collider.isTrigger) continue;
             if (checkStoreExterior && collider == exteriorWall) return outsideDoor;
+            if (collider is BoxCollider2D && WorkshopRoom.RecoveryForExterior(collider) is Transform workshopDoor)
+                return workshopDoor.position;
             if (checkPreviousTown && (collider is TilemapCollider2D || collider is CompositeCollider2D))
                 return revisedTownArrival.position;
         }
         return position;
     }
 
+    internal const string RetiredChefToqueSaveId = "05929c6990e2a9e48af0f9ec1fbc9581";
+    private const int RetiredChefToqueItemId = 2102;
+
+    private static bool IsRetiredChefToque(SavedItem item) => item?.id == RetiredChefToqueSaveId;
+
+    private static void RemoveRetiredChefToque(GameSaveData data)
+    {
+        if (data.scenePath != TavernUiTheme.MainScenePath) return;
+
+        data.inventory.RemoveAll(IsRetiredChefToque);
+        if (IsRetiredChefToque(data.heldItem)) data.heldItem = null;
+        for (int i = 0; i < data.equipment.Length; i++)
+            if (data.equipment[i] == RetiredChefToqueSaveId) data.equipment[i] = null;
+        if (data.chests != null)
+            foreach (var chest in data.chests) chest.items.RemoveAll(IsRetiredChefToque);
+        data.tableItems.RemoveAll(table => IsRetiredChefToque(table.item));
+        data.drops.RemoveAll(drop => IsRetiredChefToque(drop.item));
+        data.discoveredItems?.RemoveAll(itemId => itemId == RetiredChefToqueItemId);
+    }
+
     private void Restore(GameSaveData data)
     {
+        RemoveRetiredChefToque(data);
         Discoveries.Restore(data);
+        FirstDayGuideFinished = data.firstDayGuideFinished;
         var expansion = StoreExpansionManager.Instance;
         expansion.RestoreState(data.stage, data.tables, data.tools, data.stovePurchasedFirst);
         expansion.RestoreTablePlacements(data.tablePlacements);
@@ -526,6 +568,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
     {
         Require(itemCatalog != null && inventory != null && StoreExpansionManager.Instance != null, "저장 시스템이 준비되지 않았습니다.");
         Require(data != null && data.version == 1 && data.scenePath == gameplayScene, "다른 씬 또는 지원하지 않는 저장 버전입니다.");
+        Require(DiscoveryJournal.IsForgeProgressValid(data.regionalBossClears, data.epicCraftRewardsUsed), "보스 제작 보상 정보가 올바르지 않습니다.");
         Require(data.money >= 0 && StoreExpansionManager.Instance.CanRestoreState(data.stage, data.tables, data.tools), "가게 저장 정보가 올바르지 않습니다.");
         Require(StoreExpansionManager.Instance.CanRestoreExpansionProgress(data.expansionProgress, data.stage,
             data.year, data.season, data.month, data.day), "증축 납품 또는 공사 정보가 올바르지 않습니다.");

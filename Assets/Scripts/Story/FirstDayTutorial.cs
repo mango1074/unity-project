@@ -78,8 +78,7 @@ public class FirstDayTutorial : MonoBehaviour
     private const string DishInBagHint = "요리가 인벤토리에 있어요. I를 눌러 클릭하면 손에 듭니다.";
     private const string WaitGuestHint = "손님이 자리에 앉아 주문할 때까지 기다리세요.";
 
-    // 건너뛴 뒤 같은 실행에서 불러오기로 다시 뜨지 않게 한다.
-    private static bool skippedThisRun;
+    private bool guideStarted;
 
     private TutorialPanel panel;
     private Step[] activeSteps;
@@ -89,8 +88,11 @@ public class FirstDayTutorial : MonoBehaviour
     private int itemsBeforePickUp;
     private float stepStartedAt;
     private bool holdingClock;
-    private int sleepCountBeforeStep;
+    private int sleepCountBeforeSettlement;
     private bool RestaurantProgression => GameplayTestSettings.UsesRestaurantProgression;
+
+    private string ManagementLocation => gameObject.scene.path == TavernUiTheme.MainScenePath
+        ? "마을 동쪽 연못 맞은편 목공소 안의 '경영' 담당" : "'경영' 담당";
 
     public bool IsRunning => index >= 0;
 
@@ -99,29 +101,26 @@ public class FirstDayTutorial : MonoBehaviour
     private Item Dish => recipe.ResultItem;
     private Item Ingredient => recipe.Ingredients[0].Item;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => skippedThisRun = false;
-
-    private IEnumerator Start()
+    private void OnEnable()
     {
-        if (!playOnNewGame || recipe == null || scroll == null || GameSaveManager.Instance == null) yield break;
-        while (!IsSessionReady) yield return null;
+        if (playOnNewGame && recipe != null && recipe.IsValid && recipe.Ingredients.Length > 0)
+            StartCoroutine(RunGuide());
+    }
 
-        bool isNewGame = GameSaveManager.Instance.CurrentSlot == 0;
-        if (isNewGame) skippedThisRun = false;
-        else if (skippedThisRun || !IsUnfinishedFirstDay) yield break;
+    private IEnumerator RunGuide()
+    {
+        var opening = FindAnyObjectByType<OpeningStory>();
+        while (!IsSessionReady || opening?.IsPlaying == true || Player == null || TimeManager.Instance == null ||
+               (inventory = FindAnyObjectByType<InventoryManager>()) == null)
+            yield return null;
 
-        inventory = FindAnyObjectByType<InventoryManager>();
-        if (inventory == null || Player == null || TimeManager.Instance == null) yield break;
-        if (isNewGame) SetStartTime();
+        var save = GameSaveManager.Instance;
+        if (save.FirstDayGuideFinished || !IsFirstDay) yield break;
+        if (!guideStarted && save.CurrentSlot == 0) SetStartTime();
+        guideStarted = true;
 
-<<<<<<< Updated upstream
-        researchStart = RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
-        activeSteps = researchStart ? BuildResearchSteps() : steps;
-=======
-        activeSteps = RestaurantProgression ? BuildRestaurantSteps() :
-            RecipeBookManager.Instance?.RequiresResearch(recipe) == true ? BuildResearchSteps() : steps;
->>>>>>> Stashed changes
+        researchStart = !RestaurantProgression && RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
+        activeSteps = RestaurantProgression ? BuildRestaurantSteps() : researchStart ? BuildResearchSteps() : steps;
         panel = TutorialPanel.Create(transform, Skip);
         for (index = 0; index < activeSteps.Length; index++)
         {
@@ -138,10 +137,11 @@ public class FirstDayTutorial : MonoBehaviour
         }
 
         index = -1;
+        save.FirstDayGuideFinished = true;
         ReleaseClock();
         ProtectRating(false);
         panel.Show(null, endTitle, RestaurantProgression
-            ? "낮에는 사냥·채집과 새 재료 연구, 저녁 17~22시에는 요리 판매, 밤에는 수면! 연구한 재료는 다시 연구하지 않아도 돼요." : endDetail, null);
+            ? "낮에는 사냥·채집과 새 재료 연구, 저녁에는 요리 판매, 밤에는 수면! 연구한 재료는 다시 연구하지 않아도 돼요." : endDetail, null);
         float closeAt = Time.time + 10f;
         while (Time.time < closeAt) yield return null;
         panel.Close();
@@ -168,6 +168,10 @@ public class FirstDayTutorial : MonoBehaviour
 
     private void OnDisable()
     {
+        StopAllCoroutines();
+        index = -1;
+        if (panel != null) panel.Close();
+        panel = null;
         ReleaseClock();
         ProtectRating(false);
     }
@@ -186,12 +190,12 @@ public class FirstDayTutorial : MonoBehaviour
         }
     }
 
-    private static bool IsUnfinishedFirstDay
+    private static bool IsFirstDay
     {
         get
         {
             TimeManager clock = TimeManager.Instance;
-            return clock != null && Report != null && Report.LifetimeSales == 0 && clock.CurrentYear == 1 &&
+            return clock != null && clock.CurrentYear == 1 &&
                    clock.CurrentSeason == Season.Spring && clock.CurrentMonth == 1 && clock.CurrentDay == 1;
         }
     }
@@ -211,7 +215,7 @@ public class FirstDayTutorial : MonoBehaviour
 
     private void Skip()
     {
-        skippedThisRun = true;
+        if (GameSaveManager.Instance != null) GameSaveManager.Instance.FirstDayGuideFinished = true;
         StopAllCoroutines();
         index = -1;
         ReleaseClock();
@@ -228,7 +232,7 @@ public class FirstDayTutorial : MonoBehaviour
             {
                 case Goal.TakeScroll:
                     result.Add(new Step(Goal.ResearchSpecimen, "밤빛 버섯 챙기기",
-                        "동굴에서 얻은 밤빛 버섯을 가져오세요. 테스트 중에는 집 앞 재료 상자를 이용할 수 있어요."));
+                        "동굴에서 얻은 밤빛 버섯을 가져오세요. 테스트 중에는 개인 방의 몬스터 재료 상자를 이용할 수 있어요."));
                     break;
                 case Goal.LearnRecipe:
                     result.Add(new Step(Goal.PrepareTrial, "개인 방에서 연구하기",
@@ -236,7 +240,7 @@ public class FirstDayTutorial : MonoBehaviour
                     break;
                 case Goal.BuyTools:
                     result.Add(new Step(Goal.BuyTools, "화로 설치하기",
-                        "'경영' 담당의 설비 구매에서 화로를 사세요. 화로가 설치되면 첫 시험 조리를 시작할 수 있어요."));
+                        $"{ManagementLocation}을 클릭하고 설비 구매에서 화로를 사세요. 화로가 설치되면 첫 시험 조리를 시작할 수 있어요."));
                     break;
                 case Goal.OpenStore:
                     result.Add(new Step(Goal.OpenStore, "가게 열기",
@@ -260,15 +264,15 @@ public class FirstDayTutorial : MonoBehaviour
 
     private Step[] BuildRestaurantSteps() => new[]
     {
-        new Step(Goal.BuyTools, "시작 자금으로 도구 사기", "시작 자금은 1,000원이에요. '경영' 담당의 설비 구매에서 도마(300원)와 화로(600원)를 사세요."),
+        new Step(Goal.BuyTools, "시작 자금으로 도구 사기", $"시작 자금은 1,000원이에요. {ManagementLocation}을 클릭하고 설비 구매에서 도마(300원)와 화로(600원)를 사세요."),
         new Step(Goal.LeaveStore, "재료를 찾아 밖으로", "WASD로 이동해 가게 아래쪽 문으로 나가세요. 첫 준비 중에는 시간이 흐르지 않아요."),
         new Step(Goal.ResearchSpecimen, "사냥해서 밤빛 버섯 모으기", "동굴의 첫 좀비를 잡고 떨어진 밤빛 버섯을 3개 모으세요. 좌클릭 베기 · 우클릭 칼 던지기 · 재료에 몸이 닿으면 자동 획득"),
         new Step(Goal.PrepareTrial, "새 재료 연구하기", "가게 개인 방의 연구대를 누르세요. 밤빛 버섯의 서로 다른 관찰 두 가지를 마치면 관련 요리가 모두 영구 해금돼요. 재료는 소모되지 않아요."),
-        new Step(Goal.Cook, "첫 몬스터 요리 만들기", "I로 밤빛 버섯을 클릭해 손에 들고 화로를 좌클릭하세요. 게이지가 표시 구간에 들어오면 다시 클릭해 밤빛 버섯구이를 꺼내세요."),
+        new Step(Goal.Cook, "첫 몬스터 요리 만들기", $"I로 인벤토리를 열고 밤빛 버섯을 {(inventory.UsesCursorSelection ? "휠 클릭" : "좌클릭")}해 손에 드세요. 화로를 눌러 가열하고 게이지가 표시 구간에 들어오면 다시 클릭해 꺼내세요."),
         new Step(Goal.ConfirmMenu, "오늘의 메뉴 확정하기", "E 수첩의 레시피북에서 밤빛 버섯구이를 오늘의 메뉴로 등록하고 확정하세요. 준비가 끝나면 첫 저녁 영업 시간으로 이동해요."),
-        new Step(Goal.OpenStore, "저녁 영업 시작", "17~22시에 영업해요. 가게 안으로 들어가 손님을 기다리세요."),
-        new Step(Goal.Serve, "첫 손님에게 서빙하기", "밤빛 버섯구이를 손에 들고 주문한 손님의 테이블을 좌클릭하세요. 요리 가격과 품질에 따라 돈을 받아요."),
-        new Step(Goal.Settle, "첫 영업 마무리", "22시까지 남은 재료로 요리하고 판매하세요. 마감 후 손님이 떠나면 정산표를 확인하세요."),
+        new Step(Goal.OpenStore, "저녁 영업 시작", "가게 안으로 들어가 손님을 기다리세요."),
+        new Step(Goal.Serve, "첫 손님에게 서빙하기", "밤빛 버섯구이를 손에 들고 주문한 손님의 자리를 좌클릭하세요. 요리 가격과 품질에 따라 돈을 받아요."),
+        new Step(Goal.Settle, "첫 영업 마무리", "마감까지 남은 재료로 요리하고 판매하세요. 손님이 떠나면 정산표를 확인하세요."),
         new Step(Goal.Sleep, "침대에서 다음 날 준비", "개인 방 침대를 눌러 6시간 이상 자세요. 18시간 이상 깨어 있으면 이동·채집 속도가 20% 느려져요. 다음 날도 낮 사냥, 저녁 영업을 이어가세요.")
     };
 
@@ -276,11 +280,12 @@ public class FirstDayTutorial : MonoBehaviour
     {
         stepStartedAt = Time.time;
         itemsBeforePickUp = CountAllItems();
-        sleepCountBeforeStep = TimeManager.Instance.CompletedSleeps;
+        if (activeSteps[index].goal == Goal.Settle)
+            sleepCountBeforeSettlement = TimeManager.Instance.CompletedSleeps;
         if (RestaurantProgression && activeSteps[index].goal == Goal.OpenStore)
         {
             var clock = TimeManager.Instance;
-            int remaining = StoreManager.Instance.OpenHour * 60 - clock.CurrentHour * 60 - clock.CurrentMinute;
+            int remaining = StoreManager.Instance.PlannedOpenHour * 60 - clock.CurrentHour * 60 - clock.CurrentMinute;
             if (remaining > 0) clock.AdvanceMinutes(remaining);
         }
     }
@@ -358,7 +363,7 @@ public class FirstDayTutorial : MonoBehaviour
             case Goal.Settle:
                 return Report != null && Report.History.Count > 0 && !Report.IsClosingOrShowing;
             case Goal.Sleep:
-                return TimeManager.Instance.CompletedSleeps > sleepCountBeforeStep && !TimeManager.Instance.SleepFatigueStatus.IsActive;
+                return TimeManager.Instance.CompletedSleeps > sleepCountBeforeSettlement && !TimeManager.Instance.SleepFatigueStatus.IsActive;
             default:
                 return CountAllItems() > itemsBeforePickUp ||
                        (Time.time - stepStartedAt > 2f && NearestPickUp() == null);
@@ -379,7 +384,8 @@ public class FirstDayTutorial : MonoBehaviour
         {
             if (customer == null || customer.OrderTable == null) continue;
             PlayerFoodHolder holder = inventory.ItemHolder;
-            if (holder != null && holder.HeldItem != Dish && Count(Dish) > 0) detail = DishInBagHint;
+            if (holder != null && holder.HeldItem != Dish && Count(Dish) > 0)
+                detail = inventory.UsesCursorSelection ? "I로 인벤토리를 열고 요리를 휠 클릭해 손에 드세요." : DishInBagHint;
             return customer.OrderTable.transform;
         }
         detail = WaitGuestHint;
@@ -533,6 +539,13 @@ public class FirstDayTutorial : MonoBehaviour
     private Transform NextStop(Transform target)
     {
         if (target == null) return null;
+        var hereRoom = WorkshopRoom.FindAt(Player.position);
+        var targetRoom = WorkshopRoom.FindAt(target.position);
+        if (hereRoom != targetRoom)
+        {
+            if (hereRoom != null) return hereRoom.Exit;
+            if (targetRoom != null) target = targetRoom.Entrance;
+        }
         Zone here = ZoneOf(Player.position);
         Zone there = ZoneOf(target.position);
         if (here == there) return target;

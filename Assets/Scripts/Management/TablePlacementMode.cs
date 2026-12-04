@@ -22,7 +22,6 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
     private Transform furnitureRoot;
     private int furnitureIndex;
     private StoreTestCookingTool selectedTestTool;
-    private bool newTestTool;
     private Brush brush;
     private StorePlacementPanel palette;
     private StorePlacementCategory category;
@@ -204,44 +203,11 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
         SetMessage(string.Empty);
     }
 
-    private void BrowseTestCookingTools()
-    {
-        if (!store.CanPlaceTestCookingTools) return;
-        ClearSelection();
-        palette.ShowStyles("조리 도구 테스트 배치", GetTestCookingToolRows);
-        SetMessage("놓을 도구를 고르세요. 종류마다 4개씩 무료로 시험할 수 있습니다.");
-    }
-
-    private IEnumerable<StorePlacementPanel.Row> GetTestCookingToolRows()
-    {
-        for (int i = 0; i < store.CookingToolCount; i++)
-        {
-            if (!store.HasTestCookingToolTemplate(i)) continue;
-            int index = i;
-            int remaining = store.RemainingTestCookingTools(index);
-            var tool = store.GetCookingTool(index);
-            yield return new StorePlacementPanel.Row
-            {
-                Name = tool.DisplayName + $" · {remaining}개 추가 가능",
-                Icon = GetCookingToolIcon(tool.ToolRoot.transform),
-                Key = "test-tool-type:" + index,
-                Select = remaining > 0 ? () => BeginTestCookingToolPlacement(index) : null
-            };
-        }
-    }
-
-    private void BeginTestCookingToolPlacement(int index)
-    {
-        palette.ShowPlacementList();
-        var tool = store.CreateTestCookingTool(index);
-        if (tool != null) SelectTestCookingTool(tool, isNew: true);
-    }
-
     private static Sprite GetCookingToolIcon(Transform root) =>
         root.GetComponentInChildren<CookingToolMotion>(true)?.EquipmentPreview ??
         root.GetComponentInChildren<SpriteRenderer>(true)?.sprite;
 
-    private void SelectTestCookingTool(StoreTestCookingTool tool, bool isNew = false)
+    private void SelectTestCookingTool(StoreTestCookingTool tool)
     {
         ClearSelection();
         if (tool.Placed && tool.Station.HasPendingWork)
@@ -250,17 +216,16 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             return;
         }
         selectedTestTool = tool;
-        newTestTool = isNew;
         brush = Brush.Furniture;
         SelectFurniture(tool.Root, tool.Interaction, tool.ToolIndex);
         palette.SetSelection(tool.SaveKey);
-        palette.SetTestToolSelected(!isNew);
+        palette.SetTestToolSelected(true);
     }
 
     private void RemoveSelectedTestCookingTool()
     {
         var tool = selectedTestTool;
-        if (tool == null || newTestTool) return;
+        if (tool == null) return;
         if ((tool.Placed && tool.Station.HasPendingWork) || tool.PackedJob != null)
         {
             SetMessage("조리를 끝내고 결과를 가져간 뒤 도구를 회수할 수 있습니다.");
@@ -281,7 +246,6 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             showRoutes: true);
         if (clicked && valid)
         {
-            newTestTool = false;
             ClearSelection();
             InvalidateSeatAccess();
             palette.Refresh(keepScroll: true);
@@ -290,7 +254,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             return;
         }
         preview.Show(bounds, valid ? ValidColor : InvalidColor);
-        SetMessage(valid ? "좌클릭: 테스트 도구 배치   ·   우클릭: 취소" : reason);
+        SetMessage(valid ? "좌클릭: 도구 재배치   ·   우클릭: 취소" : reason);
     }
 
     internal bool TryReplaceTestCookingTool(StoreTestCookingTool tool) =>
@@ -596,7 +560,6 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             }
             foreach (var testTool in store.TestCookingTools)
             {
-                if (newTestTool && testTool == selectedTestTool) continue;
                 var tool = store.GetCookingTool(testTool.ToolIndex);
                 yield return new StorePlacementPanel.Row
                 {
@@ -723,9 +686,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
 
     private void ClearSelection()
     {
-        if (newTestTool) store.RemoveTestCookingTool(selectedTestTool);
         selectedTestTool = null;
-        newTestTool = false;
         palette?.SetTestToolSelected(false);
         palette?.SetTableSelected(false);
         palette?.SetSelection(null);
@@ -1274,7 +1235,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             message.alignment = TextAnchor.MiddleCenter;
             message.raycastTarget = false;
             palette = new StorePlacementPanel(hud.transform, message.font, GetRows, SelectCategory, SelectEraser, Close,
-                BrowseFurnitureStyles, BrowseChairCounts, BackToPlacement, BrowseTestCookingTools, RemoveSelectedTestCookingTool,
+                BrowseFurnitureStyles, BrowseChairCounts, BackToPlacement, RemoveSelectedTestCookingTool,
                 SetRouteView, ToggleRouteCrossings);
         }
         ((RectTransform)message.transform.parent).anchoredPosition = new Vector2(IsOpen ? 155 : 0, -20);
@@ -1285,14 +1246,17 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
     private void CreateServingCounter(bool forStaff = false)
     {
         var stove = forStaff ? null : FindAnyObjectByType<Stove>(FindObjectsInactive.Include);
-        var sprite = Resources.Load<Sprite>("TavernUI/ServingCounter");
+        var sprite = Resources.Load<Sprite>("StoreFurniture/OriginalWoodTableIcon");
         if (sprite == null || (!forStaff && stove == null)) return;
         var root = new GameObject(forStaff ? "직원 전달대" : "서빙대");
         root.transform.SetParent(transform, false);
         if (stove != null) root.transform.position = stove.transform.position + new Vector3(-1.1f, 1.05f, 0);
         if (forStaff) root.transform.localScale = Vector3.one * .8f;
         root.layer = LayerMask.NameToLayer("Interactable");
-        var renderer = root.AddComponent<SpriteRenderer>();
+        var surface = new GameObject("CounterSurface", typeof(SpriteRenderer));
+        surface.transform.SetParent(root.transform, false);
+        surface.transform.localScale = Vector3.one * (1.2f / sprite.bounds.size.x);
+        var renderer = surface.GetComponent<SpriteRenderer>();
         renderer.sprite = sprite;
         renderer.sortingOrder = 5;
         var trigger = root.AddComponent<BoxCollider2D>();

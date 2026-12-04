@@ -27,7 +27,7 @@ internal sealed class StorePlacementPanel
     private int displayedBalance = -1;
     private readonly Font font;
     private readonly Button eraseButton, tableStyleButton, chairStyleButton, chairCountButton, backButton;
-    private readonly Button testToolsButton, removeToolButton;
+    private readonly Button removeToolButton;
     private readonly RectTransform routeOptions;
     private readonly Text routeLabel;
     private readonly Button[] routeButtons = new Button[4];
@@ -50,7 +50,7 @@ internal sealed class StorePlacementPanel
     internal StorePlacementPanel(Transform parent, Font font, Func<StorePlacementCategory, IEnumerable<Row>> getRows,
         Action<StorePlacementCategory> onCategory, Action erase, Action close,
         Action<bool> openStyles, Action openChairCounts, Action closeStyles,
-        Action openTestTools, Action removeTestTool, Action<StoreRouteView> showRoute, Action toggleCrossings)
+        Action removeTestTool, Action<StoreRouteView> showRoute, Action toggleCrossings)
     {
         this.font = font;
         this.getRows = getRows;
@@ -117,9 +117,7 @@ internal sealed class StorePlacementPanel
         chairStyleButton.GetComponentInChildren<Text>().fontSize = 14;
         chairCountButton.GetComponentInChildren<Text>().fontSize = 14;
         backButton = FooterButton("BackToPlacement", "배치 목록으로", 16, 278, this.closeStyles);
-        testToolsButton = FooterButton("TestTools", "테스트 배치", 16, 136, openTestTools);
-        removeToolButton = FooterButton("RemoveTestTool", "테스트 도구 회수", 158, 136, removeTestTool);
-        testToolsButton.GetComponentInChildren<Text>().fontSize = 15;
+        removeToolButton = FooterButton("RemoveTestTool", "테스트 도구 회수", 16, 278, removeTestTool);
         removeToolButton.GetComponentInChildren<Text>().fontSize = 15;
         routeOptions = StoreEditorControls.Rect(root, "RouteOptions", 15, 53, 279, 91);
         TavernUiTheme.SkinLedgerPaper(routeOptions.gameObject.AddComponent<Image>());
@@ -221,9 +219,7 @@ internal sealed class StorePlacementPanel
         chairCountButton.gameObject.SetActive(tables);
         tableStyleButton.interactable = chairStyleButton.interactable = chairCountButton.interactable = tableSelected;
         backButton.gameObject.SetActive(IsChoosingStyle);
-        bool tools = category == StorePlacementCategory.Tools && !IsChoosingStyle;
-        testToolsButton.gameObject.SetActive(tools && (StoreExpansionManager.Instance?.CanPlaceTestCookingTools ?? false));
-        removeToolButton.gameObject.SetActive(tools && testToolSelected);
+        removeToolButton.gameObject.SetActive(category == StorePlacementCategory.Tools && !IsChoosingStyle && testToolSelected);
     }
 
     private void AddScrollbar()

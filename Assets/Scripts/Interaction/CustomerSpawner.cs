@@ -210,7 +210,10 @@ public class CustomerSpawner : MonoBehaviour
             return false;
         }
 
-        int customerLimit = tableCount + maximumWaitingCustomers;
+        int waitingLimit = gameObject.scene.path == TavernUiTheme.MainScenePath
+            ? Mathf.Min(maximumWaitingCustomers, Mathf.Max(1, (tableCount + 1) / 2))
+            : maximumWaitingCustomers;
+        int customerLimit = tableCount + waitingLimit;
         int currentCustomerCount = customerParent != null
             ? customerParent.GetComponentsInChildren<CustomerNPC>(false).Length
             : FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude).Length;

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public static class TavernUiTheme
 {
-    private const string MainScenePath = "Assets/Scenes/정은기.unity";
+    internal const string MainScenePath = "Assets/Scenes/정은기.unity";
     private static readonly string[] ScenePaths =
     {
         MainScenePath,

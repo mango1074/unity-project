@@ -210,7 +210,7 @@ internal sealed class EncyclopediaView
         foreach (var entry in save.Catalog.Entries)
         {
             var item = entry.item;
-            if (item == null) continue;
+            if (item == null || IsRetiredHere(entry.id)) continue;
             bool inCategory = category == Category.Equipment ? item.itemType == ItemType.Equipment
                 : category == Category.Dishes ? item.itemType == ItemType.Dish &&
                     (RecipeBookManager.Instance == null || RecipeBookManager.Instance.IsListedDish(item))
@@ -228,9 +228,14 @@ internal sealed class EncyclopediaView
     {
         var catalog = GameSaveManager.Instance != null ? GameSaveManager.Instance.Catalog : null;
         if (catalog != null) foreach (var entry in catalog.Entries)
-            if (entry.item != null && entry.item.itemType == ItemType.Equipment && entry.item.icon != null) return entry.item.icon;
+            if (!IsRetiredHere(entry.id) && entry.item != null && entry.item.itemType == ItemType.Equipment && entry.item.icon != null)
+                return entry.item.icon;
         return Resources.Load<Sprite>("TavernUI/LedgerStats");
     }
+
+    private static bool IsRetiredHere(string id) =>
+        UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == TavernUiTheme.MainScenePath &&
+        id == GameSaveManager.RetiredChefToqueSaveId;
 
     private bool IsMonsterIngredient(Item item) => monsterCatalog != null && monsterCatalog.IsMonsterIngredient(item);
 

@@ -25,6 +25,7 @@ public class OpeningStory : MonoBehaviour
     }
 
     [SerializeField] private bool playOnLaunch = true;
+    [SerializeField] private bool playOnNewGame;
     [SerializeField] private Shot[] shots = new Shot[0];
 
     [Header("마지막 제목")]
@@ -54,10 +55,10 @@ public class OpeningStory : MonoBehaviour
     private EventSystem lockedEvents;
     private bool playing, skipping;
 
-    // 불러오기나 새 게임으로 씬을 다시 열 때는 나오지 않는다.
     private static bool shownThisRun;
 
     public bool IsPlaying => playing;
+    internal bool PlaysOnNewGame => playOnNewGame && isActiveAndEnabled && shots.Length > 0;
 
     private static bool AdvancePressed
     {
@@ -94,6 +95,14 @@ public class OpeningStory : MonoBehaviour
         GameSaveManager save = GameSaveManager.Instance;
         if (!playOnLaunch || shownThisRun || shots.Length == 0 || save == null || save.HasSession || save.IsBusy) yield break;
         shownThisRun = true;
+        yield return PlayOpening();
+    }
+
+    internal IEnumerator PlayOpening()
+    {
+        if (!isActiveAndEnabled || shots.Length == 0 || canvas != null) yield break;
+        skipping = false;
+        skipHeld = 0f;
 
         // 메뉴와 HUD가 다 만들어진 뒤에 숨긴다.
         BuildUI();

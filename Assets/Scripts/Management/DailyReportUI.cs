@@ -76,7 +76,12 @@ public class DailyReportUI : MonoBehaviour
 
         if (revenueText != null)
         {
-            revenueText.text = $"매출　{report.Revenue:N0}원" + FormatStaffWages(report);
+            string revenue = $"매출 {report.Revenue:N0}원";
+            revenueText.text = report.StaffWagesPaid == 0 && report.StaffWagesUnpaid == 0
+                ? revenue
+                : $"<size=15>{revenue} · 급여 차감 후 {report.Revenue - report.StaffWagesPaid:N0}원\n" +
+                    $"지급 급여 {report.StaffWagesPaid:N0}원" +
+                    (report.StaffWagesUnpaid > 0 ? $" · 미지급 {report.StaffWagesUnpaid:N0}원" : "") + "</size>";
         }
 
         if (customerText != null)
@@ -140,9 +145,10 @@ public class DailyReportUI : MonoBehaviour
 
     internal static string FormatStaffWages(DailyReport report)
     {
-        return report.StaffWagesPaid == 0 && report.StaffWagesUnpaid == 0 ? "" :
-            $"  ·  급여 {report.StaffWagesPaid:N0}원" +
-            (report.StaffWagesUnpaid > 0 ? $"  ·  미지급 {report.StaffWagesUnpaid:N0}원" : "");
+        if (report.StaffWagesPaid == 0 && report.StaffWagesUnpaid == 0) return string.Empty;
+        int afterWages = report.Revenue - report.StaffWagesPaid;
+        return $" · 급여 {report.StaffWagesPaid:N0}원 · 차감 후 {afterWages:N0}원" +
+            (report.StaffWagesUnpaid > 0 ? $" · 미지급 {report.StaffWagesUnpaid:N0}원" : "");
     }
 
     internal static string StaffPlates(DailyReport report) =>

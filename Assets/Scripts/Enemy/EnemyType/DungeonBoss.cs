@@ -368,6 +368,9 @@ public sealed class DungeonBoss : Enemy
         if (healthHud != null)
             healthHud.Hide(this);
         ResetPose();
+        var save = GameSaveManager.Instance;
+        if (gameObject.scene.path == TavernUiTheme.MainScenePath && save?.Discoveries.DefeatRegionalBoss(Data) == true)
+            save.SetNotice("첫 지역 보스 격파 · 대장간에서 영웅 장비 1개를 무료 제작할 수 있어요.");
         base.OnDeath();
     }
 

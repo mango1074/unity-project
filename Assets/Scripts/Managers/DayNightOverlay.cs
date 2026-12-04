@@ -15,15 +15,23 @@ public class DayNightOverlay : MonoBehaviour
         }
 
         TimeManager.Instance.OnMinuteChanged += UpdateOverlay;
+        CLickTeleport.Transitioned += UpdateAfterTravel;
         UpdateOverlay();
     }
 
     private void OnDestroy()
     {
+        CLickTeleport.Transitioned -= UpdateAfterTravel;
         if (TimeManager.Instance != null)
         {
             TimeManager.Instance.OnMinuteChanged -= UpdateOverlay;
         }
+    }
+
+    private void UpdateAfterTravel(Vector2 previous, Vector2 current)
+    {
+        if (WorkshopRoom.FindAt(previous) != WorkshopRoom.FindAt(current))
+            UpdateOverlay();
     }
 
     internal void UpdateOverlay()
@@ -34,7 +42,8 @@ public class DayNightOverlay : MonoBehaviour
             return;
         }
 
-        bool useDaylight = StoreExpansionManager.Instance?.PlacementMode?.IsOpen == true;
+        bool useDaylight = StoreExpansionManager.Instance?.PlacementMode?.IsOpen == true ||
+            (Manager.Instance?.player != null && WorkshopRoom.FindAt(Manager.Instance.player.transform.position) != null);
 #if UNITY_EDITOR
         useDaylight |= Manager.Instance != null && Manager.Instance.DisableDayNightOverlayForTesting;
 #endif

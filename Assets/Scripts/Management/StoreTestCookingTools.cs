@@ -43,9 +43,8 @@ public partial class StoreExpansionManager
     private Transform[] testToolTemplates;
     private readonly SortedDictionary<int, StoreTestCookingTool> testTools = new SortedDictionary<int, StoreTestCookingTool>();
 
-    internal bool CanPlaceTestCookingTools => testToolTemplates != null && (Application.isEditor || Debug.isDebugBuild);
     internal IEnumerable<StoreTestCookingTool> TestCookingTools => testTools.Values;
-    internal bool HasTestCookingToolTemplate(int index) =>
+    private bool HasTestCookingToolTemplate(int index) =>
         testToolTemplates != null && index >= 0 && index < testToolTemplates.Length && testToolTemplates[index] != null;
 
     private void CaptureTestCookingToolTemplates()
@@ -87,24 +86,6 @@ public partial class StoreExpansionManager
         foreach (var tool in testTools.Values)
             if (candidate.IsChildOf(tool.Root)) return tool.ToolIndex;
         return -1;
-    }
-
-    internal int RemainingTestCookingTools(int index)
-    {
-        if (!HasTestCookingToolTemplate(index)) return 0;
-        int remaining = TestCopiesPerTool;
-        foreach (var tool in testTools.Values)
-            if (tool.ToolIndex == index) remaining--;
-        return remaining;
-    }
-
-    internal StoreTestCookingTool CreateTestCookingTool(int index)
-    {
-        if (!CanPlaceTestCookingTools || !HasTestCookingToolTemplate(index)) return null;
-        int firstId = index * TestCopiesPerTool;
-        for (int id = firstId; id < firstId + TestCopiesPerTool; id++)
-            if (!testTools.ContainsKey(id)) return CreateTestCookingTool(id, Vector3.zero);
-        return null;
     }
 
     private StoreTestCookingTool CreateTestCookingTool(int id, Vector3 position)

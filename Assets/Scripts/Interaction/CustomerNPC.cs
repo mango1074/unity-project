@@ -706,6 +706,7 @@ public class CustomerNPC : MonoBehaviour
 
         int payment = 0;
         int reputationTip = 0;
+        int specialtyBonus = 0;
 
         if (eatenItem != null)
         {
@@ -717,11 +718,17 @@ public class CustomerNPC : MonoBehaviour
             if (StoreManager.Instance?.UsesDailyMenu == true && DailyReportManager.Instance != null)
                 reputationTip = StoreTraffic.CalculateReputationTip(eatenItem.price,
                     DailyReportManager.Instance.PreviousServiceRating, servedWaitRatio);
-            payment = revenue + reputationTip;
+            if (order?.Recipe?.ResultItem == eatenItem)
+                specialtyBonus = StoreTraffic.SpecialtyBonusFor(gameObject.scene.path, order.Recipe, eatenGrade);
+            payment = revenue + reputationTip + specialtyBonus;
 
             if (moneyManager != null) moneyManager.AddMoney(payment);
-            if (reputationTip > 0)
-                GameSaveManager.Instance?.SetNotice($"결제 {payment:N0}원 · 평점 팁 +{reputationTip:N0}원");
+            if (specialtyBonus > 0 || reputationTip > 0)
+            {
+                string tip = reputationTip > 0 ? $" · 평점 팁 +{reputationTip:N0}원" : "";
+                string bonus = specialtyBonus > 0 ? $" · 전문 메뉴 +{specialtyBonus:N0}원" : "";
+                GameSaveManager.Instance?.SetNotice($"결제 {payment:N0}원{tip}{bonus}");
+            }
         }
 
         // 식사 완료 시 실제로 조리된 요리의 등급을 가게 평점에 반영

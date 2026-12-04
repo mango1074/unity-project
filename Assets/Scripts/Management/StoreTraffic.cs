@@ -20,6 +20,8 @@ internal static class StoreTraffic
     private const int LunchStart = 11, LunchEnd = 14, DinnerStart = 17, DinnerEnd = 20;
     private static readonly string[] Names = { "오전", "점심", "오후", "저녁" };
 
+    internal static string DinnerRushHours => $"저녁 혼잡 {DinnerStart:00}:00~{DinnerEnd:00}:00";
+
     internal static string RushHours =>
         $"혼잡 시간 · 점심 {LunchStart:00}:00~{LunchEnd:00}:00 / 저녁 {DinnerStart:00}:00~{DinnerEnd:00}:00";
 
@@ -43,10 +45,24 @@ internal static class StoreTraffic
 
     internal static Vector2 VisitRange(int hour, float rating)
     {
-        var period = PeriodAt(hour);
-        var seconds = period == StoreTrafficPeriod.Lunch || period == StoreTrafficPeriod.Dinner
+        var seconds = RushPeriodAt(hour).HasValue
             ? new Vector2(3f, 5f) : new Vector2(7f, 10f);
         return seconds * IntervalMultiplier(rating);
+    }
+
+    internal static int SpecialtyBonusFor(string scenePath, CookingRecipe recipe, DishGrade grade)
+    {
+        int rank = DailyReportManager.Instance?.RankIndex ?? 0;
+        if (scenePath != TavernUiTheme.MainScenePath || rank < 2 || recipe?.ResultItem == null ||
+            StoreExpansionManager.Instance?.IsRankMonsterDish(recipe.ResultItem.itemId) != true) return 0;
+        return CalculateSpecialtyBonus(recipe, grade);
+    }
+
+    private static int CalculateSpecialtyBonus(CookingRecipe recipe, DishGrade grade)
+    {
+        if (grade < DishGrade.Medium || recipe == null || !recipe.IsValid) return 0;
+        int steps = recipe.Steps.Length;
+        return steps < 2 ? 0 : Mathf.RoundToInt(recipe.ResultItem.price * (steps >= 3 ? 0.2f : 0.1f));
     }
 
     internal static StorePeriodReport[] StartDay()
