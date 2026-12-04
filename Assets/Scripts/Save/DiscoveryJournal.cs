@@ -8,8 +8,6 @@ public sealed class DiscoveryJournal
     private int regionalBossClears, epicCraftRewardsUsed;
 
     private static int CountRegionalBosses(int flags) => (flags & 1) + ((flags >> 1) & 1) + ((flags >> 2) & 1);
-    internal int RegionalBossCount => CountRegionalBosses(regionalBossClears);
-    internal int EpicCraftRewards => RegionalBossCount - epicCraftRewardsUsed;
 
     internal static bool IsForgeProgressValid(int clears, int used) =>
         clears >= 0 && clears <= 7 && used >= 0 && used <= CountRegionalBosses(clears);
@@ -19,13 +17,6 @@ public sealed class DiscoveryJournal
         int flag = enemy?.EnemyId switch { 104 => 1, 105 => 2, 107 => 4, _ => 0 };
         if (flag == 0 || (regionalBossClears & flag) != 0) return false;
         regionalBossClears |= flag;
-        return true;
-    }
-
-    internal bool TryUseEpicCraftReward()
-    {
-        if (EpicCraftRewards <= 0) return false;
-        epicCraftRewardsUsed++;
         return true;
     }
 

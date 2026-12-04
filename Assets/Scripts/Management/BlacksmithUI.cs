@@ -80,22 +80,6 @@ public sealed class BlacksmithUI : MonoBehaviour
     }
 
     public bool IsOpen => canvasRoot != null && canvasRoot.activeSelf;
-    private bool UsesBossProgression => gameObject.scene.path == TavernUiTheme.MainScenePath;
-    private DiscoveryJournal Discovery => GameSaveManager.Instance?.Discoveries;
-
-    private EquipmentRarity CraftableRarity
-    {
-        get
-        {
-            if (!UsesBossProgression || Discovery == null || Discovery.RegionalBossCount == 0)
-                return maxCraftableRarity;
-            return Discovery.RegionalBossCount == 3 && DailyReportManager.Instance?.RankIndex >= 3
-                ? EquipmentRarity.Legendary : EquipmentRarity.Epic;
-        }
-    }
-
-    private bool UsesEpicReward(BlacksmithRecipe recipe) => UsesBossProgression &&
-        recipe.equipment.equipmentRarity == EquipmentRarity.Epic && Discovery?.EpicCraftRewards > 0;
 
     public void Open(Font dialogueFont)
     {
@@ -164,14 +148,12 @@ public sealed class BlacksmithUI : MonoBehaviour
             message = "제작 정보가 올바르지 않습니다.";
             return false;
         }
-        if (recipe.equipment.equipmentRarity > CraftableRarity)
+        if (recipe.equipment.equipmentRarity > maxCraftableRarity)
         { message = "이 지역에서는 제작할 수 없는 등급입니다."; return false; }
-        bool epicReward = UsesEpicReward(recipe);
-        if (epicReward) costs.Clear();
         foreach (var cost in costs)
             if (CountMaterial(cost.Key) < cost.Value)
             { message = cost.Key.itemName + " 재료가 부족합니다."; return false; }
-        if (!epicReward && !money.CanAfford(recipe.price)) { message = "제작비가 부족합니다."; return false; }
+        if (!money.CanAfford(recipe.price)) { message = "제작비가 부족합니다."; return false; }
 
         var planned = new List<InventorySlot>(inventory.items.Count);
         var remaining = new Dictionary<Item, int>(costs);
@@ -215,9 +197,7 @@ public sealed class BlacksmithUI : MonoBehaviour
         {
             var original = inventory.items;
             inventory.items = result;
-            bool epicReward = UsesEpicReward(recipe);
-            bool paid = epicReward ? Discovery.TryUseEpicCraftReward() : money.TrySpendMoney(recipe.price);
-            if (!paid)
+            if (!money.TrySpendMoney(recipe.price))
             {
                 inventory.items = original;
                 Refresh("제작비가 부족합니다.");
@@ -255,27 +235,13 @@ public sealed class BlacksmithUI : MonoBehaviour
         equipmentIcon.sprite = recipe.equipment.icon;
         materialIcon.sprite = recipe.material.icon;
         var lines = new List<string>();
-        if (UsesEpicReward(recipe))
-        {
-            lines.Add("첫 격파 보상 · 무료 제작");
-            lines.Add($"남은 보상 {Discovery.EpicCraftRewards}회");
-        }
-        else
-        {
-            if (recipe.TryGetMaterials(out var costs))
-                foreach (var cost in costs)
-                    lines.Add($"{cost.Key.itemName}  {CountMaterial(cost.Key):N0} / {cost.Value}개");
-            lines.Add($"제작비 {recipe.price:N0}원");
-        }
+        if (recipe.TryGetMaterials(out var costs))
+            foreach (var cost in costs)
+                lines.Add($"{cost.Key.itemName}  {CountMaterial(cost.Key):N0} / {cost.Value}개");
+        lines.Add($"제작비 {recipe.price:N0}원");
         requirements.text = string.Join("\n", lines);
         forgeButton.interactable = ready;
         status.text = message ?? (ready ? "선택한 장비를 제작할 수 있습니다." : reason);
-        if (UsesBossProgression)
-        {
-            int cleared = Discovery?.RegionalBossCount ?? 0;
-            int rewards = Discovery?.EpicCraftRewards ?? 0;
-            status.text += $"\n지역 보스 {cleared}/3 · 영웅 무료 제작 {rewards}회 · 전설: 보스 3종 + 명물 식당";
-        }
         for (int i = 0; i < cards.Count; i++)
             cards[i].color = i == selected ? Color.white : new Color32(212, 180, 143, 255);
     }

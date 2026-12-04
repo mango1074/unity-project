@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 // ---------------------------------------------------------------------------------
 // imports
 using UnityEditor;
@@ -31,3 +32,4 @@ namespace SuperRetroAssetsDiscounts.MainBundle
         }
     }
 }
+#endif
