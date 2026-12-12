@@ -106152,7 +106152,7 @@ MonoBehaviour:
   clipStarts:
   - clip: {fileID: 8300000, guid: 33f960d6f4060d14db90bb22752e39bb, type: 3}
     seconds: 5
-  volume: 0.5
+  volume: 0
   fadeOutSeconds: 1
   silenceSeconds: 0.3
   fadeInSeconds: 1.5
@@ -352150,6 +352150,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpeningStory
   playOnLaunch: 1
+  playOnNewGame: 0
   shots:
   - name: "1 \uD3C9\uBC94\uD55C \uAC00\uAC8C"
     props: {fileID: 1485554891}

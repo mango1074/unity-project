@@ -107,6 +107,16 @@ public class OpeningStory : MonoBehaviour
         // 메뉴와 HUD가 다 만들어진 뒤에 숨긴다.
         BuildUI();
         LockMenuKeys();
+
+        // 새 게임에서는 GameSaveManager가 이 열거자를 실행한다. 연출은 오프닝 쪽에서
+        // 실행해야 비활성화할 때 함께 중단하고, 호출자는 이번 화면이 닫히면 계속할 수 있다.
+        Canvas openingCanvas = canvas;
+        StartCoroutine(RunOpening());
+        while (openingCanvas != null && canvas == openingCanvas) yield return null;
+    }
+
+    private IEnumerator RunOpening()
+    {
         yield return null;
         if (Manager.Instance == null || Camera.main == null)
         {
@@ -147,6 +157,8 @@ public class OpeningStory : MonoBehaviour
 
     private void OnDisable()
     {
+        // 컴포넌트만 꺼도 코루틴은 계속되므로 UI를 없애기 전에 페이드와 카메라 이동을 멈춘다.
+        StopAllCoroutines();
         Restore();
         Close();
     }

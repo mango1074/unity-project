@@ -363,6 +363,8 @@ public sealed class DungeonBoss : Enemy
         Init();
     }
 
+    protected override void OnStunned() => ResetPose();
+
     protected override void OnDeath()
     {
         if (healthHud != null)

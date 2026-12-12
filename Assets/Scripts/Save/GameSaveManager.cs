@@ -344,6 +344,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
             upgradeLevels = new int[expansion.CookingToolCount], playerPosition = progression.transform.position,
             health = Manager.Instance.Vitality.Current, progression = progression.CaptureProgression(),
             knifePouchLevel = Manager.Instance.Stats.KnifePouchLevel,
+            combatSkills = progression.Combat.Capture(),
             skills = progression.Skills.CaptureState(), equipment = new string[4],
             heldItem = Pack(holder.HeldItem, holder.HeldDishGrade, holder.HeldPriceAdjustment),
             trayItem = Pack(holder.TrayDish?.item, holder.TrayDish?.dishGrade ?? DishGrade.None, holder.TrayDish?.priceAdjustment ?? 0),
@@ -479,6 +480,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         var body = progression.GetComponent<Rigidbody2D>();
         if (body != null) { body.position = playerPosition; body.linearVelocity = Vector2.zero; body.angularVelocity = 0; }
         progression.RestoreProgression(data.progression);
+        progression.Combat.Restore(data.combatSkills);
         RestoreKnifePouch(data);
         var equipped = new Item[4];
         for (int i = 0; i < 4; i++) equipped[i] = itemCatalog.Resolve(data.equipment[i]);

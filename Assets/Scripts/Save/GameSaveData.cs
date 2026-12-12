@@ -16,6 +16,7 @@ public sealed class GameSaveData
     public float health;
     public ProgressionSaveData progression;
     public SkillEffectsSaveData skills;
+    public CombatSkillSaveData combatSkills; // 이전 저장의 null은 미해금 상태로 복원한다.
     public List<SavedChest> chests;
     public List<SavedCookingJob> cookingJobs;
     public List<SavedCookingJob> ovenJobs; // Legacy saves recorded oven jobs separately.
