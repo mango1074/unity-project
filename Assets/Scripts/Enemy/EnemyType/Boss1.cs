@@ -286,6 +286,7 @@ public class Boss1 : Enemy
         encounterActive = false;
         nextSkillAt = Time.time + Mathf.Max(0.1f, skillInterval);
     }
+    protected override void OnStunned() { ClearBlade(); Reappear(); }
     protected override void OnDeath() { ClearBlade(); Reappear(); base.OnDeath(); }
     protected override void OnDisable()
     {

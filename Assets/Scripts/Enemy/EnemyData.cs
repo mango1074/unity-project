@@ -9,6 +9,8 @@ public class EnemyData : ScriptableObject
     public string EnemyName;
     public string EnemyDesc;
     public RuntimeAnimatorController animCon;
+    [Tooltip("실제 처치 시 한 번 습득하는 영구 전투 기술. 퇴장/벽 생성으로 제거될 때는 지급하지 않습니다.")]
+    public CombatSkillReward combatSkillReward;
 
     [Header("# Enemy Stat")]
     public float speed;

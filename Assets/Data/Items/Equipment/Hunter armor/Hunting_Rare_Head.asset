@@ -33,10 +33,10 @@ MonoBehaviour:
   equipmentVisualScale: {x: 1, y: 1}
   defenceBonus: 0
   equipmentBonus:
-    maxHealth: 12
-    meleeDamage: 0
+    maxHealth: 24
+    meleeDamage: 5
     throwDamage: 0
-    defence: 0
+    defence: 5
     criticalChance: 3
     criticalMultiplier: 0
     moveSpeed: 0
@@ -47,4 +47,6 @@ MonoBehaviour:
     cookingWindow: 0
     heatTolerance: 0
     monsterYieldChance: 0
+  enhancementBase: {fileID: 0}
+  enhancementLevel: 0
   processResults: []

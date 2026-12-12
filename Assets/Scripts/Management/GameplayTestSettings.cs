@@ -14,6 +14,14 @@ public sealed class GameplayTestSettings : MonoBehaviour
     [Min(0f)] public float testMoveSpeed = 15f;
     [Min(0.1f)] public float testAttackInterval = 0.1f;
 
+    [Header("Test Combat Skills")]
+    [Tooltip("켜면 모아 베기와 연쇄 투척을 즉시 사용할 수 있습니다. Play 중에도 적용되며 테스트 해금은 저장하지 않습니다. 끄면 실제 보스 처치로 해금한 상태로 돌아갑니다.")]
+    public bool enableTestSkills;
+
+    [Header("Test Player Health")]
+    [Tooltip("켜면 플레이어가 공격 피해를 받지 않습니다. Play 중에도 즉시 적용되며 아이템 지급/스탯/스킬 테스트와 별개입니다.")]
+    public bool enableTestInvincibility;
+
     [Header("Restaurant Progression")]
     [Tooltip("재료별 영구 연구 해금, 첫날 안내와 수면 부족 페널티를 사용합니다.")]
     public bool monsterRestaurantProgression;

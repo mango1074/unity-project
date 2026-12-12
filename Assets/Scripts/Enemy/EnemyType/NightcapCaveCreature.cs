@@ -103,6 +103,8 @@ public sealed class NightcapCaveCreature : Enemy
         visual.localScale = new Vector3(visualScale.x * (windingUp ? 1.13f : 1f), visualScale.y * scaleY, visualScale.z);
     }
 
+    protected override void OnStunned() => OnInitialized();
+
     protected override void OnDeath()
     {
         visual.localPosition = visualRest;

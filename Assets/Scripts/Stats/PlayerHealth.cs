@@ -8,6 +8,7 @@ public class PlayerHealth : MonoBehaviour
 {
     private PlayerStats stats;
     private PlayerProgression progression;
+    private float previousMaximum;
     public float Current { get; private set; }
     public float Maximum => stats != null ? stats.Current.maxHealth : 100;
     public bool IsDead => Current <= 0;
@@ -21,6 +22,7 @@ public class PlayerHealth : MonoBehaviour
         stats = GetComponent<PlayerStats>();
         progression = GetComponent<PlayerProgression>();
         Current = Maximum;
+        previousMaximum = Maximum;
         // 기존 씬/프리팹에도 피격 시각효과를 보장한다.
         if (GetComponent<PlayerDamageFlash>() == null) gameObject.AddComponent<PlayerDamageFlash>();
     }
@@ -35,14 +37,20 @@ public class PlayerHealth : MonoBehaviour
 
     private void OnStatsChanged()
     {
-        // 최대 체력 장비를 반복 착용해도 자동 회복되지 않도록 현재 체력만 제한합니다.
-        Current = Mathf.Clamp(Current, 0, Maximum);
+        float maximum = Maximum;
+        // 최대 체력의 증감만큼 현재 체력도 조정해, 받은 피해량을 유지한다.
+        // 장비 해제로 사망하거나 죽은 상태에서 장비 변경으로 부활하지 않는다.
+        if (!IsDead)
+            Current = Mathf.Clamp(Current + maximum - previousMaximum, Mathf.Min(Current, 1f), maximum);
+        previousMaximum = maximum;
         Changed?.Invoke();
     }
 
     public float TakeDamage(float rawDamage)
     {
         if (IsDead || rawDamage <= 0) return 0;
+        var testSettings = GameplayTestSettings.Current;
+        if (testSettings != null && testSettings.enableTestInvincibility) return 0;
         float damage = rawDamage * (1 - stats.Current.defence / 100f);
         if (progression?.Skills != null) damage = progression.Skills.ModifyDamage(damage);
         damage = Mathf.Min(Current, damage);

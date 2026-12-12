@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -74,30 +74,8 @@ public static class EquipmentExpansionBuilder
                 : "섬세한 손놀림과 안정적인 불 조절을 돕는 주방 장비입니다.";
             int rank = tier + 1;
             item.price = prices[tier] / 4; // 구매 후 판매로 돈이 늘어나지 않습니다.
-            item.defenceBonus = 0;
-            item.equipmentBonus = default;
-            item.equipmentUtility = default;
-            if (slot == 0) item.equipmentBonus.maxHealth = 4 * rank;
-            if (slot == 1) { item.equipmentBonus.maxHealth = 6 * rank; item.equipmentBonus.defence = 1.5f * rank; }
-            if (slot == 2) item.equipmentBonus.moveSpeed = 0.1f * rank;
-            if (profession == 0)
-            {
-                if (slot == 0) item.equipmentBonus.criticalChance = rank;
-                if (slot == 1) item.equipmentBonus.defence += rank;
-                if (slot == 2) item.equipmentBonus.throwDamage = 0.25f * rank;
-                if (slot == 3) { item.equipmentBonus.meleeDamage = 0.5f * rank; item.equipmentUtility.monsterYieldChance = 0.04f * rank; }
-            }
-            else if (profession == 1)
-            {
-                if (slot != 3) item.equipmentUtility.gatheringSpeed = 0.025f * rank;
-                else { item.equipmentUtility.gatheringYield = 0.04f * rank; item.equipmentBonus.maxHealth = 3 * rank; }
-            }
-            else
-            {
-                if (slot == 1) item.equipmentUtility.heatTolerance = 2 * rank;
-                else item.equipmentUtility.cookingWindow = 0.007f * rank;
-                if (slot == 3) item.equipmentUtility.heatTolerance = rank;
-            }
+            // 에셋 재생성 시 직접 조정한 기존 능력치는 보존한다.
+            if (create) EquipmentStatBalance.Apply(item);
             if (create) AssetDatabase.CreateAsset(item, path);
             EditorUtility.SetDirty(item);
             added.Add(new BlacksmithRecipe { equipment = item, material = Find(Materials[profession, tier]),

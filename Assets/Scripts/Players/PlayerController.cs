@@ -14,12 +14,17 @@ public class PlayerController : MonoBehaviour
 
     public Vector3 FootPosition => movementFootCollider != null && movementFootCollider.enabled
         ? movementFootCollider.bounds.center : transform.position;
-    public float MovementSpeedMultiplier => WaterSlowArea.GetMultiplier(FootPosition);
+    // 연출은 물리 갱신 좌표(bounds)가 아니라 보간되어 그려지는 Transform을 따른다.
+    public Vector3 VisualFootPosition => movementFootCollider != null && movementFootCollider.enabled
+        ? movementFootCollider.transform.TransformPoint(movementFootCollider.offset) : transform.position;
+    public float MovementSpeedMultiplier => WaterSlowArea.GetMultiplier(FootPosition) *
+        (playerAttack != null ? playerAttack.ChargeMovementMultiplier : 1f);
 
     private const float WallClearance = 0.01f;
     private readonly List<RaycastHit2D> movementHits = new List<RaycastHit2D>(8);
     private Rigidbody2D rb;
     private Animator animator;
+    private PlayerAttack playerAttack;
     private Vector2 moveInput;
     private Vector2 lastMoveDirection = Vector2.down;
     private float stuckTimer = 0f;
@@ -29,6 +34,7 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        playerAttack = GetComponentInChildren<PlayerAttack>(true);
         if (movementFootCollider == null)
             foreach (var body in GetComponentsInChildren<Collider2D>())
                 if (!body.isTrigger && body.attachedRigidbody == rb)
@@ -51,8 +57,8 @@ public class PlayerController : MonoBehaviour
             return;
         }
         ReadMoveInput();
-        if (Manager.Instance.isAttacking) 
-            return;
+        // 공격 쿨타임에도 이동은 가능하다. 공격 방향(AttackX/Y)과 별개로
+        // 이동 정보를 갱신해야 공격 모션이 끝났을 때 이전 걷기 상태가 남지 않는다.
         UpdateAnimation();
     }
 

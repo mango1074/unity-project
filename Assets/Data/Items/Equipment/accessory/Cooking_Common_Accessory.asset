@@ -44,7 +44,9 @@ MonoBehaviour:
   equipmentUtility:
     gatheringSpeed: 0
     gatheringYield: 0
-    cookingWindow: 0.007
+    cookingWindow: 0.01
     heatTolerance: 1
     monsterYieldChance: 0
+  enhancementBase: {fileID: 0}
+  enhancementLevel: 0
   processResults: []

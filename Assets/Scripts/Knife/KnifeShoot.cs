@@ -32,6 +32,15 @@ public class KnifeShoot : MonoBehaviour
     private int throwHitLayerMask;
     private float lastFireTime = -999f;
     private bool isAiming = false;
+    private float aimStartedAt;
+    private bool chargeSoundPlayed;
+    private Color normalPreviewStart, normalPreviewEnd;
+    public bool IsAiming => isAiming;
+    public bool IsChainAvailable => PlayerCombatSkills.Current != null && PlayerCombatSkills.Current.ChainThrowUnlocked &&
+        PlayerCombatSkills.Current.ChainCooldownRemaining <= 0f && Manager.Instance != null;
+    public float ChargeProgress => isAiming && PlayerCombatSkills.Current != null
+        ? PlayerCombatSkills.Current.GetThrowChargeProgress(aimStartedAt) : 0f;
+    public bool IsChargedThrowReady => ChargeProgress >= 1f && IsChainAvailable;
 
     private void Awake()
     {
@@ -40,6 +49,8 @@ public class KnifeShoot : MonoBehaviour
         previewLine = GetComponent<LineRenderer>();
         previewLine.enabled = false;
         previewDashes.Add(previewLine);
+        normalPreviewStart = previewLine.startColor;
+        normalPreviewEnd = previewLine.endColor;
 
         obstacleLayer = LayerMask.NameToLayer("Obstacle");
         if (obstacleLayer < 0)
@@ -59,8 +70,8 @@ public class KnifeShoot : MonoBehaviour
     }
     void Update()
     {
-        if (Manager.Instance == null || !Manager.Instance.CanAct ||
-            (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+        if (Manager.Instance == null || !Manager.Instance.CanAct || Manager.Instance.isAttacking ||
+            Time.timeScale <= 0f || GameSaveManager.BlocksGameplayInput || NpcServicePause.BlocksWorldInput)
         {
             CancelAim();
             return;
@@ -77,19 +88,38 @@ public class KnifeShoot : MonoBehaviour
         // 누르기 시작 → 조준(프리뷰) 시작
         if (Mouse.current.rightButton.wasPressedThisFrame)
         {
+            // UI에서 시작한 클릭만 차단한다. 월드에서 시작한 충전은 HUD 위를 지나도 유지한다.
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            { CancelAim(); return; }
+            // 우클릭을 우선한다. 진행 중인 좌클릭 충전은 공격을 내보내지 않고 취소한다.
+            var melee = Manager.Instance.player.GetComponentInChildren<PlayerAttack>();
+            if (melee != null) melee.CancelCharge();
             isAiming = !ClickInteractor.IsPointerOverSecondaryInteractable();
+            aimStartedAt = Time.time;
+            chargeSoundPlayed = false;
         }
 
         // 누르고 있는 동안 → 매 프레임 조준선 갱신
         if (isAiming)
+        {
+            // 연쇄 기술은 이동용 칼 재고와 독립적이다. 쿨타임 중에만 충전을 보류한다.
+            if (!IsChainAvailable) { aimStartedAt = Time.time; chargeSoundPlayed = false; }
             KnifeThrowPreview(); // 칼 날라갈 곳 미리 표시
+            bool ready = IsChargedThrowReady;
+            foreach (var dash in previewDashes)
+            {
+                dash.startColor = ready ? new Color(1f, 0.65f, 0.15f) : normalPreviewStart;
+                dash.endColor = ready ? Color.yellow : normalPreviewEnd;
+            }
+            if (ready && !chargeSoundPlayed) { chargeSoundPlayed = true; Sfx.Play(SfxId.StepDone); }
+        }
         else HidePreview();
 
         // 떼는 순간 → 실제로 칼 던지기
-        if (Mouse.current.rightButton.wasReleasedThisFrame)
+        if (isAiming && !Mouse.current.rightButton.isPressed)
         {
-            if (isAiming && Manager.Instance.knifeNum > 0 && Time.time >= lastFireTime + fireCooldown)
-                Shoot();
+            if ((IsChargedThrowReady || Manager.Instance.knifeNum > 0) && Time.time >= lastFireTime + fireCooldown)
+                Shoot(IsChargedThrowReady);
             CancelAim();
         }
         // else if (Mouse.current.leftButton.wasPressedThisFrame)
@@ -114,7 +144,9 @@ public class KnifeShoot : MonoBehaviour
         }
         else
         {
-            HidePreview();
+            if (PlayerCombatSkills.Current != null && PlayerCombatSkills.Current.ChainThrowUnlocked)
+                DrawDashedPreview(startPos, startPos + direction * maxRange);
+            else HidePreview();
         }
     }
 
@@ -280,11 +312,15 @@ public class KnifeShoot : MonoBehaviour
         return pillarShapeSprite;
     }
 
-    private void Shoot() // 마우스 방향으로 칼을 생성하고 발사
+    private void Shoot(bool charged = false) // 마우스 방향으로 칼을 생성하고 발사
     {
-        if (Manager.Instance == null || Manager.Instance.knifeNum <= 0) return;
+        if (Manager.Instance == null) return;
+        var skills = PlayerCombatSkills.Current;
+        // 충전이 끝나도 스킬 쿨타임이 남았다면 이동용 일반 칼을 던진다.
+        charged = charged && skills != null && skills.TryUseChain();
+        if (!charged && Manager.Instance.knifeNum <= 0) return;
         lastFireTime = Time.time;
-        Manager.Instance.knifeNum--;
+        if (!charged) Manager.Instance.knifeNum--;
 
         Vector2 mouseWorldPos = mainCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
         Vector2 direction = (mouseWorldPos - (Vector2)firePoint.position).normalized;
@@ -293,7 +329,8 @@ public class KnifeShoot : MonoBehaviour
         knife.parent = transform;
         knife.position = firePoint.position;
         knife.rotation = Quaternion.FromToRotation(Vector3.down, direction);
-        knife.GetComponent<Knife>().Init(direction);
+        if (charged) knife.GetComponent<Knife>().InitChain(direction, skills, returnKnifeToStock: false);
+        else knife.GetComponent<Knife>().Init(direction);
         Sfx.Play(SfxId.KnifeThrow);
     }
 
@@ -304,4 +341,5 @@ public class KnifeShoot : MonoBehaviour
     }
 
     private void OnDisable() => CancelAim();
+    private void OnApplicationFocus(bool focused) { if (!focused) CancelAim(); }
 }

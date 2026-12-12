@@ -42,6 +42,7 @@ public class PlayerProgression : MonoBehaviour
     public float CookingQualityBonus => GetBonus(InvestableStat.Cooking, CookingPoints);
     public float ManagementDiscount => GetBonus(InvestableStat.Management, GetInvested(InvestableStat.Management)) / 100f;
     public PlayerSkillEffects Skills { get; private set; }
+    public PlayerCombatSkills Combat { get; private set; }
     public static PlayerProgression Current => Manager.Instance != null && Manager.Instance.player != null
         ? Manager.Instance.player.GetComponent<PlayerProgression>() : null;
     public event Action Changed;
@@ -49,6 +50,7 @@ public class PlayerProgression : MonoBehaviour
     private void Awake()
     {
         stats = GetComponent<PlayerStats>();
+        Combat = GetComponent<PlayerCombatSkills>() ?? gameObject.AddComponent<PlayerCombatSkills>();
         AvailablePoints = startingPoints;
         for (int s = 0; s < StatCount; s++)
             for (int tier = 0; tier < 5; tier++) choices[s, tier] = -1;

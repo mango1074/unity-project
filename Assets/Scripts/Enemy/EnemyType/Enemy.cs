@@ -59,6 +59,42 @@ public class Enemy : MonoBehaviour
 
     private Rigidbody2D rb;
     private Animator anim;
+    private float stunnedUntil;
+    private bool stunActive;
+    private EnemyStunStars stunStars;
+    public bool IsStunned => stunActive && !isDying;
+
+    /// 도형 공격의 기절: 진행 중인 공격을 취소하고, 해제 후 새 경고부터 시작한다.
+    public void ApplyStun(float duration)
+    {
+        if (duration <= 0f || !CanReceivePlayerAttack) return;
+        stunnedUntil = Mathf.Max(stunnedUntil, Time.time + duration);
+        if (stunActive) return;
+        stunActive = true;
+        StopCurrentAttack();
+        OnStunned();
+        moveDirection = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        if (spumVisual != null) spumVisual.FreezeIdle();
+        else { UpdateAnimation(); anim.speed = 0f; }
+        stunStars = EnemyStunStars.Create(this);
+    }
+
+    // 별도 패턴의 경고/포즈가 남지 않도록 자식 클래스가 정리한다.
+    protected virtual void OnStunned() { }
+
+    private void ClearStun()
+    {
+        if (stunStars != null) { stunStars.gameObject.SetActive(false); Destroy(stunStars.gameObject); }
+        stunStars = null;
+        stunnedUntil = 0f;
+        if (!stunActive) return;
+        stunActive = false;
+        if (spumVisual != null) spumVisual.ResetVisual();
+        if (anim != null) anim.speed = 1f;
+        if (rb != null) rb.bodyType = waitingAfterSpawn ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
+    }
 
     protected Rigidbody2D Rigidbody => rb;
     // 모든 적이 공유하는 감지/공격 기준점. 데이터 수정도 즉시 반영한다.
@@ -83,6 +119,17 @@ public class Enemy : MonoBehaviour
     // 사망 페이드가 끝나기 전에도 전투 관리자가 처치 여부를 확인할 수 있다.
     public bool IsDead => isDying;
     public EnemyData Data => enemyData;
+    public Vector2 PlayerAttackPoint => CenterPosition;
+    public bool CanReceivePlayerAttack
+    {
+        get
+        {
+            if (!initialized || isDying || !isActiveAndEnabled || rb == null || !rb.simulated) return false;
+            foreach (var collider in colliders)
+                if (collider != null && collider.enabled && collider.gameObject.activeInHierarchy) return true;
+            return false;
+        }
+    }
     public float CurrentHealth => health;
     public float MaximumHealth => maxHealth;
     protected float MaxHealth => maxHealth;
@@ -125,6 +172,7 @@ public class Enemy : MonoBehaviour
     /// <summary>풀에서 꺼낸 적의 공통 상태를 초기화한다.</summary>
     public virtual void Init()
     {
+        ClearStun();
         alwaysChaseFromSpawn = false;
         StopCurrentAttack();
         if (deathCoroutine != null) StopCoroutine(deathCoroutine);
@@ -177,6 +225,13 @@ public class Enemy : MonoBehaviour
     {
         if (!initialized || isDying)
             return;
+
+        if (stunActive)
+        {
+            rb.linearVelocity = Vector2.zero;
+            if (Time.time < stunnedUntil) return;
+            ClearStun();
+        }
 
         // 이동/공격만 잠시 보류한다. 피격과 사망 처리는 계속 가능하다.
         if (waitingAfterSpawn)
@@ -435,19 +490,40 @@ public class Enemy : MonoBehaviour
 
     private void TakeDamage(Collider2D collision)
     {
-        if (Manager.Instance == null || (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return;
+        // 연쇄 칼은 자체 스윕 판정으로 처리한다. 물리 콜백의 순서와 무관하게 중복 피해를 막는다.
+        var knife = collision.GetComponentInParent<Knife>();
+        if (knife != null && knife.IsChainThrow) return;
+        ReceivePlayerAttack(collision.CompareTag("Knife"), 1f);
+    }
+
+    public bool ReceivePlayerAttack(bool thrown, float multiplier = 1f)
+    {
+        if (!CanReceivePlayerAttack || multiplier <= 0f || Manager.Instance == null ||
+            (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return false;
         bool isCritical;
         float finalDamage;
         if (Manager.Instance.Stats != null)
-            finalDamage = Manager.Instance.Stats.RollAttackDamage(collision.CompareTag("Knife"), out isCritical);
+            finalDamage = Manager.Instance.Stats.RollAttackDamage(thrown, out isCritical);
         else
         {
-            float receivedDamage = collision.CompareTag("PlayerAttack")
-                ? Manager.Instance.knifeDamage : Manager.Instance.knifeThrowDamage;
+            float receivedDamage = thrown ? Manager.Instance.knifeThrowDamage : Manager.Instance.knifeDamage;
             isCritical = Random.value < Mathf.Clamp(Manager.Instance.criticalChance, 0, 100) / 100f;
             finalDamage = receivedDamage * (isCritical ? Manager.Instance.criticalMultiplier : 1f);
         }
 
+        return ApplyPlayerDamage(finalDamage * multiplier, isCritical);
+    }
+
+    // 연쇄 영역 피해처럼 공격력/치명타와 무관한 고정 피해도 같은 피격·사망 처리를 거친다.
+    public bool ReceivePlayerFixedDamage(float damage)
+    {
+        if (!CanReceivePlayerAttack || damage <= 0f || Manager.Instance == null ||
+            (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return false;
+        return ApplyPlayerDamage(damage, false);
+    }
+
+    private bool ApplyPlayerDamage(float finalDamage, bool isCritical)
+    {
         health -= finalDamage;
         Transform damagePopup = Manager.Instance.pool.Get(1).transform;
         damagePopup.GetComponent<DamagePopup>().Setup(finalDamage, isCritical, transform);
@@ -459,6 +535,7 @@ public class Enemy : MonoBehaviour
 
         if (health <= 0f)
             Die();
+        return true;
     }
 
     /// <summary>피격 애니메이션이나 보스 페이즈 판정을 추가할 때 오버라이드한다.</summary>
@@ -477,7 +554,9 @@ public class Enemy : MonoBehaviour
         if (isDying)
             return;
 
+        ClearStun();
         isDying = true;
+        PlayerCombatSkills.Current?.Unlock(enemyData.combatSkillReward);
         Sfx.Play(SfxId.EnemyDie);
         GameSaveManager.Instance?.Discoveries.Discover(enemyData);
         if (Manager.Instance != null && Manager.Instance.player != null)
@@ -590,6 +669,7 @@ public class Enemy : MonoBehaviour
 
     protected virtual void OnDisable()
     {
+        ClearStun();
         StopCurrentAttack();
         deathCoroutine = null;
     }

@@ -34,8 +34,8 @@ MonoBehaviour:
   defenceBonus: 0
   equipmentBonus:
     maxHealth: 0
-    meleeDamage: 2
-    throwDamage: 0
+    meleeDamage: 7
+    throwDamage: 4
     defence: 0
     criticalChance: 0
     criticalMultiplier: 0
@@ -46,5 +46,7 @@ MonoBehaviour:
     gatheringYield: 0
     cookingWindow: 0
     heatTolerance: 0
-    monsterYieldChance: 0.16
+    monsterYieldChance: 0.15
+  enhancementBase: {fileID: 0}
+  enhancementLevel: 0
   processResults: []

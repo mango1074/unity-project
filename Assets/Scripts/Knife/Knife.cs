@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class Knife : MonoBehaviour
 {
@@ -11,23 +12,91 @@ public class Knife : MonoBehaviour
     //public float damage;
     private Rigidbody2D rb;
     private LineRenderer lineRenderer;
+    public bool IsChainThrow { get; private set; }
+    private readonly HashSet<Enemy> chainHits = new HashSet<Enemy>();
+    private readonly List<Vector2> chainPoints = new List<Vector2>();
+    private float polygonDamage, polygonScale;
+    private float polygonStunDuration;
+    private bool returnKnifeToStock = true;
+    private bool chainFinished;
+    private Enemy chainTarget;
+    private Vector2 chainDirection;
+    private int remainingBounces;
+    private float chainMultiplier, chainRange, damageRetention;
+    private TrailRenderer chainTrail;
+    private SpriteRenderer blade;
+    private Color bladeColor;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         lineRenderer = GetComponent<LineRenderer>();
+        blade = GetComponentInChildren<SpriteRenderer>();
+        if (blade != null) bladeColor = blade.color;
 
         maxFlightTime = Manager.Instance.knifeDistance / knifeSpeed;
     }
     public void Init(Vector2 direction)
     {
+        Vector2 spawnPosition = transform.position;
+        float spawnRotation = transform.eulerAngles.z;
+        IsChainThrow = false;
+        returnKnifeToStock = true;
+        chainTarget = null;
+        chainHits.Clear();
+        chainPoints.Clear();
+        chainFinished = false;
+        if (chainTrail != null) { chainTrail.emitting = false; chainTrail.Clear(); }
+        if (blade != null) blade.color = bladeColor;
         isStuck = false;
         isCollected = false;
 
         transform.name = "Knife";
+        rb.bodyType = RigidbodyType2D.Dynamic;
+        // 풀에서 Transform만 옮기면 첫 FixedUpdate의 물리 좌표가 이전 위치에 남는다.
+        // 특히 이전 위치가 벽 안이면 연쇄 칼이 발사 직후 회수되므로 즉시 함께 갱신한다.
+        rb.position = spawnPosition;
+        rb.rotation = spawnRotation;
+        rb.angularVelocity = 0f;
+        gameObject.layer = LayerMask.NameToLayer("Knife");
+        maxFlightTime = Manager.Instance.knifeDistance / knifeSpeed;
         rb.linearVelocity = direction * knifeSpeed;
         flightTimer = 0f;
         lineRenderer.enabled = true;
+    }
+
+    public void InitChain(Vector2 direction, PlayerCombatSkills skills, bool returnKnifeToStock = true)
+    {
+        Init(direction);
+        this.returnKnifeToStock = returnKnifeToStock;
+        IsChainThrow = true;
+        chainDirection = direction == Vector2.zero ? Vector2.down : direction.normalized;
+        remainingBounces = skills.extraBounces;
+        chainMultiplier = skills.throwDamageMultiplier;
+        chainRange = skills.bounceRange;
+        damageRetention = skills.bounceDamageRetention;
+        // 발사 시점 장비/강화/버프를 반영한다. 비행 중 장비를 바꿔도 예고된 피해는 유지한다.
+        polygonDamage = skills.CurrentChainPolygonDamage;
+        polygonScale = skills.chainPolygonScale;
+        polygonStunDuration = skills.chainPolygonStunDuration;
+        rb.linearVelocity = Vector2.zero;
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        lineRenderer.enabled = false; // 이동용 칼의 연결선과 구분한다.
+        if (blade != null) blade.color = new Color(1f, 0.68f, 0.2f);
+        if (chainTrail == null)
+        {
+            chainTrail = gameObject.AddComponent<TrailRenderer>();
+            chainTrail.sharedMaterial = CombatSkillVfx.Material;
+            chainTrail.time = 0.18f;
+            chainTrail.startWidth = 0.22f;
+            chainTrail.endWidth = 0f;
+            chainTrail.startColor = new Color(1f, 0.7f, 0.2f, 0.85f);
+            chainTrail.endColor = new Color(1f, 0.3f, 0.05f, 0f);
+            chainTrail.sortingOrder = 25;
+            chainTrail.minVertexDistance = 0.06f;
+        }
+        chainTrail.Clear();
+        chainTrail.emitting = true;
     }
     private void LateUpdate()
     {
@@ -42,6 +111,8 @@ public class Knife : MonoBehaviour
     {
         if (isCollected || isStuck) return; // 이미 박혔거나 회수됐으면 체크 불필요
 
+        if (IsChainThrow) { TickChain(); return; }
+
         flightTimer += Time.fixedDeltaTime;
         if (flightTimer >= maxFlightTime)
         {
@@ -52,7 +123,7 @@ public class Knife : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (isCollected) return;
+        if (isCollected || IsChainThrow) return;
         if (collision.CompareTag("Player")
         ||collision.CompareTag("Knife")
         ||collision.CompareTag("PlayerAttack")
@@ -86,6 +157,9 @@ public class Knife : MonoBehaviour
     public void KnifeCollect()
     {
         if (isCollected) return;
+        isCollected = true;
+        rb.linearVelocity = Vector2.zero;
+        if (chainTrail != null) { chainTrail.emitting = false; chainTrail.Clear(); }
         lineRenderer.enabled = false;
         gameObject.SetActive(false);
         isCollected = true;
@@ -94,10 +168,81 @@ public class Knife : MonoBehaviour
             Manager.Instance.knifeStuck = null;
             Manager.Instance.isKnifeStuck = false;
         }
-        Manager.Instance.knifeNum = Mathf.Min(Manager.Instance.knifeNum + 1, Manager.Instance.MaxKnifeCount);
+        if (returnKnifeToStock)
+            Manager.Instance.knifeNum = Mathf.Min(Manager.Instance.knifeNum + 1, Manager.Instance.MaxKnifeCount);
         // Debug.Log("KnifeCollect!");
 
         gameObject.layer = LayerMask.NameToLayer("Knife"); // 칼과 플레이어와 겹칠 수 없게 해줌
         return;
+    }
+
+    private void TickChain()
+    {
+        if (Manager.Instance == null || Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)
+        { KnifeCollect(); return; }
+        flightTimer += Time.fixedDeltaTime;
+        if (flightTimer >= (chainHits.Count == 0 ? maxFlightTime : 4f)) { FinishChain(); return; }
+        Vector2 start = rb.position;
+        if (chainTarget != null)
+        {
+            if (!chainTarget.CanReceivePlayerAttack) chainTarget = FindChainTarget(start);
+            if (chainTarget == null) { FinishChain(); return; }
+            chainDirection = (chainTarget.PlayerAttackPoint - start).normalized;
+        }
+        float step = knifeSpeed * Time.fixedDeltaTime;
+        var hits = Physics2D.CircleCastAll(start, 0.12f, chainDirection, step);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (var hit in hits)
+        {
+            if (PlayerSkillHit.IsWall(hit.collider)) { FinishChain(); return; }
+            var enemy = hit.collider != null ? hit.collider.GetComponentInParent<Enemy>() : null;
+            if (enemy == null || !enemy.CanReceivePlayerAttack || chainHits.Contains(enemy)) continue;
+            rb.position = start + chainDirection * hit.distance;
+            transform.position = rb.position;
+            HitChainEnemy(enemy);
+            return;
+        }
+        rb.position = start + chainDirection * step;
+        transform.rotation = Quaternion.FromToRotation(Vector3.down, chainDirection);
+    }
+
+    private void HitChainEnemy(Enemy enemy)
+    {
+        Vector2 hitPoint = enemy.PlayerAttackPoint;
+        if (!chainHits.Add(enemy) || !enemy.ReceivePlayerAttack(true, chainMultiplier)) return;
+        chainPoints.Add(hitPoint); // 사망/이동 이후에도 타격 당시 위치를 유지한다.
+        if (remainingBounces <= 0) { FinishChain(); return; }
+        remainingBounces--;
+        chainMultiplier *= damageRetention;
+        chainTarget = FindChainTarget(rb.position);
+        if (chainTarget == null) { FinishChain(); return; }
+        chainDirection = (chainTarget.PlayerAttackPoint - rb.position).normalized;
+        transform.rotation = Quaternion.FromToRotation(Vector3.down, chainDirection);
+    }
+
+    private void FinishChain()
+    {
+        if (isCollected || chainFinished) return;
+        chainFinished = true;
+        // 서로 다른 적 세 마리 이상을 맞혔을 때. 외부 회수/사망 취소는 발동하지 않는다.
+        if (chainPoints.Count >= 3 && polygonDamage > 0f)
+            ChainPolygonBurst.Play(chainPoints, polygonDamage, polygonScale, polygonStunDuration);
+        KnifeCollect();
+    }
+
+    private Enemy FindChainTarget(Vector2 origin)
+    {
+        Enemy nearest = null;
+        float best = chainRange * chainRange;
+        foreach (var collider in Physics2D.OverlapCircleAll(origin, chainRange))
+        {
+            var enemy = collider.GetComponentInParent<Enemy>();
+            if (enemy == null || !enemy.CanReceivePlayerAttack || chainHits.Contains(enemy)) continue;
+            float distance = (enemy.PlayerAttackPoint - origin).sqrMagnitude;
+            if (distance > best || !PlayerSkillHit.ClearPath(origin, enemy.PlayerAttackPoint)) continue;
+            best = distance;
+            nearest = enemy;
+        }
+        return nearest;
     }
 }

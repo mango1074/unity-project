@@ -81,7 +81,9 @@ public partial class Boss2 : Enemy
             attackPhaseTwo = phaseTwo;
             specialInProgress = true;
             effectMesh.Clear();
-            if (Random.Range(0, 2) == 0) yield return MeteorRoutine();
+            int pattern = SelectSpecialPattern();
+            if (pattern == 2) yield return PolygonRoutine();
+            else if (pattern == 0) yield return MeteorRoutine();
             else yield return ChargeRoutine();
             completedNormalAttacks = 0;
         }
@@ -241,8 +243,13 @@ public partial class Boss2 : Enemy
         HideHealthHUD();
         if (bossHealthHUD == null) bossHealthHUD = FindFirstObjectByType<BossHealthHUD>();
         completedNormalAttacks = 0; specialInProgress = false; materialRetryTime = 0f;
+        lastSpecialPattern = -1;
         phaseTwo = false; attackPhaseTwo = false;
         skillCenter = CenterPosition;
+    }
+    protected override void OnStunned()
+    {
+        ClearSkillObjects(); ClearGround(); specialInProgress = false;
     }
     protected override void OnDeath() { CancelEntrance(); ClearPhaseFlames(); HideHealthHUD(); ClearSkillObjects(); ClearGround(); base.OnDeath(); }
     protected override void OnDisable()

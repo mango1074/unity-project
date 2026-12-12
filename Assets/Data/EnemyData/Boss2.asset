@@ -17,6 +17,7 @@ MonoBehaviour:
   EnemyName: "\uBCF4\uC2A4"
   EnemyDesc: 
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
+  combatSkillReward: 3
   speed: 7
   maxHealth: 200
   damage: 10

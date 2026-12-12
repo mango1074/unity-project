@@ -123,6 +123,12 @@ public sealed class QuarryStoneclaw : Enemy
         visual.transform.localScale = new Vector3(restScale.x, restScale.y * height, restScale.z);
     }
 
+    protected override void OnStunned()
+    {
+        stance = Stance.Guard;
+        ResetPose();
+    }
+
     protected override void OnDeath()
     {
         ResetPose();
