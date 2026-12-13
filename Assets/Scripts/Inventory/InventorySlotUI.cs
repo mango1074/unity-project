@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
@@ -99,6 +100,14 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
         if (eventData.button == PointerEventData.InputButton.Left)
         {
+            var keyboard = Keyboard.current;
+            if (currentItem != null && currentItem.itemType == ItemType.Equipment && keyboard != null &&
+                (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
+            {
+                inventoryManager.QuickEquipAt(displayIndex);
+                return;
+            }
+
             if (inventoryManager.UsesCursorSelection)
             {
                 inventoryManager.ClickInventorySlot(displayIndex);

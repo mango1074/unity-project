@@ -198,14 +198,20 @@ public class TooltipUI : MonoBehaviour
         card.sizeDelta = new Vector2(Width, y + Padding);
     }
 
+    internal static FoodBuffData FoodEffect(Item item)
+    {
+        if (item == null || item.RecipeToUnlock != null) return null;
+        var player = Manager.Instance != null ? Manager.Instance.player : null;
+        return player != null ? player.GetComponent<PlayerFoodConsumer>()?.FindFoodEffect(item) : null;
+    }
+
     private string DescribeEffects(Item item, DishGrade grade, int priceAdjustment)
     {
         effects.Clear();
         int price = DishGradeUtility.CalculatePrice(item, grade, priceAdjustment);
         if (price > 0) effects.Append("<b>판매가</b>  ").Append(price.ToString("N0")).AppendLine("원");
 
-        var player = Manager.Instance != null ? Manager.Instance.player : null;
-        var food = player != null ? player.GetComponent<PlayerFoodConsumer>()?.FindFoodEffect(item) : null;
+        var food = FoodEffect(item);
         if (food != null)
         {
             bonuses.Clear();
@@ -213,11 +219,11 @@ public class TooltipUI : MonoBehaviour
             if (food.healAmount > 0 || bonuses.Length > 0)
             {
                 if (effects.Length > 0) effects.AppendLine();
-                effects.AppendLine("<b>섭취 시</b>");
-                if (food.healAmount > 0) effects.Append("체력 회복 +").AppendLine(food.healAmount.ToString("0.##"));
+                effects.AppendLine("<b>섭취 효과 · 손에 들고 F</b>");
+                if (food.healAmount > 0) effects.Append("즉시 체력 회복 +").AppendLine(food.healAmount.ToString("0.##"));
                 if (bonuses.Length > 0)
                 {
-                    effects.Append("지속 ").Append(Mathf.Max(1, food.duration).ToString("0.##")).AppendLine("초");
+                    effects.Append("<b>").Append(food.DurationSeconds.ToString("0.##")).AppendLine("초 동안</b>");
                     effects.Append(bonuses);
                 }
             }

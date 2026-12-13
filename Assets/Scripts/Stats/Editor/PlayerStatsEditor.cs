@@ -17,7 +17,7 @@ public class PlayerStatsEditor : Editor
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("최종 능력치 (읽기 전용)", EditorStyles.boldLabel);
         EditorGUILayout.LabelField("최대 체력", value.maxHealth.ToString("F1"));
-        EditorGUILayout.LabelField("근접 / 투척 공격력", value.meleeDamage + " / " + value.throwDamage);
+        EditorGUILayout.LabelField("근접 / 스킬 공격력", value.meleeDamage + " / " + value.skillDamage);
         EditorGUILayout.LabelField("방어력", value.defence + "%");
         EditorGUILayout.LabelField("치명타 확률 / 배율", value.criticalChance + "% / " + value.criticalMultiplier);
         EditorGUILayout.LabelField("이동 속도 / 공격 간격", value.moveSpeed + " / " + value.attackInterval + "초");

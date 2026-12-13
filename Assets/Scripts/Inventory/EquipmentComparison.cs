@@ -22,7 +22,7 @@ public static class EquipmentComparison
         b.defence += after != null ? after.defenceBonus : 0;
         Add(text, "체력", a.maxHealth, b.maxHealth);
         Add(text, "근접 공격", a.meleeDamage, b.meleeDamage);
-        Add(text, "투척 공격", a.throwDamage, b.throwDamage);
+        Add(text, "스킬 공격력", a.skillDamage, b.skillDamage);
         Add(text, "피해 감소율", a.defence, b.defence, "%p");
         Add(text, "치명타 확률", a.criticalChance, b.criticalChance, "%p");
         Add(text, "치명타 배율", a.criticalMultiplier, b.criticalMultiplier);

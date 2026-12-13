@@ -93,7 +93,7 @@ public class PlayerAttack : MonoBehaviour
             Sfx.Play(SfxId.Swing);
             var hit = new HashSet<Enemy>();
             CombatSkillVfx.Play(origin, direction, skills.heavyRange, false, skills.heavyHalfAngle);
-            PlayerSkillHit.Area(origin, direction, skills.heavyRange, skills.heavyHalfAngle, skills.heavyDamageMultiplier, hit);
+            PlayerSkillHit.Area(origin, direction, skills.heavyRange, skills.heavyHalfAngle, skills.CurrentHeavyDamage, hit);
         }
         yield return new WaitForSeconds(Mathf.Max(0.25f, manager.Stats.Current.attackInterval)
             + Mathf.Max(0f, skills.heavyExtraRecoveryTime));

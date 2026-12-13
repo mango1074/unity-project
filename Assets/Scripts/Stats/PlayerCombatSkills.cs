@@ -25,24 +25,30 @@ public sealed class PlayerCombatSkills : MonoBehaviour
     [Range(0.1f, 1f)] public float heavyChargeMoveMultiplier = 0.7f;
     [Header("연쇄 투척")]
     [Min(0.1f)] public float throwChargeTime = 0.9f;
-    [Min(1f)] public float throwDamageMultiplier = 3f;
+    [Tooltip("연쇄 투척 첫 타격과 도형 폭발에 적용할 근접 공격력 배율입니다. 스킬 공격력은 따로 한 번 더합니다.")]
+    [Min(0f)] public float chainMeleeMultiplier = 1.5f;
     [Range(0, 10)] public int extraBounces = 5;
     [Min(0.5f)] public float bounceRange = 5f;
     [Range(0.1f, 1f)] public float bounceDamageRetention = 0.85f;
     [Min(0f)] public float chainCooldown = 4f;
-    [Tooltip("서로 다른 적을 3마리 이상 맞힌 뒤 생기는 도형의 기본 피해입니다. 현재 투척 공격력 비례 피해를 더합니다.")]
+    [Tooltip("도형 폭발 시 연쇄 투척의 첫 타격 피해에 더하는 기본 피해입니다.")]
     [Min(0f)] public float chainPolygonDamage = 15f;
-    [Tooltip("도형 피해에 더할 현재 투척 공격력의 배율. 1이면 장비/강화/버프가 포함된 투척 공격력을 그대로 더합니다.")]
-    [Min(0f)] public float chainPolygonAttackScaling = 1f;
-    public float CurrentChainPolygonDamage
+    [Tooltip("서로 다른 적을 3마리보다 더 맞히면 6마리까지 한 마리마다 더할 피해 비율입니다.")]
+    [Min(0f)] public float chainPolygonBonusPerHit = 0.2f;
+
+    public float CurrentHeavyDamage => SkillDamage(heavyDamageMultiplier);
+    public float CurrentChainDamage => SkillDamage(chainMeleeMultiplier);
+
+    private float SkillDamage(float meleeMultiplier)
     {
-        get
-        {
-            var stats = GetComponent<PlayerStats>();
-            return Mathf.Max(0f, chainPolygonDamage) + (stats != null
-                ? Mathf.Max(0f, stats.Current.throwDamage) * Mathf.Max(0f, chainPolygonAttackScaling) : 0f);
-        }
+        var stats = GetComponent<PlayerStats>();
+        var values = stats != null ? stats.Current : StatValues.Default;
+        return values.meleeDamage * Mathf.Max(0f, meleeMultiplier) + values.skillDamage;
     }
+
+    public static float PolygonMultiplier(int uniqueHits, float bonusPerHit) =>
+        uniqueHits < 3 ? 0f : 1f + Mathf.Min(uniqueHits - 3, 3) * Mathf.Max(0f, bonusPerHit);
+
     [Tooltip("타격 지점들의 중심을 기준으로 도형과 피해 범위를 함께 확대합니다.")]
     [Min(1f)] public float chainPolygonScale = 2f;
     [Min(0f)] public float chainPolygonStunDuration = 1f;

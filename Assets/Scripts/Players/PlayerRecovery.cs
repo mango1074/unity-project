@@ -15,9 +15,24 @@ public sealed class PlayerRecovery : MonoBehaviour
     private GameObject deathWindow;
     internal bool WaitingForRespawn => waitingForRespawn;
 
+    private PlayerController controller;
+    private Rigidbody2D body;
+    private PlayerFoodHolder returnHolder;
+    private TownReturnStone returnStone;
+    private ReturnStoneCircle returnCircle;
+    private float returnDuration;
+    private Vector2 returnOrigin;
+    private float returnAt;
+    private int lastSeconds;
+    private string returnNotice;
+    private float noticeUntil;
+    internal string ReturnNotice => returnStone != null || Time.unscaledTime < noticeUntil ? returnNotice : null;
+
     private void Awake()
     {
         health = GetComponent<PlayerHealth>();
+        controller = GetComponent<PlayerController>();
+        body = GetComponent<Rigidbody2D>();
         initialPosition = transform.position;
         health.Died += BeginRecovery;
     }
@@ -54,10 +69,101 @@ public sealed class PlayerRecovery : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 이동 입력과 피격 판정이 반영된 뒤, 마지막 프레임까지 취소 조건을 먼저 확인한다.
+        if (returnStone != null) UpdateReturn();
         if (!ownsPause) return;
         Time.timeScale = 0;
         if (Manager.Instance != null) Manager.Instance.isInteracting = true;
     }
+
+    private Vector2 ReturnPosition => body != null ? body.position : (Vector2)transform.position;
+
+    internal bool TryBeginReturn(PlayerFoodHolder holder)
+    {
+        if (!isActiveAndEnabled || returnStone != null || waitingForRespawn || health.IsDead ||
+            holder == null || !(holder.HeldItem is TownReturnStone stone)) return false;
+        if (returnPoint == null)
+        {
+            ShowReturnNotice("마을 귀환 지점을 찾지 못했어요.");
+            return false;
+        }
+
+        returnHolder = holder;
+        returnStone = stone;
+        returnOrigin = ReturnPosition;
+        returnDuration = Mathf.Max(0.1f, stone.channelSeconds);
+        returnAt = Time.time + returnDuration;
+        if (returnCircle == null) returnCircle = ReturnStoneCircle.Create(transform);
+        returnCircle.gameObject.SetActive(true);
+        lastSeconds = 0;
+        health.Damaged += InterruptOnDamage;
+        return true;
+    }
+
+    private void InterruptOnDamage(float damage) => EndReturn("피해를 받아 귀환이 취소됐어요.");
+
+    private void UpdateReturn()
+    {
+        if (returnHolder == null || returnHolder.HeldItem != returnStone || health.IsDead || returnPoint == null)
+        {
+            EndReturn("귀환이 취소됐어요.");
+            return;
+        }
+        // 물리 좌표로 비교해 보간에 의한 흔들림은 무시하고 강제 이동도 감지한다.
+        if ((controller != null && controller.HasMoveInput) || (ReturnPosition - returnOrigin).sqrMagnitude > 0.0001f ||
+            (Manager.Instance != null && Manager.Instance.isKnifeStuck))
+        {
+            EndReturn("이동해서 귀환이 취소됐어요.");
+            return;
+        }
+        if (Time.timeScale <= 0f) return;
+        if (!CLickTeleport.CanTravel() || NpcServicePause.BlocksWorldInput)
+        {
+            EndReturn("귀환이 취소됐어요.");
+            return;
+        }
+
+        int seconds = Mathf.CeilToInt(returnAt - Time.time);
+        if (seconds > 0)
+        {
+            var feet = controller != null ? controller.VisualFootPosition : transform.position;
+            float remaining = returnAt - Time.time;
+            returnCircle.Draw(feet, returnDuration - remaining, 1f - remaining / returnDuration);
+            if (seconds != lastSeconds)
+            {
+                lastSeconds = seconds;
+                returnNotice = $"귀환 정신집중 · {seconds}초\n이동하거나 피해를 받으면 취소됩니다.";
+            }
+            return;
+        }
+
+        EndReturn("귀환석으로 가게 앞에 돌아왔어요.");
+        // 이동 후 동굴에 남아 있던 칼이 벽에 꽂혀 플레이어를 다시 끌어가지 않게 한다.
+        GetComponentInChildren<KnifeShoot>()?.CancelAim();
+        var pools = Manager.Instance?.pool?.pools;
+        if (pools != null && pools.Length > 0)
+            foreach (var obj in pools[0])
+                if (obj != null && obj.activeSelf) obj.GetComponent<Knife>()?.KnifeCollect();
+        CLickTeleport.MoveTraveler(transform, returnPoint.position);
+        GameSaveManager.Instance?.SetNotice(returnNotice);
+    }
+
+    private void ShowReturnNotice(string message)
+    {
+        returnNotice = message;
+        noticeUntil = Time.unscaledTime + 1.5f;
+    }
+
+    private void EndReturn(string message)
+    {
+        if (health != null) health.Damaged -= InterruptOnDamage;
+        if (returnCircle != null) returnCircle.gameObject.SetActive(false);
+        returnStone = null;
+        returnHolder = null;
+        ShowReturnNotice(message);
+    }
+
+    private void OnDisable() => EndReturn(null);
 
     public void Respawn()
     {

@@ -15,14 +15,14 @@ public class Knife : MonoBehaviour
     public bool IsChainThrow { get; private set; }
     private readonly HashSet<Enemy> chainHits = new HashSet<Enemy>();
     private readonly List<Vector2> chainPoints = new List<Vector2>();
-    private float polygonDamage, polygonScale;
+    private float polygonDamage, polygonScale, polygonBonusPerHit;
     private float polygonStunDuration;
     private bool returnKnifeToStock = true;
     private bool chainFinished;
     private Enemy chainTarget;
     private Vector2 chainDirection;
     private int remainingBounces;
-    private float chainMultiplier, chainRange, damageRetention;
+    private float chainDamage, chainRange, damageRetention;
     private TrailRenderer chainTrail;
     private SpriteRenderer blade;
     private Color bladeColor;
@@ -72,11 +72,12 @@ public class Knife : MonoBehaviour
         IsChainThrow = true;
         chainDirection = direction == Vector2.zero ? Vector2.down : direction.normalized;
         remainingBounces = skills.extraBounces;
-        chainMultiplier = skills.throwDamageMultiplier;
+        // 발사 시점의 공격력을 저장한다. 튕길 때의 감소는 직접 타격에만 적용한다.
+        chainDamage = skills.CurrentChainDamage;
         chainRange = skills.bounceRange;
         damageRetention = skills.bounceDamageRetention;
-        // 발사 시점 장비/강화/버프를 반영한다. 비행 중 장비를 바꿔도 예고된 피해는 유지한다.
-        polygonDamage = skills.CurrentChainPolygonDamage;
+        polygonDamage = Mathf.Max(0f, skills.chainPolygonDamage) + chainDamage;
+        polygonBonusPerHit = skills.chainPolygonBonusPerHit;
         polygonScale = skills.chainPolygonScale;
         polygonStunDuration = skills.chainPolygonStunDuration;
         rb.linearVelocity = Vector2.zero;
@@ -136,9 +137,12 @@ public class Knife : MonoBehaviour
             return;
         }
 
-        // Debug.Log("벽에 부딪힘");
+        // 박힌 뒤에는 플레이어의 회수만 허용하고, 지나가는 적에게 다시 붙지 않는다.
+        if (isStuck) return;
         isStuck = true; // 벽에 박혔으니 더 이상 사거리 체크 안 함
         rb.linearVelocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.bodyType = RigidbodyType2D.Kinematic;
         if (Manager.Instance.knifeStuck != null && Manager.Instance.knifeStuck != gameObject){
             Manager.Instance.knifeStuck.GetComponent<Knife>().KnifeCollect();
             // Debug.Log("원래 있던 Knife 회수");
@@ -147,7 +151,6 @@ public class Knife : MonoBehaviour
         Manager.Instance.knifeStuck = gameObject;
         if (collision.CompareTag("Enemy"))
         {
-            rb.bodyType = RigidbodyType2D.Kinematic;
             transform.SetParent(collision.transform, true);
         }
         // Debug.Log("매니저에 오브젝트 넣음");
@@ -162,7 +165,7 @@ public class Knife : MonoBehaviour
         if (chainTrail != null) { chainTrail.emitting = false; chainTrail.Clear(); }
         lineRenderer.enabled = false;
         gameObject.SetActive(false);
-        isCollected = true;
+        transform.SetParent(Manager.Instance.pool.transform, true);
         if (Manager.Instance.knifeStuck == gameObject)
         {
             Manager.Instance.knifeStuck = null;
@@ -209,11 +212,11 @@ public class Knife : MonoBehaviour
     private void HitChainEnemy(Enemy enemy)
     {
         Vector2 hitPoint = enemy.PlayerAttackPoint;
-        if (!chainHits.Add(enemy) || !enemy.ReceivePlayerAttack(true, chainMultiplier)) return;
+        if (!chainHits.Add(enemy) || !enemy.ReceivePlayerStrike(chainDamage)) return;
         chainPoints.Add(hitPoint); // 사망/이동 이후에도 타격 당시 위치를 유지한다.
         if (remainingBounces <= 0) { FinishChain(); return; }
         remainingBounces--;
-        chainMultiplier *= damageRetention;
+        chainDamage *= damageRetention;
         chainTarget = FindChainTarget(rb.position);
         if (chainTarget == null) { FinishChain(); return; }
         chainDirection = (chainTarget.PlayerAttackPoint - rb.position).normalized;
@@ -225,8 +228,9 @@ public class Knife : MonoBehaviour
         if (isCollected || chainFinished) return;
         chainFinished = true;
         // 서로 다른 적 세 마리 이상을 맞혔을 때. 외부 회수/사망 취소는 발동하지 않는다.
-        if (chainPoints.Count >= 3 && polygonDamage > 0f)
-            ChainPolygonBurst.Play(chainPoints, polygonDamage, polygonScale, polygonStunDuration);
+        float damage = polygonDamage * PlayerCombatSkills.PolygonMultiplier(chainPoints.Count, polygonBonusPerHit);
+        if (damage > 0f)
+            ChainPolygonBurst.Play(chainPoints, damage, polygonScale, polygonStunDuration);
         KnifeCollect();
     }
 

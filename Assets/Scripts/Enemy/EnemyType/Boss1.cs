@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>전방 검기 공격과 사라진 상태의 가로/세로 검기 패턴을 사용하는 보스.</summary>
 public class Boss1 : Enemy
 {
+    private Boss1Data SkillData => Data as Boss1Data;
+
     [Header("Forward Blade Attack")]
     [SerializeField, Min(0.01f)] private float attackWidth = 3f;
     [SerializeField, Min(0.01f)] private float attackLength = 4f;
@@ -84,7 +86,7 @@ public class Boss1 : Enemy
         LastMoveDirection = direction;
         yield return PrepareAttack(origin + direction * length * 0.5f,
             BoxSize(direction, length, width), direction, readyTime, launchDelay);
-        yield return FlyBlade(origin, direction, length, width, duration);
+        yield return FlyBlade(origin, direction, length, width, duration, SkillData?.forwardBladeDamageMultiplier ?? 1f);
         yield return new WaitForSeconds(Mathf.Max(0f, attackEndTime));
     }
 
@@ -95,7 +97,7 @@ public class Boss1 : Enemy
         yield return RiseAndVanishRoutine();
         yield return SkillWave(center, Vector2.right); // 9 x 3, 왼쪽 → 오른쪽
         if (skillBetweenWaves > 0f) yield return new WaitForSeconds(skillBetweenWaves);
-        yield return SkillWave(center, Vector2.down);  // 3 x 9, 위 → 아래
+        yield return SkillWave(center, Vector2.down); // 3 x 9, 위 → 아래
         yield return LandingRoutine();
         if (skillRecoveryTime > 0f) yield return new WaitForSeconds(skillRecoveryTime);
         nextSkillAt = Time.time + Mathf.Max(0.1f, skillInterval);
@@ -155,7 +157,7 @@ public class Boss1 : Enemy
         DelayContactDamage(Mathf.Max(0.1f, skillRecoveryTime));
         Reappear(landingPosition);
         GroundSlamEffect.Play(landingCenter, LandingSize);
-        DamagePlayerInBox(landingCenter, LandingSize);
+        DamagePlayerInBox(landingCenter, LandingSize, SkillData?.landingDamageMultiplier ?? 1f);
     }
 
     private IEnumerator SkillWave(Vector2 center, Vector2 direction)
@@ -165,10 +167,11 @@ public class Boss1 : Enemy
         yield return new WaitForSeconds(warningTime);
         // 시작점을 경고 영역의 가장자리로 설정한다. 경고 자체에는 피해가 없다.
         yield return FlyBlade(center - direction * (SkillLength * 0.5f), direction,
-            SkillLength, SkillWidth, Mathf.Max(0.1f, skillBladeFlightTime));
+            SkillLength, SkillWidth, Mathf.Max(0.1f, skillBladeFlightTime), SkillData?.crossBladeDamageMultiplier ?? 1f);
     }
 
-    private IEnumerator FlyBlade(Vector2 origin, Vector2 direction, float length, float width, float duration)
+    private IEnumerator FlyBlade(Vector2 origin, Vector2 direction, float length, float width, float duration,
+        float damageMultiplier)
     {
         float depth = Mathf.Min(length, Mathf.Max(0.01f, bladeDepth));
         CreateBlade(direction, width, depth);
@@ -189,7 +192,7 @@ public class Boss1 : Enemy
             // 한 발에 한 번만 피해를 주며, 판정은 경고 범위 밖으로 나가지 않는다.
             if (!hasHit)
                 hasHit = DamagePlayerInBox(origin + direction * ((back + front) * 0.5f),
-                    BoxSize(direction, front - back, width));
+                    BoxSize(direction, front - back, width), damageMultiplier);
             previousFront = front;
             yield return null;
         }

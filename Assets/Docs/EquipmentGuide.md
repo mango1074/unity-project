@@ -167,7 +167,7 @@ Boss2: 일반 내려찍기 종료 후의 추가 회복 대기와 추적 쿨타�
 
 ## 파일과 호환
 
-- 아이템: Assets/Data/Items/Equipment/ 아래 용도별 폴더
+- `Assets/Data/Items/Equipment/`에서 용도별 폴더를 연 뒤 `01 일반`, `02 고급`, `03 희귀`, `04 영웅`, `05 전설` 중 원하는 등급을 선택합니다. 장비 수치는 각 아이템의 `Equipment Bonus`와 `Equipment Utility`에서 조정합니다.
 - 그림: Assets/Art/Items/Equipment/
 - 생성 기록: Assets/Art/Items/Equipment/PixelLabManifest.json
 - 장비 ID: 2100~2111

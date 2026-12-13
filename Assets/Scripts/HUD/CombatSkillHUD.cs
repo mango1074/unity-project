@@ -1,17 +1,19 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// 습득/사용 불가 알림만 잠깐 표시한다. 상시 패널, 게이지, K키 기록 창은 사용하지 않는다.
+/// 전투 기술 알림과 귀환석의 남은 집중 시간을 잠깐 표시한다.
 [DisallowMultipleComponent]
 public sealed class CombatSkillHUD : MonoBehaviour
 {
     private PlayerCombatSkills skills;
+    private PlayerRecovery recovery;
     private GameObject canvasRoot;
     private Text notice;
 
     private void Start()
     {
         skills = GetComponent<PlayerCombatSkills>();
+        recovery = GetComponent<PlayerRecovery>();
         canvasRoot = new GameObject("Combat Skill Notices", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         var canvas = canvasRoot.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -41,11 +43,13 @@ public sealed class CombatSkillHUD : MonoBehaviour
     private void LateUpdate()
     {
         if (canvasRoot == null || skills == null) return;
-        bool visible = !string.IsNullOrEmpty(skills.Notice) && Time.unscaledTime < skills.NoticeUntil &&
+        string message = recovery != null ? recovery.ReturnNotice : null;
+        if (message == null && Time.unscaledTime < skills.NoticeUntil) message = skills.Notice;
+        bool visible = !string.IsNullOrEmpty(message) &&
             Manager.Instance != null && Manager.Instance.CanAct && Time.timeScale > 0f &&
             !GameSaveManager.BlocksGameplayInput && !NpcServicePause.BlocksWorldInput;
         canvasRoot.SetActive(visible);
-        if (visible) notice.text = skills.Notice;
+        if (visible) notice.text = message;
     }
 
     private void OnDisable() { if (canvasRoot != null) canvasRoot.SetActive(false); }

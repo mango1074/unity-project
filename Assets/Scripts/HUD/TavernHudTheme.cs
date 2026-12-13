@@ -42,7 +42,7 @@ internal static class TavernHudTheme
         if (sliderHud != null && textHud != null && HealthFrame != null && HealthFill != null)
             SkinHealth(sliderHud.GetComponent<Slider>(), textHud.GetComponent<Text>());
         if (date != null && time != null)
-            SkinCalendar(date, time, scene.path == "Assets/Scenes/정은기.unity");
+            SkinCalendar(date, time, TavernUiTheme.IsMainScene(scene.path));
     }
 
     private static void SkinHealth(Slider slider, Text value)

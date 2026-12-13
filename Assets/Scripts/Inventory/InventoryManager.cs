@@ -35,7 +35,7 @@ public class InventoryManager : MonoBehaviour
     private InventorySlot[] displayedSlots;
 
     internal bool UsesCursorSelection => usesJournal &&
-        UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == "Assets/Scenes/정은기.unity";
+        TavernUiTheme.IsMainScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
     internal InventorySlot CursorStack => cursorStack != null && cursorStack.item != null && cursorStack.count > 0 &&
         items.Contains(cursorStack) ? cursorStack : null;
     internal string CursorStatus { get; private set; }
@@ -89,6 +89,17 @@ public class InventoryManager : MonoBehaviour
             slotUI.SetInventoryManager(this, i);
             slotUIs.Add(slotUI);
         }
+    }
+
+    internal void QuickEquipAt(int index)
+    {
+        if (index < 0 || !IsJournalVisible || EquipmentManager.Instance == null) return;
+        // 정렬한 가방에서는 화면의 칸 번호와 items의 인덱스가 다를 수 있다.
+        InventorySlot stack = UsesCursorSelection
+            ? (displayedSlots != null && index < displayedSlots.Length ? displayedSlots[index] : null)
+            : (index < items.Count ? items[index] : null);
+        if (stack != null && stack != CursorStack && EquipmentManager.Instance.TryQuickEquip(stack))
+            CursorStatus = null;
     }
 
     internal void ClickInventorySlot(int index, bool takeToHand = false)

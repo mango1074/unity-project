@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Script: {fileID: 11500000, guid: 1cfa6fc4f8b84dccadbb0e947c9bc8ed, type: 3}
   m_Name: Boss2
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  m_EditorClassIdentifier: Assembly-CSharp::Boss2Data
   kind: 1
   EnemyId: 5
   EnemyName: "\uBCF4\uC2A4"
@@ -19,8 +19,8 @@ MonoBehaviour:
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
   combatSkillReward: 3
   speed: 7
-  maxHealth: 200
-  damage: 10
+  maxHealth: 300
+  damage: 30
   contactDamage: 10
   contactDamageInterval: 0.75
   detectRange: 7
@@ -48,3 +48,8 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: 05f79684db0e4444fb34333bc4b15393, type: 2}
     chancePercent: 100
     quantity: 1
+  slamDamageMultiplier: 1
+  chargeDamageMultiplier: 1.5
+  meteorDamageMultiplier: 0.5
+  landingDamageMultiplier: 1
+  polygonDamageMultiplier: 1

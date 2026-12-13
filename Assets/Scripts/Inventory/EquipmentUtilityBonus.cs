@@ -66,7 +66,7 @@ public static class EquipmentPresentation
     {
         Add(text, "최대 체력", bonus.maxHealth);
         Add(text, "근접 공격력", bonus.meleeDamage);
-        Add(text, "투척 공격력", bonus.throwDamage);
+        Add(text, "스킬 공격력", bonus.skillDamage);
         Add(text, "피해 감소율", bonus.defence, "%p");
         Add(text, "치명타 확률", bonus.criticalChance, "%p");
         Add(text, "치명타 배율", bonus.criticalMultiplier);

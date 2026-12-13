@@ -436,16 +436,20 @@ public class Enemy : MonoBehaviour
         if (followOwner) enemyAttackArea.Follow(rb, position - rb.position);
     }
 
-    /// <summary>지정한 박스 안의 플레이어에게 이 적의 기본 공격력을 적용한다.</summary>
-    protected bool DamagePlayerInBox(Vector2 center, Vector2 size)
+    /// <summary>박스 안의 플레이어에게 기본 공격력에 배율을 곱한 피해를 준다.</summary>
+    protected bool DamagePlayerInBox(Vector2 center, Vector2 size, float damageMultiplier = 1f, float angle = 0f)
     {
-        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, PlayerInteractLayer);
+        Collider2D hit = Physics2D.OverlapBox(center, size, angle, PlayerInteractLayer);
         if (hit == null)
             return false;
 
-        DealDamageToPlayer(damage);
+        DealAttackDamageToPlayer(damageMultiplier);
         return true;
     }
+
+    // 공격 배율은 방어력 계산 전에 적용한다. 접촉 피해는 별도의 고정값을 사용한다.
+    protected void DealAttackDamageToPlayer(float multiplier)
+        => DealDamageToPlayer(AttackDamage * Mathf.Max(0f, multiplier));
 
     /// <summary>원거리/광역 공격 등에서 플레이어에게 피해를 줄 때 사용한다.</summary>
     protected void DealDamageToPlayer(float rawDamage)
@@ -498,20 +502,29 @@ public class Enemy : MonoBehaviour
 
     public bool ReceivePlayerAttack(bool thrown, float multiplier = 1f)
     {
-        if (!CanReceivePlayerAttack || multiplier <= 0f || Manager.Instance == null ||
+        if (Manager.Instance == null || multiplier <= 0f) return false;
+        // 이동용 칼은 공격력과 치명타에 관계없이 1만큼 피해를 준다.
+        if (thrown) return ReceivePlayerFixedDamage(1f);
+        var stats = Manager.Instance.Stats;
+        return ReceivePlayerStrike((stats != null ? stats.Current.meleeDamage : Manager.Instance.knifeDamage) * multiplier);
+    }
+
+    // 일반 근접 공격과 충전 공격은 대상마다 한 번씩 치명타를 판정한다.
+    internal bool ReceivePlayerStrike(float damage)
+    {
+        if (!CanReceivePlayerAttack || damage <= 0f || Manager.Instance == null ||
             (Manager.Instance.Vitality != null && Manager.Instance.Vitality.IsDead)) return false;
         bool isCritical;
         float finalDamage;
         if (Manager.Instance.Stats != null)
-            finalDamage = Manager.Instance.Stats.RollAttackDamage(thrown, out isCritical);
+            finalDamage = Manager.Instance.Stats.RollCriticalDamage(damage, out isCritical);
         else
         {
-            float receivedDamage = thrown ? Manager.Instance.knifeThrowDamage : Manager.Instance.knifeDamage;
             isCritical = Random.value < Mathf.Clamp(Manager.Instance.criticalChance, 0, 100) / 100f;
-            finalDamage = receivedDamage * (isCritical ? Manager.Instance.criticalMultiplier : 1f);
+            finalDamage = damage * (isCritical ? Manager.Instance.criticalMultiplier : 1f);
         }
 
-        return ApplyPlayerDamage(finalDamage * multiplier, isCritical);
+        return ApplyPlayerDamage(finalDamage, isCritical);
     }
 
     // 연쇄 영역 피해처럼 공격력/치명타와 무관한 고정 피해도 같은 피격·사망 처리를 거친다.

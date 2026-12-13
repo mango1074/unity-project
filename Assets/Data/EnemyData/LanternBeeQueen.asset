@@ -20,8 +20,8 @@ MonoBehaviour:
     \uB4A4 \uBC8C\uCE68\uC73C\uB85C \uB3CC\uC9C4\uD55C\uB2E4."
   animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
   speed: 1.8
-  maxHealth: 132
-  damage: 14
+  maxHealth: 380
+  damage: 34
   contactDamage: 8
   contactDamageInterval: 0.75
   detectRange: 16

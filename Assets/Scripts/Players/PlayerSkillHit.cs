@@ -21,7 +21,7 @@ internal static class PlayerSkillHit
     }
 
     internal static int Area(Vector2 origin, Vector2 direction, float radius, float halfAngle,
-        float multiplier, HashSet<Enemy> hitEnemies)
+        float damage, HashSet<Enemy> hitEnemies)
     {
         int count = 0;
         foreach (var collider in Physics2D.OverlapCircleAll(origin, radius))
@@ -32,7 +32,7 @@ internal static class PlayerSkillHit
             Vector2 offset = point - origin;
             if (offset.sqrMagnitude > 0.01f && Vector2.Angle(direction, offset) > halfAngle) continue;
             if (!ClearPath(origin, point)) continue;
-            if (enemy.ReceivePlayerAttack(false, multiplier)) { hitEnemies.Add(enemy); count++; }
+            if (enemy.ReceivePlayerStrike(damage)) { hitEnemies.Add(enemy); count++; }
         }
         return count;
     }

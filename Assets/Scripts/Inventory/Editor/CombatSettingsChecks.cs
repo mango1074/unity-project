@@ -19,6 +19,7 @@ public static class CombatSettingsChecks
         if (Application.isPlaying) throw new InvalidOperationException("Edit mode only");
         var settings = GameplayTestSettings.Current;
         bool mode = settings.enableTestStat;
+        bool speedOnly = settings.enableTestMoveSpeed;
         bool grants = settings.enableTestGrants;
         var source = AssetDatabase.LoadAssetAtPath<PlayerStatData>("Assets/Data/Stats/PlayerBaseStats.asset");
         string before = EditorJsonUtility.ToJson(source);
@@ -28,6 +29,7 @@ public static class CombatSettingsChecks
         try
         {
             settings.enableTestStat = false;
+            settings.enableTestMoveSpeed = false;
             settings.enableTestGrants = true; // 지급만 켜도 일반 스탯을 사용해야 합니다.
             var go = new GameObject("Temporary stats check"); SceneManager.MoveGameObjectToScene(go, preview);
             var stats = go.AddComponent<PlayerStats>(); Set(stats, "baseData", data); Call(stats, "Awake");
@@ -36,8 +38,12 @@ public static class CombatSettingsChecks
             stats.SetModifier("check", new StatValues { moveSpeed = 2, attackInterval = -0.2f, meleeDamage = 3 });
             Check(stats.Current.moveSpeed == 7 && Mathf.Approximately(stats.Current.attackInterval, 0.3f), "Normal bonuses");
             settings.enableTestGrants = false;
+            settings.enableTestMoveSpeed = true; Call(stats, "Update");
+            Check(stats.Current.moveSpeed == 15 && Mathf.Approximately(stats.Current.attackInterval, 0.3f),
+                "Movement test changed attack interval");
             settings.enableTestStat = true; Call(stats, "Update");
             Check(stats.Current.moveSpeed == 15 && stats.Current.attackInterval == 0.1f && stats.Current.meleeDamage == 8, "Test override only two fields");
+            settings.enableTestMoveSpeed = false;
             settings.enableTestGrants = true; Call(stats, "Update");
             Check(stats.Current.moveSpeed == 15 && stats.Current.attackInterval == 0.1f, "Both toggles enabled");
             settings.enableTestGrants = false;
@@ -48,7 +54,7 @@ public static class CombatSettingsChecks
             Check(before == EditorJsonUtility.ToJson(source), "Original asset was modified");
             return "Independent grant/stat toggle combinations passed. Normal 5/0.5 + bonuses => 7/0.3; test => 15/0.1; OFF restores 7/0.3. Damage/capacities preserved, asset unchanged.";
         }
-        finally { settings.enableTestStat = mode; settings.enableTestGrants = grants; EditorSceneManager.ClosePreviewScene(preview); UnityEngine.Object.DestroyImmediate(data); }
+        finally { settings.enableTestStat = mode; settings.enableTestMoveSpeed = speedOnly; settings.enableTestGrants = grants; EditorSceneManager.ClosePreviewScene(preview); UnityEngine.Object.DestroyImmediate(data); }
     }
 
     // 실제 저장 없이 Play에서 임시 객체와 데이터 복사본만 이용합니다.

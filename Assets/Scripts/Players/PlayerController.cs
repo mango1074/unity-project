@@ -26,6 +26,7 @@ public class PlayerController : MonoBehaviour
     private Animator animator;
     private PlayerAttack playerAttack;
     private Vector2 moveInput;
+    internal bool HasMoveInput => moveInput != Vector2.zero;
     private Vector2 lastMoveDirection = Vector2.down;
     private float stuckTimer = 0f;
     private Vector2 previousPosition; // 움직임 멈춤 확인용

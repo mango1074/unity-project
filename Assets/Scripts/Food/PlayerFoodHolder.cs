@@ -12,6 +12,10 @@ public class PlayerFoodHolder : MonoBehaviour
 
     [Header("Visual")]
     [SerializeField] private SpriteRenderer heldFoodRenderer;
+    [SerializeField, Range(0.1f, 1f)] private float returnStoneScale = 0.3f;
+    private SpriteRenderer playerRenderer;
+    private Vector3 heldScale;
+    private int heldLayer, heldOrder;
 
     private Item heldItem;
     private DishGrade heldDishGrade;
@@ -94,6 +98,14 @@ public class PlayerFoodHolder : MonoBehaviour
 
     private void Awake()
     {
+        if (heldFoodRenderer != null)
+        {
+            playerRenderer = GetComponentInParent<PlayerController>()?.GetComponent<SpriteRenderer>();
+            heldScale = heldFoodRenderer.transform.localScale;
+            heldLayer = heldFoodRenderer.sortingLayerID;
+            heldOrder = heldFoodRenderer.sortingOrder;
+        }
+
         if (startingItem != null)
         {
             HoldItem(startingItem);
@@ -250,6 +262,11 @@ public class PlayerFoodHolder : MonoBehaviour
             heldSprite = heldFood.foodIcon;
         }
 
+        // 같은 렌더러를 음식과 공유하므로 귀환석을 내려놓으면 원래 설정으로 돌린다.
+        bool stone = heldItem is TownReturnStone;
+        heldFoodRenderer.transform.localScale = stone ? heldScale * returnStoneScale : heldScale;
+        heldFoodRenderer.sortingLayerID = stone && playerRenderer != null ? playerRenderer.sortingLayerID : heldLayer;
+        heldFoodRenderer.sortingOrder = stone && playerRenderer != null ? playerRenderer.sortingOrder - 1 : heldOrder;
         heldFoodRenderer.sprite = heldSprite;
         heldFoodRenderer.enabled = heldSprite != null;
     }

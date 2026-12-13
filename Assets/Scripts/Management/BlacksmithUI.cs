@@ -68,6 +68,8 @@ public sealed class BlacksmithUI : MonoBehaviour
     private bool hasVisibleRecipe = true;
     private bool enhancementMode;
     private bool knifePouchMode;
+    private BlacksmithRecipe returnStoneOffer;
+    private BlacksmithRecipe SelectedRecipe => returnStoneOffer ?? recipes[selected];
     private KnifePouchUpgradeCatalog knifePouchCatalog;
     private readonly List<Button> filterButtons = new List<Button>();
     private Text pouchHint;
@@ -94,6 +96,7 @@ public sealed class BlacksmithUI : MonoBehaviour
         rarityFilter = -1;
         enhancementMode = false;
         knifePouchMode = false;
+        returnStoneOffer = null;
         UpdateModeControls();
         RebuildCards();
         ApplyFilter();
@@ -142,18 +145,21 @@ public sealed class BlacksmithUI : MonoBehaviour
     private bool TryPlan(BlacksmithRecipe recipe, out List<InventorySlot> result, out string message)
     {
         result = null;
-        if (recipe?.equipment == null || recipe.equipment.itemType != ItemType.Equipment ||
+        bool isStone = recipe?.equipment is TownReturnStone;
+        if (recipe?.equipment == null || (!isStone && recipe.equipment.itemType != ItemType.Equipment) ||
             recipe.price <= 0 || !recipe.TryGetMaterials(out var costs))
         {
             message = "제작 정보가 올바르지 않습니다.";
             return false;
         }
-        if (recipe.equipment.equipmentRarity > maxCraftableRarity)
+        if (isStone && (CountMaterial(recipe.equipment) > 0 || inventory.ItemHolder?.HeldItem == recipe.equipment))
+        { message = "이미 귀환석을 가지고 있습니다. 여러 번 사용할 수 있어요."; return false; }
+        if (!isStone && recipe.equipment.equipmentRarity > maxCraftableRarity)
         { message = "이 지역에서는 제작할 수 없는 등급입니다."; return false; }
         foreach (var cost in costs)
             if (CountMaterial(cost.Key) < cost.Value)
             { message = cost.Key.itemName + " 재료가 부족합니다."; return false; }
-        if (!money.CanAfford(recipe.price)) { message = "제작비가 부족합니다."; return false; }
+        if (!money.CanAfford(recipe.price)) { message = "소지금이 부족합니다."; return false; }
 
         var planned = new List<InventorySlot>(inventory.items.Count);
         var remaining = new Dictionary<Item, int>(costs);
@@ -185,7 +191,7 @@ public sealed class BlacksmithUI : MonoBehaviour
         if (knifePouchMode) { ExpandKnifePouch(); return; }
         if (enhancementMode) { Enhance(); return; }
         if (!hasVisibleRecipe) return;
-        var recipe = recipes[selected];
+        var recipe = SelectedRecipe;
         if (!TryPlan(recipe, out var result, out string message))
         {
             Refresh(message);
@@ -200,12 +206,13 @@ public sealed class BlacksmithUI : MonoBehaviour
             if (!money.TrySpendMoney(recipe.price))
             {
                 inventory.items = original;
-                Refresh("제작비가 부족합니다.");
+                Refresh("소지금이 부족합니다.");
                 return;
             }
             GameSaveManager.Instance?.Discoveries.Discover(recipe.equipment);
             inventory.NotifyItemsChanged();
-            Refresh($"{recipe.equipment.itemName} 제작 완료. 소지품에 넣었습니다.");
+            Refresh(returnStoneOffer != null ? "마을 귀환석 구매 완료! 손에 들고 [F]를 눌러 사용하세요."
+                : $"{recipe.equipment.itemName} 제작 완료. 소지품에 넣었습니다.");
         }
         finally { crafting = false; }
     }
@@ -215,7 +222,8 @@ public sealed class BlacksmithUI : MonoBehaviour
         wallet.text = $"소지금 {money.CurrentMoney:N0}원";
         if (knifePouchMode) { RefreshKnifePouch(message); return; }
         if (enhancementMode) { RefreshEnhancement(message); return; }
-        forgeButton.GetComponentInChildren<Text>().text = "장비 1개 제작";
+        bool isStone = returnStoneOffer != null;
+        forgeButton.GetComponentInChildren<Text>().text = isStone ? "마을 귀환석 구매" : "장비 1개 제작";
         equipmentIcon.enabled = materialIcon.enabled = hasVisibleRecipe;
         if (!hasVisibleRecipe)
         {
@@ -226,22 +234,23 @@ public sealed class BlacksmithUI : MonoBehaviour
             forgeButton.interactable = false;
             return;
         }
-        var recipe = recipes[selected];
+        var recipe = SelectedRecipe;
         var ready = TryPlan(recipe, out _, out var reason);
         wallet.text = $"소지금 {money.CurrentMoney:N0}원";
         title.text = recipe.equipment.itemName;
         title.color = EquipmentRarityStyle.NameColor(recipe.equipment);
-        SetEffects(EquipmentComparison.WithEquipped(recipe.equipment) + "\n\n" + EquipmentPresentation.Describe(recipe.equipment));
+        SetEffects(isStone ? recipe.equipment.description :
+            EquipmentComparison.WithEquipped(recipe.equipment) + "\n\n" + EquipmentPresentation.Describe(recipe.equipment));
         equipmentIcon.sprite = recipe.equipment.icon;
         materialIcon.sprite = recipe.material.icon;
         var lines = new List<string>();
         if (recipe.TryGetMaterials(out var costs))
             foreach (var cost in costs)
                 lines.Add($"{cost.Key.itemName}  {CountMaterial(cost.Key):N0} / {cost.Value}개");
-        lines.Add($"제작비 {recipe.price:N0}원");
+        lines.Add($"{(isStone ? "구매가" : "제작비")} {recipe.price:N0}원");
         requirements.text = string.Join("\n", lines);
         forgeButton.interactable = ready;
-        status.text = message ?? (ready ? "선택한 장비를 제작할 수 있습니다." : reason);
+        status.text = message ?? (!ready ? reason : isStone ? "귀환석을 구매할 수 있습니다." : "선택한 장비를 제작할 수 있습니다.");
         for (int i = 0; i < cards.Count; i++)
             cards[i].color = i == selected ? Color.white : new Color32(212, 180, 143, 255);
     }
@@ -274,9 +283,12 @@ public sealed class BlacksmithUI : MonoBehaviour
         wallet = Label(header.transform, "Wallet", "", 530, 0, 316, 58, 18, TavernUiTheme.Gold);
         wallet.alignment = TextAnchor.MiddleRight;
         MakeButton(header.transform, "Close", "닫기 [Esc]", 860, 10, 102, 38, Close);
-        MakeButton(window, "CraftTab", "장비 제작", 30, 82, 169, 32, () => SwitchMode(false));
-        MakeButton(window, "EnhanceTab", "장비 강화", 208, 82, 169, 32, () => SwitchMode(true));
-        MakeButton(window, "KnifePouchTab", "투척 장비", 386, 82, 169, 32, SwitchKnifePouch);
+        MakeButton(window, "CraftTab", "장비 제작", 30, 82, 126, 32, () => SwitchMode(false));
+        MakeButton(window, "EnhanceTab", "장비 강화", 163, 82, 126, 32, () => SwitchMode(true));
+        MakeButton(window, "KnifePouchTab", "투척 장비", 296, 82, 126, 32, SwitchKnifePouch);
+        var stone = Resources.Load<TownReturnStone>("TownReturnStone");
+        if (stone != null)
+            MakeButton(window, "ReturnStoneTab", "귀환석", 429, 82, 126, 32, () => ShowRecipes(false, stone.PurchaseRecipe()));
         pouchHint = Label(window, "PouchHint", "칼집 확장 · 영구 적용 / 사망해도 유지", 34, 123, 517, 32, 17, TavernUiTheme.Ink);
         pouchHint.gameObject.SetActive(false);
         string[] categories = { "전체", "사냥", "채집", "요리" };
@@ -344,8 +356,11 @@ public sealed class BlacksmithUI : MonoBehaviour
         effects.rectTransform.anchoredPosition = Vector2.zero;
     }
 
-    private void SwitchMode(bool enhance)
+    private void SwitchMode(bool enhance) => ShowRecipes(enhance, null);
+
+    private void ShowRecipes(bool enhance, BlacksmithRecipe offer)
     {
+        returnStoneOffer = offer;
         knifePouchMode = false;
         enhancementMode = enhance;
         UpdateModeControls();
@@ -370,11 +385,11 @@ public sealed class BlacksmithUI : MonoBehaviour
             foreach (var stack in inventory.items)
                 if (stack != null && stack.count > 0) AddTarget(stack.item, stack);
         }
-        int count = enhancementMode ? enhancementTargets.Count : recipes.Length;
+        int count = enhancementMode ? enhancementTargets.Count : returnStoneOffer != null ? 1 : recipes.Length;
         for (int i = 0; i < count; i++)
         {
             int index = i;
-            var gear = enhancementMode ? enhancementTargets[i].item : recipes[i].equipment;
+            var gear = enhancementMode ? enhancementTargets[i].item : (returnStoneOffer ?? recipes[i]).equipment;
             var card = MakeButton(listContent, "Equipment" + i, "", 3 + i % 3 * 170, 3 + i / 3 * 101, 164, 94,
                 () => { selected = index; Refresh(); });
             card.transition = Selectable.Transition.None;
@@ -487,12 +502,13 @@ public sealed class BlacksmithUI : MonoBehaviour
 
     private void UpdateModeControls()
     {
-        foreach (var button in filterButtons) button.gameObject.SetActive(!knifePouchMode);
+        foreach (var button in filterButtons) button.gameObject.SetActive(!knifePouchMode && returnStoneOffer == null);
         if (pouchHint != null) pouchHint.gameObject.SetActive(knifePouchMode);
     }
 
     private void SwitchKnifePouch()
     {
+        returnStoneOffer = null;
         knifePouchMode = true;
         enhancementMode = false;
         selected = Mathf.Min(Manager.Instance?.Stats?.KnifePouchLevel ?? 0, KnifePouchUpgradeCatalog.MaxLevel - 1);
@@ -596,9 +612,9 @@ public sealed class BlacksmithUI : MonoBehaviour
 
     private void ApplyFilter()
     {
-        if (knifePouchMode)
+        if (knifePouchMode || returnStoneOffer != null)
         {
-            hasVisibleRecipe = knifePouchCatalog != null && knifePouchCatalog.Get(selected + 1) != null;
+            hasVisibleRecipe = returnStoneOffer != null || (knifePouchCatalog != null && knifePouchCatalog.Get(selected + 1) != null);
             listContent.sizeDelta = new Vector2(513, 360);
             listContent.anchoredPosition = Vector2.zero;
             return;

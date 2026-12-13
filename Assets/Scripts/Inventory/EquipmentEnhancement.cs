@@ -29,7 +29,7 @@ public static class EquipmentEnhancement
         result.enhancementLevel = level;
         float scale = 1 + BonusPerLevel * level;
         var s = basis.equipmentBonus;
-        s.maxHealth *= scale; s.meleeDamage *= scale; s.throwDamage *= scale;
+        s.maxHealth *= scale; s.meleeDamage *= scale; s.skillDamage *= scale;
         s.defence *= scale; s.criticalChance *= scale; s.criticalMultiplier *= scale;
         s.moveSpeed *= scale; s.attackInterval *= scale;
         result.equipmentBonus = s;

@@ -16,7 +16,7 @@ MonoBehaviour:
   itemId: 3011
   itemName: "\uBD89\uC740 \uACE0\uAE30\uAF2C\uCE58"
   description: "\uBD89\uC740 \uD798\uC904\uC0B4\uC744 \uB178\uB987\uD558\uAC8C \uAD6C\uC6B4
-    \uAF2C\uCE58. \uCCB4\uB825 20 \uD68C\uBCF5, 60\uCD08 \uB3D9\uC548 \uD22C\uCC99
+    \uAF2C\uCE58. \uCCB4\uB825 20 \uD68C\uBCF5, 60\uCD08 \uB3D9\uC548 \uC2A4\uD0AC
     \uACF5\uACA9\uB825 +3."
   icon: {fileID: 21300000, guid: d5c8376a33ae4c732f54c00344dd4560, type: 3}
   effectType: 1

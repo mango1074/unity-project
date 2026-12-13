@@ -36,6 +36,13 @@ public static class EquipmentExpansionBuilder
         { new Color32(207,197,174,255), new Color32(128,188,159,255), new Color32(133,187,226,255), new Color32(217,126,181,255), new Color32(255,211,128,255) }
     };
 
+    internal static string EquipmentPath(EquipmentDiscipline discipline, EquipmentRarity rarity, EquipmentSlotType slot)
+    {
+        string folder = slot == EquipmentSlotType.Accessory ? "accessory" : Folders[(int)discipline - 1];
+        string grade = $"{(int)rarity + 1:00} {EquipmentRarityStyle.Name(rarity)}";
+        return $"{Root}{folder}/{grade}/{discipline}_{rarity}_{slot}.asset";
+    }
+
     [MenuItem("Tools/Equipment/Build Expanded Equipment")]
     public static void Build()
     {
@@ -52,15 +59,13 @@ public static class EquipmentExpansionBuilder
         for (int tier = 0; tier < 5; tier++)
         for (int slot = 0; slot < 4; slot++)
         {
-            string folder = slot == 3 ? "accessory" : Folders[profession];
-            string key = $"{(EquipmentDiscipline)(profession + 1)}_{(EquipmentRarity)tier}_{Slots[slot]}";
-            string path = Root + folder + "/" + key + ".asset";
+            string path = EquipmentPath((EquipmentDiscipline)(profession + 1), (EquipmentRarity)tier, Slots[slot]);
             var item = AssetDatabase.LoadAssetAtPath<Item>(path);
             int id = 4000 + profession * 20 + tier * 4 + slot;
             if (all.Any(i => i.itemId == id && i != item)) throw new InvalidOperationException("Duplicate item ID " + id);
             bool create = item == null;
             if (create) item = ScriptableObject.CreateInstance<Item>();
-            item.name = key;
+            item.name = System.IO.Path.GetFileNameWithoutExtension(path);
             item.itemId = id;
             item.itemName = Sets[profession, tier] + " " + Suffixes[profession, slot];
             item.itemType = ItemType.Equipment;

@@ -9,7 +9,6 @@ public partial class Boss2
     [SerializeField, Min(2f)] private float phaseTwoPolygonRadius = 6f;
     [SerializeField, Min(0.1f)] private float polygonThrowTime = 0.3f;
     [SerializeField, Min(0.1f)] private float polygonWarningTime = 1.25f;
-    [SerializeField, Min(0.1f)] private float polygonDamageMultiplier = 1f;
     private int lastSpecialPattern = -1;
     private readonly List<Vector2> polygonCenters = new List<Vector2>();
 
@@ -102,7 +101,7 @@ public partial class Boss2
         var controller = Target.GetComponent<PlayerController>();
         Vector2 point = controller != null ? (Vector2)controller.FootPosition : Target.position;
         if (!ChainPolygonBurst.Contains(points, point)) return false;
-        DealDamageToPlayer(AttackDamage * Mathf.Max(0.1f, polygonDamageMultiplier));
+        DealAttackDamageToPlayer(SkillData?.polygonDamageMultiplier ?? 1f);
         return true;
     }
 

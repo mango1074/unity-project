@@ -17,6 +17,14 @@ internal sealed class InventoryJournalView
     private readonly Text handActionLabel;
     private readonly Text handStatus;
     private readonly RectTransform handControls;
+    private readonly RectTransform heldSlot;
+    private readonly Image heldIcon;
+    private readonly Text heldName;
+    private Item shownHeldItem;
+    private DishGrade shownHeldGrade;
+    private int shownHeldAdjustment;
+    private bool hoveringHeldSlot;
+    private bool canEatHeldItem;
     private int lastUsed = -1;
     private int? lastMoney;
     private bool slotsFramed;
@@ -110,10 +118,30 @@ internal sealed class InventoryJournalView
         if (inventory.UsesCursorSelection)
         {
             float controlsWidth = size.x - 80;
-            handControls = MakeRect(Window, "HandControls", 40, 568, controlsWidth, 66);
+            handControls = MakeRect(Window, "HandControls", 40, 550, controlsWidth, 88);
             TavernUiTheme.SkinSolidInset(handControls.gameObject.AddComponent<Image>(), TavernUiTheme.PanelPaper);
-            handStatus = Label(handControls, "HandStatus", "", 18, 0, controlsWidth - 200, 66, 17, TavernUiTheme.Ink, font);
-            var actionRect = MakeRect(handControls, "HandAction", controlsWidth - 168, 9, 150, 47);
+
+            // 손에 든 한 개는 보관함 수량과 별도로 표시한다.
+            heldSlot = MakeRect(handControls, "HeldItemSlot", 12, 11, 350, 66);
+            heldSlot.gameObject.AddComponent<Image>().color = Color.clear;
+            var frame = MakeRect(heldSlot, "Slot", 0, 0, 66, 66);
+            TavernUiTheme.SkinSolidInset(frame.gameObject.AddComponent<Image>(), TavernUiTheme.SlotPaper);
+            heldIcon = MakeRect(frame, "Icon", 7, 7, 52, 52).gameObject.AddComponent<Image>();
+            heldIcon.preserveAspect = true;
+            heldIcon.raycastTarget = false;
+            heldIcon.enabled = false;
+            Label(heldSlot, "Caption", "손에 든 아이템", 80, 4, 270, 24, 15, TavernUiTheme.Ink, font);
+            heldName = Label(heldSlot, "Name", "빈손", 80, 28, 270, 34, 20, TavernUiTheme.Ink, font);
+            heldName.resizeTextForBestFit = true;
+            heldName.resizeTextMinSize = 13;
+            heldName.resizeTextMaxSize = 20;
+            heldSlot.gameObject.AddComponent<EncyclopediaEntryHover>().OnHover = inside =>
+            {
+                hoveringHeldSlot = inside;
+                UpdateHeldTooltip();
+            };
+            handStatus = Label(handControls, "HandStatus", "", 378, 0, controlsWidth - 560, 88, 17, TavernUiTheme.Ink, font);
+            var actionRect = MakeRect(handControls, "HandAction", controlsWidth - 168, 20, 150, 47);
             var image = actionRect.gameObject.AddComponent<Image>();
             handAction = actionRect.gameObject.AddComponent<Button>();
             handAction.targetGraphic = image;
@@ -138,7 +166,11 @@ internal sealed class InventoryJournalView
     internal void SetVisible(bool visible)
     {
         if (inventory == null) return;
-        if (!visible && IsOpen && TooltipUI.Instance != null) TooltipUI.Instance.Hide();
+        if (!visible && IsOpen)
+        {
+            hoveringHeldSlot = false;
+            TooltipUI.Instance?.Hide();
+        }
         inventory.SetJournalVisible(visible);
         if (!visible) return;
 
@@ -185,7 +217,22 @@ internal sealed class InventoryJournalView
         if (handAction == null) return;
 
         var selected = inventory.CursorStack;
-        var held = inventory.ItemHolder?.HeldItem;
+        var holder = inventory.ItemHolder;
+        var held = holder != null ? holder.HeldItem : null;
+        var grade = holder != null ? holder.HeldDishGrade : DishGrade.None;
+        int adjustment = holder != null ? holder.HeldPriceAdjustment : 0;
+        if (held != shownHeldItem || grade != shownHeldGrade || adjustment != shownHeldAdjustment)
+        {
+            shownHeldItem = held;
+            shownHeldGrade = grade;
+            shownHeldAdjustment = adjustment;
+            heldIcon.sprite = held != null ? held.icon : null;
+            heldIcon.enabled = heldIcon.sprite != null;
+            heldName.text = held == null ? "빈손" : grade == DishGrade.None
+                ? held.itemName : $"{held.itemName} · {DishGradeUtility.GetName(grade)}";
+            canEatHeldItem = TooltipUI.FoodEffect(held) != null;
+            if (hoveringHeldSlot) UpdateHeldTooltip();
+        }
         string buttonLabel = selected == null && held != null ? "손 비우기" : "손에 들기";
         if (handActionLabel.text != buttonLabel) handActionLabel.text = buttonLabel;
 
@@ -194,10 +241,19 @@ internal sealed class InventoryJournalView
 
         string status = inventory.CursorStatus ??
             (selected != null ? $"집은 묶음  {selected.item.itemName} ×{selected.count:N0}"
-                : held != null ? $"손에 든 아이템  {held.itemName}" : string.Empty);
+                : canEatHeldItem ? "인벤토리를 닫고 F를 누르면 먹어요." : string.Empty);
         if (handStatus.text != status) handStatus.text = status;
         bool visible = canUse || !string.IsNullOrEmpty(status);
+        if (!visible) hoveringHeldSlot = false;
         if (handControls.gameObject.activeSelf != visible) handControls.gameObject.SetActive(visible);
+    }
+
+    private void UpdateHeldTooltip()
+    {
+        if (hoveringHeldSlot && shownHeldItem != null)
+            TooltipUI.Instance?.Show(shownHeldItem, heldSlot, shownHeldGrade, shownHeldAdjustment);
+        else
+            TooltipUI.Instance?.Hide(heldSlot);
     }
 
     private static RectTransform Section(RectTransform parent, string name, string caption,

@@ -234,7 +234,7 @@ internal sealed class EncyclopediaView
     }
 
     private static bool IsRetiredHere(string id) =>
-        UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == TavernUiTheme.MainScenePath &&
+        TavernUiTheme.IsMainScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path) &&
         id == GameSaveManager.RetiredChefToqueSaveId;
 
     private bool IsMonsterIngredient(Item item) => monsterCatalog != null && monsterCatalog.IsMonsterIngredient(item);

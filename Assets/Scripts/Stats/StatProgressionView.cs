@@ -8,7 +8,7 @@ public sealed class StatProgressionView
 {
     private const int TierCount = PlayerProgression.MaxStatPoints / PlayerProgression.SkillMilestone;
     private const float ProgressWidth = 183;
-    private static readonly string[] Names = { "근접 공격력", "방어력", "최대 체력", "투척 공격력", "요리", "경영", "채집" };
+    private static readonly string[] Names = { "근접 공격력", "방어력", "최대 체력", "스킬 공격력", "요리", "경영", "채집" };
     private static readonly int[] Icons = { 1, 3, 0, 2, 11, 9, 6 };
     private static readonly Color Paper = new Color32(248, 219, 171, 255);
     private static readonly Color Gold = new Color32(184, 117, 40, 255);
@@ -265,6 +265,20 @@ public sealed class StatProgressionView
         bool hasSkills = definitions.Length > 0;
         skillControls.SetActive(hasSkills);
         info.transform.parent.gameObject.SetActive(!hasSkills);
+        if (selected == InvestableStat.SkillAttack)
+        {
+            var combat = progression.Combat;
+            skillTitle.text = "스킬 공격력 효과";
+            skillSummary.text = "모아 베기, 연쇄 투척, 도형 폭발의 피해가 증가해요.";
+            detail.text = "일반 칼 던지기의 피해는 항상 1이에요.";
+            float polygon = combat.chainPolygonDamage + combat.CurrentChainDamage;
+            info.text = $"모아 베기 피해  {combat.CurrentHeavyDamage:0.##}\n" +
+                $"연쇄 투척 첫 타격  {combat.CurrentChainDamage:0.##}\n\n" +
+                "도형 폭발 피해 · 서로 다른 적 적중 수\n" +
+                $"3마리  {polygon:0.##}    4마리  {polygon * PlayerCombatSkills.PolygonMultiplier(4, combat.chainPolygonBonusPerHit):0.##}\n" +
+                $"5마리  {polygon * PlayerCombatSkills.PolygonMultiplier(5, combat.chainPolygonBonusPerHit):0.##}    6마리  {polygon * PlayerCombatSkills.PolygonMultiplier(6, combat.chainPolygonBonusPerHit):0.##}";
+            return;
+        }
         skillTitle.text = gathering ? "채집 숙련 효과" : $"{Names[(int)selected]} 스킬";
         if (!hasSkills)
         {

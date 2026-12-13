@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// 정은기 씬의 레시피북을 다시 배치할 때 사용하는 에디터 전용 도구입니다.
+// 정은기 씬과 통합씬에서 레시피북을 다시 배치하는 에디터 전용 도구입니다.
 public static class RecipeBookLayoutUtility
 {
     private static readonly Color Paper = new Color(0.96f, 0.93f, 0.85f);
@@ -16,8 +16,8 @@ public static class RecipeBookLayoutUtility
     public static void Rebuild()
     {
         var scene = SceneManager.GetActiveScene();
-        if (Application.isPlaying || scene.path != "Assets/Scenes/정은기.unity")
-            throw new System.InvalidOperationException("정은기 씬의 편집 모드에서 실행하세요.");
+        if (Application.isPlaying || !TavernUiTheme.IsMainScene(scene.path))
+            throw new System.InvalidOperationException("정은기 씬 또는 통합씬의 편집 모드에서 실행하세요.");
 
         var ui = Object.FindFirstObjectByType<RecipeBookUI>();
         if (ui == null) throw new System.InvalidOperationException("RecipeBookUI가 없습니다.");

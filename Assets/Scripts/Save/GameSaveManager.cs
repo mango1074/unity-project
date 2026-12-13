@@ -14,7 +14,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
     public static GameSaveManager Instance { get; private set; }
     public static bool BlocksGameplayInput => Instance != null && Instance.MenuVisible;
     [SerializeField] private SaveAssetCatalog itemCatalog;
-    [SerializeField] private string gameplayScene = "Assets/Scenes/정은기.unity";
+    [SerializeField] private string gameplayScene = TavernUiTheme.MainScenePath;
     [SerializeField] private string saveFileName = "game-save.json";
     [SerializeField] private bool separateEditorSaves = true;
     [SerializeField] private Tilemap revisedTownGround;
@@ -276,7 +276,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
     private bool CanReloadGameplayScene()
     {
         if (Application.CanStreamedLevelBeLoaded(gameplayScene)) return true;
-        SetNotice("정은기 씬을 Build Profiles의 Scene List에 추가해 주세요.");
+        SetNotice($"{System.IO.Path.GetFileNameWithoutExtension(gameplayScene)} 씬을 Build Profiles의 Scene List에 추가해 주세요.");
         return false;
     }
 
@@ -447,7 +447,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
 
     private static void RemoveRetiredChefToque(GameSaveData data)
     {
-        if (data.scenePath != TavernUiTheme.MainScenePath) return;
+        if (!TavernUiTheme.IsMainScene(data.scenePath)) return;
 
         data.inventory.RemoveAll(IsRetiredChefToque);
         if (IsRetiredChefToque(data.heldItem)) data.heldItem = null;

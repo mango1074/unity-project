@@ -210,7 +210,7 @@ public class PlayerStatsWindow : MonoBehaviour
             healthFill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, healthBarWidth * ratio);
         }
         string[] values = { v.maxHealth.ToString("0.#"), v.meleeDamage.ToString("0.#"),
-            v.throwDamage.ToString("0.#"), v.defence.ToString("0.#") + "%",
+            v.skillDamage.ToString("0.##"), v.defence.ToString("0.#") + "%",
             v.criticalChance.ToString("0.#") + "%", "× " + v.criticalMultiplier.ToString("0.##"),
             v.moveSpeed.ToString("0.##"), v.attackInterval.ToString("0.##") + "초" };
         for (int i = 0; i < statValues.Length && i < values.Length; i++)
@@ -247,7 +247,7 @@ public class PlayerStatsWindow : MonoBehaviour
                 var b = effect.bonus;
                 AppendBonus(text, "최대 체력", b.maxHealth);
                 AppendBonus(text, "근접", b.meleeDamage);
-                AppendBonus(text, "투척", b.throwDamage);
+                AppendBonus(text, "스킬 공격력", b.skillDamage);
                 AppendBonus(text, "방어", b.defence, "%p");
                 AppendBonus(text, "치명타 확률", b.criticalChance, "%p");
                 AppendBonus(text, "치명타 배율", b.criticalMultiplier);

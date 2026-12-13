@@ -17,6 +17,7 @@ MonoBehaviour:
   EnemyName: "\uC880\uBE44"
   EnemyDesc: 
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
+  combatSkillReward: 0
   speed: 4
   maxHealth: 20
   damage: 5
@@ -29,9 +30,6 @@ MonoBehaviour:
   attackDur: 0.05
   attackEnd: 1
   deathDrops:
-  - item: {fileID: 11400000, guid: 6263577c92dedc74cbf90cabe54bab96, type: 2}
-    chancePercent: 50
-    quantity: 1
   - item: {fileID: 11400000, guid: bba269199ccbbba4da9576d95e207df1, type: 2}
     chancePercent: 70
     quantity: 1

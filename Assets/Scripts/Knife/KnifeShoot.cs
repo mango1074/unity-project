@@ -29,7 +29,9 @@ public class KnifeShoot : MonoBehaviour
     private Transform firePoint;       // 화살이 생성될 위치 (플레이어의 위치)
     private static Sprite pillarShapeSprite;
     private int obstacleLayer;
-    private int throwHitLayerMask;
+    private ContactFilter2D previewFilter;
+    private readonly List<RaycastHit2D> previewHits = new List<RaycastHit2D>(8);
+    private int defaultLayer;
     private float lastFireTime = -999f;
     private bool isAiming = false;
     private float aimStartedAt;
@@ -56,17 +58,12 @@ public class KnifeShoot : MonoBehaviour
         if (obstacleLayer < 0)
             Debug.LogError("Obstacle 레이어가 없어 칼 기둥을 설치할 수 없습니다.", this);
 
-        int enemyLayer = LayerMask.NameToLayer("Enemy");
-        if (enemyLayer < 0)
-        {
+        if (LayerMask.NameToLayer("Enemy") < 0)
             Debug.LogError("Enemy 레이어가 없습니다. 투척 미리보기가 적을 감지할 수 없습니다.", this);
-            throwHitLayerMask = obstacleLayerMask.value;
-        }
-        else
-        {
-            // 기존 장애물 마스크에 Enemy 레이어도 추가한다.
-            throwHitLayerMask = obstacleLayerMask.value | (1 << enemyLayer);
-        }
+
+        defaultLayer = LayerMask.NameToLayer("Default");
+        previewFilter.SetLayerMask(obstacleLayerMask.value | LayerMask.GetMask("Enemy", "Default"));
+        previewFilter.useTriggers = true; // 설치한 칼 기둥은 Obstacle 트리거다.
     }
     void Update()
     {
@@ -135,19 +132,26 @@ public class KnifeShoot : MonoBehaviour
         Vector2 direction = (mouseWorldPos - (Vector2)startPos).normalized;
 
         float maxRange = Manager.Instance.knifeDistance;
-        RaycastHit2D hit = Physics2D.Raycast(startPos, direction, maxRange, throwHitLayerMask);
-        Vector2 endPoint;
+        RaycastHit2D hit = FindPreviewHit(startPos, direction, maxRange);
         if (hit.collider != null)
+            DrawDashedPreview(startPos, hit.point);
+        else if (PlayerCombatSkills.Current != null && PlayerCombatSkills.Current.ChainThrowUnlocked)
+            DrawDashedPreview(startPos, startPos + direction * maxRange);
+        else HidePreview();
+    }
+
+    private RaycastHit2D FindPreviewHit(Vector2 origin, Vector2 direction, float range)
+    {
+        // 가까운 순서로 검사해 포탈이나 아이템 뒤의 벽까지 조준선을 이어 준다.
+        Physics2D.Raycast(origin, direction, previewFilter, previewHits, range);
+        foreach (var hit in previewHits)
         {
-            endPoint = hit.point; // 장애물에 맞으면 그 지점까지 선 생성
-            DrawDashedPreview(startPos, endPoint);
+            if (hit.collider.gameObject.layer == defaultLayer && !PlayerSkillHit.IsWall(hit.collider))
+                continue;
+
+            return hit;
         }
-        else
-        {
-            if (PlayerCombatSkills.Current != null && PlayerCombatSkills.Current.ChainThrowUnlocked)
-                DrawDashedPreview(startPos, startPos + direction * maxRange);
-            else HidePreview();
-        }
+        return default;
     }
 
     private void DrawDashedPreview(Vector2 startPos, Vector2 endPoint)
@@ -326,7 +330,8 @@ public class KnifeShoot : MonoBehaviour
         Vector2 direction = (mouseWorldPos - (Vector2)firePoint.position).normalized;
 
         Transform knife = Manager.Instance.pool.Get(0).transform;
-        knife.parent = transform;
+        // 플레이어의 이동 보간이 발사된 칼의 월드 좌표에 섞이지 않도록 한다.
+        knife.SetParent(null, true);
         knife.position = firePoint.position;
         knife.rotation = Quaternion.FromToRotation(Vector3.down, direction);
         if (charged) knife.GetComponent<Knife>().InitChain(direction, skills, returnKnifeToStock: false);

@@ -17,11 +17,14 @@ public class PlayerStats : MonoBehaviour
     public int MaxKnifeCount => BaseKnifeCount + KnifePouchLevel;
     public int MaxPillarCount => Mathf.Max(0, baseData != null ? baseData.maxPillarCount : 3);
     private GameplayTestSettings testSettings;
-    private bool lastTestMode;
+    private float? TestMoveSpeed => testSettings != null && (testSettings.enableTestMoveSpeed || testSettings.enableTestStat)
+        ? Mathf.Max(0f, testSettings.testMoveSpeed) : (float?)null;
+    private float? TestAttackInterval => testSettings != null && testSettings.enableTestStat
+        ? Mathf.Max(0.1f, testSettings.testAttackInterval) : (float?)null;
     private int lastFatigue;
     private int Fatigue => GameplayTestSettings.UsesRestaurantProgression && TimeManager.Instance != null
         ? TimeManager.Instance.SleepFatigueStatus.PenaltyPercent : 0;
-    private float lastTestSpeed, lastTestInterval;
+    private float? lastTestSpeed, lastTestInterval;
     public StatValues Current { get; private set; }
     public event Action Changed;
 
@@ -45,9 +48,7 @@ public class PlayerStats : MonoBehaviour
     private void Update()
     {
         RemoveExpiredModifiers(Time.time);
-        bool testMode = testSettings != null && testSettings.enableTestStat;
-        if (lastFatigue != Fatigue || testMode != lastTestMode || (testMode &&
-            (lastTestSpeed != testSettings.testMoveSpeed || lastTestInterval != testSettings.testAttackInterval)))
+        if (lastFatigue != Fatigue || lastTestSpeed != TestMoveSpeed || lastTestInterval != TestAttackInterval)
             Recalculate();
     }
 
@@ -106,10 +107,8 @@ public class PlayerStats : MonoBehaviour
     {
         StatValues total = baseValues + allocatedBonus;
         foreach (var modifier in modifiers.Values) total += modifier.bonus;
-        // 에셋과 장비/음식 보너스는 그대로 두고 테스트 중 최종 두 수치만 덮어씁니다.
-        lastTestMode = testSettings != null && testSettings.enableTestStat;
-        lastTestSpeed = testSettings != null ? testSettings.testMoveSpeed : 0f;
-        lastTestInterval = testSettings != null ? testSettings.testAttackInterval : 0f;
+        lastTestSpeed = TestMoveSpeed;
+        lastTestInterval = TestAttackInterval;
         lastFatigue = Fatigue;
         total.moveSpeed *= 1f - lastFatigue / 100f;
         Current = ApplyTestStats(total.Clamped());
@@ -118,18 +117,14 @@ public class PlayerStats : MonoBehaviour
 
     private StatValues ApplyTestStats(StatValues values)
     {
-        if (testSettings != null && testSettings.enableTestStat)
-        {
-            values.moveSpeed = Mathf.Max(0f, testSettings.testMoveSpeed);
-            values.attackInterval = Mathf.Max(0.1f, testSettings.testAttackInterval);
-        }
+        values.moveSpeed = TestMoveSpeed ?? values.moveSpeed;
+        values.attackInterval = TestAttackInterval ?? values.attackInterval;
         return values;
     }
 
-    public float RollAttackDamage(bool thrown, out bool critical)
+    public float RollCriticalDamage(float damage, out bool critical)
     {
         critical = UnityEngine.Random.value < Current.criticalChance / 100f;
-        float damage = thrown ? Current.throwDamage : Current.meleeDamage;
         return damage * (critical ? Current.criticalMultiplier : 1);
     }
 

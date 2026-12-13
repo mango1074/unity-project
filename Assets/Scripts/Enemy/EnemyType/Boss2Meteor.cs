@@ -103,7 +103,7 @@ public partial class Boss2
             foreach (Vector2 impactCenter in centers)
             {
                 // 두 범위가 겹치는 작은 방에서도 동시 낙하 한 차례에 중복 피해를 주지 않는다.
-                if (!hitPlayer) hitPlayer = DamagePlayerInBox(impactCenter, MeteorSize);
+                if (!hitPlayer) hitPlayer = DamagePlayerInBox(impactCenter, MeteorSize, SkillData?.meteorDamageMultiplier ?? 1f);
                 GroundSlamEffect.Play(impactCenter, MeteorSize);
             }
             elapsed = 0f;
@@ -171,7 +171,7 @@ public partial class Boss2
             airborne.SetPosition(position + Vector2.up * landingHeight * (1f - Mathf.Pow(elapsed / drop, 2f)));
         }
         RestoreAirborne(position);
-        DamagePlayerInBox(center, LandingSize);
+        DamagePlayerInBox(center, LandingSize, SkillData?.landingDamageMultiplier ?? 1f);
         GroundSlamEffect.Play(center, LandingSize);
         Draw(area, false, 0f, 1f);
         DelayContactDamage(Mathf.Max(0.1f, landingRecoveryTime));
@@ -181,7 +181,10 @@ public partial class Boss2
     private void LateUpdate()
     {
         airborne?.ApplyOpacity();
-        if (phaseFlames != null) phaseFlames.Render(CenterPosition, airborne != null ? airborne.Opacity : 1f);
+        if (phaseFlames == null) return;
+        // 물리 틱 사이에도 화면에 보이는 보스 위치를 따라간다.
+        Vector2 center = (Vector2)transform.position + Data.centerOffset;
+        phaseFlames.Render(center + Vector2.up * phaseFlameYOffset, airborne?.Opacity ?? 1f);
     }
 
     protected override void OnTriggerEnter2D(Collider2D collision)

@@ -91,7 +91,7 @@ public class FirstDayTutorial : MonoBehaviour
     private int sleepCountBeforeSettlement;
     private bool RestaurantProgression => GameplayTestSettings.UsesRestaurantProgression;
 
-    private string ManagementLocation => gameObject.scene.path == TavernUiTheme.MainScenePath
+    private string ManagementLocation => TavernUiTheme.IsMainScene(gameObject.scene.path)
         ? "마을 동쪽 연못 맞은편 목공소 안의 '경영' 담당" : "'경영' 담당";
 
     public bool IsRunning => index >= 0;

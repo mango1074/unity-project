@@ -6,7 +6,7 @@ public enum InvestableStat
     MeleeAttack,
     Defence,
     MaxHealth,
-    ThrowAttack,
+    SkillAttack = 3, // 기존 투척 공격력에 투자한 저장 데이터의 인덱스를 유지한다.
     Cooking,
     Management,
     Gathering
@@ -105,7 +105,7 @@ public class PlayerProgression : MonoBehaviour
         switch (stat)
         {
             case InvestableStat.MeleeAttack: return 50f * rate;
-            case InvestableStat.ThrowAttack: return 30f * rate;
+            case InvestableStat.SkillAttack: return 30f * rate;
             case InvestableStat.MaxHealth: return 250f * rate;
             case InvestableStat.Defence: return 25f * rate;
             case InvestableStat.Cooking: return 20f * rate;
@@ -202,7 +202,7 @@ public class PlayerProgression : MonoBehaviour
             meleeDamage = GetBonus(InvestableStat.MeleeAttack, GetInvested(InvestableStat.MeleeAttack)),
             defence = GetBonus(InvestableStat.Defence, GetInvested(InvestableStat.Defence)),
             maxHealth = GetBonus(InvestableStat.MaxHealth, GetInvested(InvestableStat.MaxHealth)),
-            throwDamage = GetBonus(InvestableStat.ThrowAttack, GetInvested(InvestableStat.ThrowAttack))
+            skillDamage = GetBonus(InvestableStat.SkillAttack, GetInvested(InvestableStat.SkillAttack))
         });
     }
 

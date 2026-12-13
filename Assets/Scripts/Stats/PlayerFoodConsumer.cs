@@ -25,10 +25,21 @@ public class PlayerFoodConsumer : MonoBehaviour
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         if (selected != null && (selected.GetComponent<TMPro.TMP_InputField>() != null ||
             selected.GetComponent<UnityEngine.UI.InputField>() != null)) return;
-        if (holder != null && holder.HeldItem != null && holder.HeldItem.RecipeToUnlock != null)
+        if (holder != null && holder.HeldItem is TownReturnStone)
+            TryUseReturnStone();
+        else if (holder != null && holder.HeldItem != null && holder.HeldItem.RecipeToUnlock != null)
             TryLearnHeldRecipe();
         else
             TryEatHeldFood();
+    }
+
+    public bool TryUseReturnStone()
+    {
+        if (holder == null || !(holder.HeldItem is TownReturnStone) || health.IsDead ||
+            Time.timeScale <= 0f || NpcServicePause.BlocksWorldInput || !CLickTeleport.CanTravel() ||
+            Manager.Instance == null || Manager.Instance.isAttacking) return false;
+
+        return TryGetComponent<PlayerRecovery>(out var recovery) && recovery.TryBeginReturn(holder);
     }
 
     public bool TryLearnHeldRecipe()
@@ -72,9 +83,9 @@ public class PlayerFoodConsumer : MonoBehaviour
         FoodBuffData effect = FindFoodEffect(holder.HeldItem);
         if (effect == null) return false; // 등록하지 않은 재료나 요리는 실수로 소모하지 않습니다.
         if (!holder.TryTakeItem(out Item food, out _)) return false;
-        stats.SetModifier("Food:" + food.itemId, effect.bonus, Mathf.Max(1, effect.duration));
+        stats.SetModifier("Food:" + food.itemId, effect.bonus, effect.DurationSeconds);
         health.Heal(effect.healAmount);
-        Debug.Log(food.itemName + " 섭취: " + effect.duration + "초 동안 음식 효과가 적용됩니다.", this);
+        Debug.Log(food.itemName + " 섭취: " + effect.DurationSeconds + "초 동안 음식 효과가 적용됩니다.", this);
         return true;
     }
 

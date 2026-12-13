@@ -98,9 +98,8 @@ public partial class Boss2
             if (!hitPlayer)
             {
                 float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-                Collider2D hit = Physics2D.OverlapBox(start + direction * (step * 0.5f),
-                    new Vector2(step + depth, width), angle, PlayerInteractLayer);
-                if (hit != null) { DealDamageToPlayer(AttackDamage); hitPlayer = true; }
+                hitPlayer = DamagePlayerInBox(start + direction * (step * 0.5f),
+                    new Vector2(step + depth, width), SkillData?.chargeDamageMultiplier ?? 1f, angle);
             }
         }
 

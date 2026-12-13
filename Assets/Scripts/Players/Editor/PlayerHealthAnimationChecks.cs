@@ -28,7 +28,8 @@ public static class PlayerHealthAnimationChecks
             Call(health, "Awake"); Call(health, "OnEnable");
             var gear = root.AddComponent<EquipmentManager>();
             typeof(EquipmentManager).GetField("playerStats", Private).SetValue(gear, stats);
-            var item = AssetDatabase.LoadAssetAtPath<Item>("Assets/Data/Items/Equipment/Hunter armor/Hunting_Common_Chest.asset");
+            var item = AssetDatabase.LoadAssetAtPath<Item>(EquipmentExpansionBuilder.EquipmentPath(
+                EquipmentDiscipline.Hunting, EquipmentRarity.Common, EquipmentSlotType.Chest));
             Require(item != null && item.equipmentBonus.maxHealth > 0, "Health equipment missing");
             float originalMax = health.Maximum;
             float bonus = item.equipmentBonus.maxHealth;

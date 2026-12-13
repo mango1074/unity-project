@@ -5,6 +5,8 @@ using UnityEngine;
 /// 1페이즈는 3x3 → 9x9, 체력 절반부터 15x15와 강화된 특수 공격을 사용한다.
 public partial class Boss2 : Enemy
 {
+    private Boss2Data SkillData => Data as Boss2Data;
+
     [Header("Ground Slam")]
     [SerializeField, Min(0f)] private float firstWarningTime = 0.8f;
     [SerializeField, Min(0f)] private float impactDelay = 0.2f;
@@ -14,6 +16,8 @@ public partial class Boss2 : Enemy
     [Header("Phase Two (HP 50%)")]
     [Tooltip("2페이즈의 연속 내려찍기 예고/타격 후 간격 배율. 첫 예고와 모션-피해 지연은 유지합니다.")]
     [SerializeField, Range(0.2f, 1f)] private float phaseTwoSlamIntervalMultiplier = 0.55f;
+    [Tooltip("2페이즈 불꽃과 불티의 높이 보정값입니다. 음수일수록 아래로 내려갑니다.")]
+    [SerializeField] private float phaseFlameYOffset = -0.65f;
     private bool phaseTwo;
     private bool attackPhaseTwo;
     public bool IsPhaseTwo => phaseTwo;
@@ -108,7 +112,8 @@ public partial class Boss2 : Enemy
         float hold = 0.25f * interval;
         yield return Slam(inner, direction, firstWarningTime, hold);
         yield return Slam(ring, direction, secondWarningTime * interval, hold);
-        if (attackPhaseTwo) yield return Slam(outerRing, direction, thirdWarningTime * interval, hold);
+        if (attackPhaseTwo)
+            yield return Slam(outerRing, direction, thirdWarningTime * interval, hold);
         // 타격 표시가 끝나면 추가 회복 대기 없이 다음 공격/특수 패턴으로 이어집니다.
     }
 
@@ -154,7 +159,7 @@ public partial class Boss2 : Enemy
         Draw(areas, false, 0f, 1f);
         // 여러 영역/콜라이더에 걸쳐도 한 타격당 피해는 한 번만 준다.
         foreach (Rect area in areas)
-            if (DamagePlayerInBox(area.center, area.size)) break;
+            if (DamagePlayerInBox(area.center, area.size, SkillData?.slamDamageMultiplier ?? 1f)) break;
         elapsed = 0f;
         while (elapsed < holdTime)
         {

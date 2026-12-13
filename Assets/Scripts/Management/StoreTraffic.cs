@@ -53,7 +53,7 @@ internal static class StoreTraffic
     internal static int SpecialtyBonusFor(string scenePath, CookingRecipe recipe, DishGrade grade)
     {
         int rank = DailyReportManager.Instance?.RankIndex ?? 0;
-        if (scenePath != TavernUiTheme.MainScenePath || rank < 2 || recipe?.ResultItem == null ||
+        if (!TavernUiTheme.IsMainScene(scenePath) || rank < 2 || recipe?.ResultItem == null ||
             StoreExpansionManager.Instance?.IsRankMonsterDish(recipe.ResultItem.itemId) != true) return 0;
         return CalculateSpecialtyBonus(recipe, grade);
     }

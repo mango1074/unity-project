@@ -71,10 +71,10 @@ public class CLickTeleport : MonoBehaviour, IInteractable
         if (arrivalLocation != null) GameSaveManager.Instance?.Discoveries.DiscoverLocation(arrivalLocation.Id);
     }
 
-    internal static bool CanTravel()
+    internal static bool CanTravel(bool allowKnifePull = false)
     {
         var manager = Manager.Instance;
-        return manager == null || (manager.CanAct && !manager.isKnifeStuck &&
+        return manager == null || (manager.CanAct && (allowKnifePull || !manager.isKnifeStuck) &&
             !GameSaveManager.BlocksGameplayInput);
     }
 

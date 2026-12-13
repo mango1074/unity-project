@@ -16,7 +16,7 @@ internal sealed class StatJournalOverview
 
     private static readonly string[] StatNames =
     {
-        "최대 체력", "근접 공격력", "투척 공격력", "방어력", "치명타 확률", "치명타 배율", "이동 속도", "공격 간격"
+        "최대 체력", "근접 공격력", "스킬 공격력", "방어력", "치명타 확률", "치명타 배율", "이동 속도", "공격 간격"
     };
     private static readonly string[] GearNames = { "모자", "작업복", "신발", "장신구" };
     private static readonly int[] GearIcons = { 8, 9, 6, 10 };
@@ -226,7 +226,7 @@ internal sealed class StatJournalOverview
                 card.Title.text = effect.food.itemName;
                 card.Time.text = $"{Mathf.CeilToInt(seconds)}초";
                 card.Fill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                    FoodTrackWidth * Mathf.Clamp01(seconds / Mathf.Max(1, effect.duration)));
+                    FoodTrackWidth * Mathf.Clamp01(seconds / effect.DurationSeconds));
             }
         }
 
@@ -299,7 +299,7 @@ internal sealed class StatJournalOverview
     {
         0 => values.maxHealth,
         1 => values.meleeDamage,
-        2 => values.throwDamage,
+        2 => values.skillDamage,
         3 => values.defence,
         4 => values.criticalChance,
         5 => values.criticalMultiplier,

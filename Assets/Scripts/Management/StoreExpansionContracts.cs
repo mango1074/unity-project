@@ -37,7 +37,7 @@ public partial class StoreExpansionManager
     internal int RequiredDeliveryCount => NextContract is StoreExpansionContract contract ? DeliveryCount(contract) : 0;
 
     private int DeliveryCount(StoreExpansionContract contract) =>
-        contract.targetStage == 2 && gameObject.scene.path == TavernUiTheme.MainScenePath ? 2 : contract.dishCount;
+        contract.targetStage == 2 && TavernUiTheme.IsMainScene(gameObject.scene.path) ? 2 : contract.dishCount;
     public StoreExpansionContract NextContract => IsMaxStage || expansionContracts == null
         ? null : expansionContracts.Find(currentStage + 1);
 

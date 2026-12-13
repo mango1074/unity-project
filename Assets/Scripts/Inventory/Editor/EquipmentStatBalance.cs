@@ -24,13 +24,13 @@ public static class EquipmentStatBalance
                 stats.maxHealth = HunterHealth[tier, slot];
                 stats.meleeDamage = HunterAttack[tier, slot];
                 stats.defence = HunterDefence[tier, slot];
-                if (slot == 2) { stats.moveSpeed = 0.1f * (tier + 1); if (tier >= 2) stats.throwDamage = 0.25f * (tier + 1); }
+                if (slot == 2) { stats.moveSpeed = 0.1f * (tier + 1); if (tier >= 2) stats.skillDamage = 0.25f * (tier + 1); }
                 if (slot == 0 && tier >= 2) stats.criticalChance = tier + 1;
             }
             else
             {
                 stats.meleeDamage = new float[] {2,3,5,7,10}[tier];
-                stats.throwDamage = new float[] {1,2,3,4,6}[tier];
+                stats.skillDamage = new float[] {1,2,3,4,6}[tier];
                 utility.monsterYieldChance = new float[] {.06f,.09f,.12f,.15f,.18f}[tier];
             }
         }

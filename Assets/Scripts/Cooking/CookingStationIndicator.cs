@@ -20,7 +20,7 @@ internal sealed class CookingStationIndicator
     private static readonly List<CookingStationIndicator> busy = new List<CookingStationIndicator>();
 
     internal static bool UseWorldControls =>
-        SceneManager.GetActiveScene().path == "Assets/Scenes/정은기.unity" ||
+        TavernUiTheme.IsMainScene(SceneManager.GetActiveScene().path) ||
         SceneManager.GetActiveScene().path == "Assets/Scenes/김민규.unity";
 
     internal static bool CanUseWorldControls => Time.timeScale > 0f && Manager.Instance?.CanAct == true &&

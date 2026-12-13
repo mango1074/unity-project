@@ -161,7 +161,7 @@ public static class CombatSkillChecks
         data.maxHealth = 10000; data.speed = 0; data.detectRange = 0; data.contactDamage = 0;
         data.combatSkillReward = CombatSkillReward.None; data.deathDrops = Array.Empty<EnemyItemDrop>();
         Knife knife = null;
-        manager.Stats.SetModifier("CombatChecks", new StatValues { criticalChance = -100 });
+        manager.Stats.SetModifier("CombatChecks", new StatValues { criticalChance = -100, skillDamage = 3 });
         try
         {
             if (testSettings != null) testSettings.enableTestSkills = false;
@@ -195,6 +195,23 @@ public static class CombatSkillChecks
                 line.Add(enemy);
             }
             Physics2D.SyncTransforms();
+            var stats = manager.Stats.Current;
+            float damage = stats.meleeDamage * skills.chainMeleeMultiplier + stats.skillDamage;
+            float polygon = skills.chainPolygonDamage + damage;
+            float squareDamage = polygon * (1f + skills.chainPolygonBonusPerHit);
+            Check(Mathf.Approximately(skills.CurrentChainDamage, damage), "Chain attack bonus mismatch");
+            Check(PlayerCombatSkills.PolygonMultiplier(2, 0.2f) == 0f, "Two hits enabled polygon");
+            for (int hits = 3; hits <= 6; hits++)
+                Check(Mathf.Approximately(PlayerCombatSkills.PolygonMultiplier(hits, 0.2f), 1f + 0.2f * (hits - 3)),
+                    "Polygon bonus mismatch at " + hits);
+            manager.Stats.SetModifier("CombatChecks", new StatValues { criticalChance = 100, skillDamage = 50 });
+            Check(line[0].ReceivePlayerAttack(true) && line[0].CurrentHealth == data.maxHealth - 1f,
+                "Normal knife scaled with bonus or critical chance");
+            manager.Stats.SetModifier("CombatChecks", new StatValues { criticalChance = -100, skillDamage = 3 });
+            line[0].Init();
+            Check(line[0].ReceivePlayerAttack(false) && Mathf.Abs(line[0].CurrentHealth - (data.maxHealth - stats.meleeDamage)) < 0.01f,
+                "Skill bonus leaked into normal melee");
+            line[0].Init();
             int before = manager.knifeNum;
             Check((bool)Call(skills, "TryUseChain"), "Unlocked chain unusable");
             Check(!(bool)Call(skills, "TryUseChain"), "Cooldown ignored");
@@ -202,7 +219,6 @@ public static class CombatSkillChecks
             for (int i = 0; i < 200 && knife.gameObject.activeSelf; i++)
             { Call(knife, "FixedUpdate"); Physics2D.SyncTransforms(); }
             Check(!knife.gameObject.activeSelf && manager.knifeNum == before, "Chain failed to return one knife");
-            float damage = manager.Stats.Current.throwDamage * skills.throwDamageMultiplier;
             for (int i = 0; i < 7; i++)
             {
                 float expected = i < 6 ? damage * Mathf.Pow(skills.bounceDamageRetention, i) : 0f;
@@ -230,9 +246,9 @@ public static class CombatSkillChecks
             var seen = new HashSet<Enemy>();
             Vector2 start = Origin + new Vector2(0, data.centerOffset.y);
             Physics2D.SyncTransforms();
-            area.Invoke(null, new object[] { start, Vector2.right, 8f, 70f, 2.5f, seen });
+            area.Invoke(null, new object[] { start, Vector2.right, 8f, 70f, skills.CurrentHeavyDamage, seen });
             Check(seen.Count == 1 && line[1].CurrentHealth == data.maxHealth, "Heavy attack crossed wall / hit duplicate colliders");
-            Check(Mathf.Abs((data.maxHealth - line[0].CurrentHealth) - manager.Stats.Current.meleeDamage * 2.5f) < 0.02f,
+            Check(Mathf.Abs((data.maxHealth - line[0].CurrentHealth) - (stats.meleeDamage * skills.heavyDamageMultiplier + stats.skillDamage)) < 0.02f,
                 "Heavy damage multiplier / collider deduplication mismatch");
 
             // 타격 당시 위치로 닫힌 영역을 만들고 확대된 영역에도 같은 피해를 준다.
@@ -250,7 +266,7 @@ public static class CombatSkillChecks
             Check(inside.CurrentHealth == data.maxHealth, "Polygon fired before chain finished");
             typeof(Knife).GetField("remainingBounces", Private).SetValue(knife, 0);
             Call(knife, "HitChainEnemy", corners[3]);
-            Check(Mathf.Abs(inside.CurrentHealth - (data.maxHealth - skills.CurrentChainPolygonDamage)) < 0.01f,
+            Check(Mathf.Abs(inside.CurrentHealth - (data.maxHealth - squareDamage)) < 0.01f,
                 "Polygon fixed damage / collider deduplication failed");
             Check(outside.CurrentHealth == data.maxHealth, "Polygon hit outside target");
             Check(inside.IsStunned && expandedEdge.IsStunned && !outside.IsStunned, "Polygon stun did not match damage region");
@@ -265,15 +281,15 @@ public static class CombatSkillChecks
                 "Stun left the pending attack/warning active");
             inside.Init();
             Check(!inside.IsStunned, "Pooled enemy retained stun");
-            inside.ReceivePlayerFixedDamage(skills.CurrentChainPolygonDamage);
-            Check(Mathf.Abs(expandedEdge.CurrentHealth - (data.maxHealth - skills.CurrentChainPolygonDamage)) < 0.01f,
+            inside.ReceivePlayerFixedDamage(squareDamage);
+            Check(Mathf.Abs(expandedEdge.CurrentHealth - (data.maxHealth - squareDamage)) < 0.01f,
                 "Expanded polygon visual and damage region disagree");
             var burst = UnityEngine.Object.FindObjectsByType<ChainPolygonBurst>(FindObjectsSortMode.None)
                 .First(e => Vector2.Distance(e.transform.position, zone + new Vector2(2, 2) + data.centerOffset) < 0.02f);
             Check(Mathf.Abs(burst.GetComponent<MeshFilter>().sharedMesh.bounds.size.x - 4f * skills.chainPolygonScale) < 0.01f,
                 "Polygon visual was not scaled around its center");
             Call(knife, "FinishChain");
-            Check(Mathf.Abs(inside.CurrentHealth - (data.maxHealth - skills.CurrentChainPolygonDamage)) < 0.01f,
+            Check(Mathf.Abs(inside.CurrentHealth - (data.maxHealth - squareDamage)) < 0.01f,
                 "Polygon resolved more than once");
 
             Vector2 triangleZone = Origin + Vector2.up * 100;
@@ -292,7 +308,7 @@ public static class CombatSkillChecks
             Call(knife, "HitChainEnemy", triangle[0]); Call(knife, "HitChainEnemy", triangle[1]);
             typeof(Knife).GetField("remainingBounces", Private).SetValue(knife, 0);
             Call(knife, "HitChainEnemy", triangle[2]);
-            Check(Mathf.Abs(triangleInside.CurrentHealth - (data.maxHealth - skills.CurrentChainPolygonDamage)) < 0.01f,
+            Check(Mathf.Abs(triangleInside.CurrentHealth - (data.maxHealth - polygon)) < 0.01f,
                 "Exactly three targets did not produce one triangle hit");
             Check(triangleOutside.CurrentHealth == data.maxHealth, "Triangle damaged outside target");
 

@@ -7,7 +7,9 @@ public struct StatValues
 {
     public float maxHealth;
     public float meleeDamage;
-    public float throwDamage;
+    [UnityEngine.Serialization.FormerlySerializedAs("throwDamage")]
+    [Tooltip("모아 베기, 연쇄 투척, 도형 폭발에 더하는 스킬 공격력입니다.")]
+    public float skillDamage;
     [Tooltip("피해 감소율(%). 최종값은 0~80으로 제한됩니다.")]
     public float defence;
     public float criticalChance;
@@ -18,7 +20,7 @@ public struct StatValues
 
     public static StatValues Default => new StatValues
     {
-        maxHealth = 100, meleeDamage = 5, throwDamage = 1, defence = 50,
+        maxHealth = 100, meleeDamage = 5, skillDamage = 0, defence = 50,
         criticalChance = 50, criticalMultiplier = 2, moveSpeed = 5, attackInterval = 0.5f
     };
 
@@ -28,7 +30,7 @@ public struct StatValues
         {
             maxHealth = a.maxHealth + b.maxHealth,
             meleeDamage = a.meleeDamage + b.meleeDamage,
-            throwDamage = a.throwDamage + b.throwDamage,
+            skillDamage = a.skillDamage + b.skillDamage,
             defence = a.defence + b.defence,
             criticalChance = a.criticalChance + b.criticalChance,
             criticalMultiplier = a.criticalMultiplier + b.criticalMultiplier,
@@ -42,7 +44,7 @@ public struct StatValues
         var result = this;
         result.maxHealth = Mathf.Max(1, maxHealth);
         result.meleeDamage = Mathf.Max(0, meleeDamage);
-        result.throwDamage = Mathf.Max(0, throwDamage);
+        result.skillDamage = Mathf.Max(0, skillDamage);
         result.defence = Mathf.Clamp(defence, 0, 80);
         result.criticalChance = Mathf.Clamp(criticalChance, 0, 100);
         result.criticalMultiplier = Mathf.Max(1, criticalMultiplier);

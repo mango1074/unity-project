@@ -18,6 +18,7 @@ MonoBehaviour:
   EnemyDesc: "\uAC00\uAE4C\uC774 \uC628 \uD50C\uB808\uC774\uC5B4\uB97C \uAC10\uC9C0\uD558\uBA74
     4x4 \uACBD\uACE0 \uD6C4 \uC790\uD3ED\uD569\uB2C8\uB2E4."
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
+  combatSkillReward: 0
   speed: 3
   maxHealth: 20
   damage: 10
@@ -30,9 +31,6 @@ MonoBehaviour:
   attackDur: 0.2
   attackEnd: 1
   deathDrops:
-  - item: {fileID: 11400000, guid: 3330fcc41c0944a499ea73db9861c402, type: 2}
-    chancePercent: 70
-    quantity: 1
   - item: {fileID: 11400000, guid: 379a747c647120342bd0b6348e8f7288, type: 2}
     chancePercent: 100
     quantity: 2

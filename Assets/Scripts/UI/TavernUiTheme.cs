@@ -6,12 +6,9 @@ using UnityEngine.UI;
 public static class TavernUiTheme
 {
     internal const string MainScenePath = "Assets/Scenes/정은기.unity";
-    private static readonly string[] ScenePaths =
-    {
-        MainScenePath,
-        "Assets/Scenes/최이준.unity",
-        "Assets/Scenes/김민규.unity"
-    };
+    private const string IntegratedScenePath = "Assets/Scenes/통합씬.unity";
+    // 두 씬은 같은 마을·가게 규칙을 사용하지만 저장 경로는 구분한다.
+    public static bool IsMainScene(string path) => path == MainScenePath || path == IntegratedScenePath;
     private const string ResourcePath = "TavernUI/";
     private static readonly Vector2 ReferenceResolution = new Vector2(1280, 800);
 
@@ -28,8 +25,9 @@ public static class TavernUiTheme
     private static Sprite parchment, dark, button, inset, emblem, garnish, cornerHerbs;
 
     public static bool Active => Supports(SceneManager.GetActiveScene().path);
-    internal static bool SuppressWorldGuideLabels => SceneManager.GetActiveScene().path == MainScenePath;
-    internal static bool Supports(string scenePath) => System.Array.IndexOf(ScenePaths, scenePath) >= 0;
+    internal static bool SuppressWorldGuideLabels => IsMainScene(SceneManager.GetActiveScene().path);
+    internal static bool Supports(string scenePath) => IsMainScene(scenePath) ||
+        scenePath == "Assets/Scenes/최이준.unity" || scenePath == "Assets/Scenes/김민규.unity";
     public static Sprite Emblem => Active ? emblem ??= Resources.Load<Sprite>(ResourcePath + "Emblem") : null;
     public static Sprite Garnish => Active ? garnish ??= Resources.Load<Sprite>(ResourcePath + "Garnish") : null;
 
@@ -59,7 +57,7 @@ public static class TavernUiTheme
 
         foreach (GameObject root in roots)
         {
-            if (scene.path == MainScenePath) HideWorldGuideLabels(root);
+            if (IsMainScene(scene.path)) HideWorldGuideLabels(root);
 
             foreach (var scaler in root.GetComponentsInChildren<CanvasScaler>(true))
                 ConfigureCanvas(scaler);

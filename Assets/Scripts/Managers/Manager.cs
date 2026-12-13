@@ -18,7 +18,6 @@ public class Manager : MonoBehaviour
     public bool isAttacking = false;
     public float knifeDistance;
     public float knifeDamage;
-    public float knifeThrowDamage;
 
     [Header("# Interact Info")]
     public bool isInteracting = false;

@@ -60,6 +60,14 @@ public class EquipmentManager : MonoBehaviour
         TryEquipInventoryStack(ownedSlot, slotIndex);
     }
 
+    // Shift + 클릭은 빈 칸에만 장착한다. 일반 장착의 교체 동작은 그대로 둔다.
+    internal bool TryQuickEquip(InventorySlot stack)
+    {
+        if (!CanEquip(stack?.item, out int index) || equippedItems[index] != null ||
+            !inventoryManager.items.Contains(stack)) return false;
+        return TryEquipInventoryStack(stack, index);
+    }
+
     private bool TryEquipInventoryStack(InventorySlot ownedSlot, int slotIndex)
     {
         if (ownedSlot == null || ownedSlot.count <= 0) return false;

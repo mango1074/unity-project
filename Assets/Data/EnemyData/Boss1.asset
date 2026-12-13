@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5ee25824b7ce1ab46b69a40ac1fd6485, type: 3}
+  m_Script: {fileID: 11500000, guid: f54b3495bebe43708cce3c66863d319b, type: 3}
   m_Name: Boss1
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  m_EditorClassIdentifier: Assembly-CSharp::Boss1Data
   kind: 1
   EnemyId: 3
   EnemyName: "\uCE7C \uB4E0 \uC880\uBE44"
@@ -19,32 +19,23 @@ MonoBehaviour:
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
   combatSkillReward: 1
   speed: 5
-  maxHealth: 100
-  damage: 10
+  maxHealth: 150
+  damage: 20
   contactDamage: 10
   contactDamageInterval: 0.75
   detectRange: 7
   AttackRange: 3
   centerOffset: {x: 0, y: -0.3}
-  attackReady: 0.5
+  attackReady: 0.3
   attackDur: 0.05
   attackEnd: 1
   deathDrops:
-  - item: {fileID: 11400000, guid: 81a5e9286549feb4aa871b90c4a1b28e, type: 2}
-    chancePercent: 100
-    quantity: 1
-  - item: {fileID: 11400000, guid: 54897f953dfa5d54f92e13bee08e0b36, type: 2}
-    chancePercent: 100
-    quantity: 1
-  - item: {fileID: 11400000, guid: 05f79684db0e4444fb34333bc4b15393, type: 2}
-    chancePercent: 100
-    quantity: 1
   - item: {fileID: 11400000, guid: 6f3c30e60cf555d41b5940b421ff9d10, type: 2}
     chancePercent: 100
-    quantity: 1
-  - item: {fileID: 11400000, guid: ff4a667fdb8a1b34bbecf2014fd900aa, type: 2}
-    chancePercent: 80
     quantity: 1
   - item: {fileID: 11400000, guid: a320f9404f3c4fa46aaf13def5bc7861, type: 2}
     chancePercent: 100
     quantity: 3
+  forwardBladeDamageMultiplier: 1
+  crossBladeDamageMultiplier: 1.5
+  landingDamageMultiplier: 1
