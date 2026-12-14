@@ -41982,7 +41982,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossMeteorArena
   size: {x: 25, y: 23}
-  ground: {fileID: 0}
+  ground: {fileID: 1562749418}
   wallLayers:
     serializedVersion: 2
     m_Bits: 128
