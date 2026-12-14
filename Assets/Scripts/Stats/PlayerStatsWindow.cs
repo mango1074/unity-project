@@ -244,7 +244,7 @@ public class PlayerStatsWindow : MonoBehaviour
                 if (seconds <= 0) continue;
                 if (text.Length > 0) text.AppendLine();
                 text.Append(effect.food.itemName).Append("  ·  ").Append(Mathf.CeilToInt(seconds)).AppendLine("초");
-                var b = effect.bonus;
+                var b = effect.Bonus(consumer.ActiveGrade(effect));
                 AppendBonus(text, "최대 체력", b.maxHealth);
                 AppendBonus(text, "근접", b.meleeDamage);
                 AppendBonus(text, "스킬 공격력", b.skillDamage);

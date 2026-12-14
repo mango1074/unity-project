@@ -626,6 +626,22 @@ public class RecipeBookUI : MonoBehaviour
                     : "레시피를 획득하면 재료와 조리 순서를 확인할 수 있습니다.";
         }
 
+        if (detailDescription != null && GameplayTestSettings.UsesRestaurantProgression)
+        {
+            detailDescription.text = recipe?.ResultItem?.itemId switch
+            {
+                1041 => "도마와 화로를 구매하면 자동으로 배웁니다.",
+                1051 => "오븐을 구매하면 자동으로 배웁니다.",
+                1047 => "프라이팬을 구매하면 자동으로 배웁니다.",
+                1053 or 1002 or 1046 => "냄비를 구매하면 자동으로 배웁니다.",
+                _ => RecipeBookManager.KitchenLock(recipe) is string rank
+                    ? recipeBookManager?.HasResearchedIngredient(recipe) == true
+                        ? $"연구 완료 · {rank} · 승급 시 자동으로 배웁니다."
+                        : $"{rank} · 개인 방에서 재료를 두 가지 방법으로 관찰하세요."
+                    : "개인 방에서 몬스터 재료를 두 가지 방법으로 관찰하세요."
+            };
+        }
+
         if (detailMastery != null)
         {
             detailMastery.text = "숙련도\n???";
@@ -673,8 +689,23 @@ public class RecipeBookUI : MonoBehaviour
         int cookCount = recipeBookManager.GetCookCount(recipe);
         DishGradeChances chances = recipeBookManager.GetGradeChances(recipe);
 
+        if (FirstDayTutorial.GuidedGrill(recipe))
+        {
+            int remaining = 3 - GameSaveManager.Instance.Discoveries.GuidedGrills;
+            detailMastery.text = $"첫 영업 연습 · {remaining}접시 남음\n\n적정 구간에 꺼내면 중급 이상\n조금 늦으면 하급\n완전히 태우면 실패";
+            return;
+        }
+
+        bool assisted = CookingRecipeIngredients.HasTimingAssist;
+        if (assisted)
+        {
+            chances.medium += chances.low;
+            chances.low = chances.failed;
+            chances.failed = 0f;
+        }
+        string timing = assisted ? "첫 승급 전 · 적정 조리 기준" : "적정 조리 기준";
         detailMastery.text =
-            $"숙련도  {mastery:0.#} / 100     ·     제작 {cookCount}회\n\n" +
+            $"숙련도  {mastery:0.#} / 100     ·     제작 {cookCount}회\n{timing}\n" +
             $"최상  ★★★★★     {chances.best:0.#}%\n" +
             $"상급  ★★★★☆     {chances.high:0.#}%\n" +
             $"중급  ★★★☆☆     {chances.medium:0.#}%\n" +

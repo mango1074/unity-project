@@ -42,9 +42,10 @@ MonoBehaviour:
     moveSpeed: 0
     attackInterval: 0
   equipmentUtility:
+    qualityPoints: 2
     gatheringSpeed: 0
     gatheringYield: 0
-    cookingWindow: 0.016
+    cookingWindow: 0.018
     heatTolerance: 2
     monsterYieldChance: 0
   enhancementBase: {fileID: 0}

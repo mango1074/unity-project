@@ -34,13 +34,13 @@ MonoBehaviour:
   defenceBonus: 0
   equipmentBonus:
     maxHealth: 5
-    meleeDamage: 3
+    meleeDamage: 2
     skillDamage: 3
     defence: 0
-    criticalChance: 20
+    criticalChance: 12
     criticalMultiplier: 0
     moveSpeed: 0
-    attackInterval: -0.1
+    attackInterval: -0.05
   equipmentUtility:
     gatheringSpeed: 0
     gatheringYield: 0

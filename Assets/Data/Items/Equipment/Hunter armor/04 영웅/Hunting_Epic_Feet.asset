@@ -33,13 +33,13 @@ MonoBehaviour:
   equipmentVisualScale: {x: 1, y: 1}
   defenceBonus: 0
   equipmentBonus:
-    maxHealth: 18
-    meleeDamage: 4
+    maxHealth: 32
+    meleeDamage: 3
     throwDamage: 1
     defence: 4
     criticalChance: 0
     criticalMultiplier: 0
-    moveSpeed: 0.4
+    moveSpeed: 0.75
     attackInterval: 0
   equipmentUtility:
     gatheringSpeed: 0

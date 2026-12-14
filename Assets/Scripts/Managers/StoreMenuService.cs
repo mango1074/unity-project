@@ -88,7 +88,7 @@ public partial class StoreManager
         var data = new StoreMenuServiceSave
         {
             intakePaused = IsOrderIntakePaused,
-            openHour = PlannedOpenHour, closeHour = PlannedCloseHour, lastServiceDate = lastServiceDate
+            openHour = scheduledOpenHour ?? openHour, closeHour = scheduledCloseHour ?? closeHour, lastServiceDate = lastServiceDate
         };
         foreach (var pair in menuBatches)
         {

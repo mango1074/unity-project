@@ -197,8 +197,8 @@ public partial class StoreExpansionManager
         foreach (var recipe in book.Database.Recipes)
         {
             if (recipe == null || !book.IsUnlocked(recipe) ||
-                !expansionContracts.Accepts(contract, recipe.ResultItem, DishGrade.Best)) continue;
-            if (contract.deliveryKind == ExpansionDeliveryKind.DifferentMonsterDishes &&
+                !AcceptsNewDelivery(contract, recipe.ResultItem, DishGrade.Best)) continue;
+            if (RequiresVariety(contract) &&
                 deliveredDishes.Exists(x => x.itemId == recipe.ResultItem.itemId)) continue;
             result.Add(recipe);
         }

@@ -44,6 +44,17 @@ public class EnemySpawnSequence : MonoBehaviour
             pool.TryGetEnemyData(enemyPoolIndex, out data);
             if (data != null) kind = data.kind;
         }
+        // 첫 채집 구간의 일반 소환만 교체한다. 보스 웨이브는 별도 소환기를 쓴다.
+        if (FirstDayTutorial.Hunting && data != null && (data.EnemyId == 2 || data.EnemyId == 4 || data.EnemyId == 6))
+        {
+            for (int i = 0; i < pool.prefabs.Length; i++)
+            {
+                if (!pool.TryGetEnemyData(i, out var basic) || basic.EnemyId != 1) continue;
+                data = basic;
+                kind = basic.kind;
+                break;
+            }
+        }
         if (!pool.TryGetEnemyPrefab(kind, data, out _))
         {
             Debug.LogError("소환할 적의 종류와 이름을 선택하고, 해당 프리팹을 PoolManager에 등록하세요.", this);

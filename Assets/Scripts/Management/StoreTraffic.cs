@@ -43,10 +43,25 @@ internal static class StoreTraffic
 
     internal static float IntervalMultiplier(float rating) => Mathf.Lerp(1.2f, 0.8f, Mathf.Clamp01(rating / 10f));
 
+    // Preserve the original pace for scenes without restaurant progression.
+    internal static int ServiceRank => GameplayTestSettings.UsesRestaurantProgression &&
+        DailyReportManager.Instance?.RankCatalog != null ? DailyReportManager.Instance.RankIndex : -1;
+
+    internal static float BasePatience(float fallback) => ServiceRank switch
+    {
+        0 => 60f, 1 => 55f, 2 => 50f, >= 3 => 45f, _ => fallback
+    };
+
     internal static Vector2 VisitRange(int hour, float rating)
     {
-        var seconds = RushPeriodAt(hour).HasValue
-            ? new Vector2(3f, 5f) : new Vector2(7f, 10f);
+        bool rush = RushPeriodAt(hour).HasValue;
+        var seconds = ServiceRank switch
+        {
+            0 => rush ? new Vector2(8f, 12f) : new Vector2(12f, 16f),
+            1 => rush ? new Vector2(6f, 9f) : new Vector2(10f, 14f),
+            2 => rush ? new Vector2(4f, 7f) : new Vector2(8f, 11f),
+            _ => rush ? new Vector2(3f, 5f) : new Vector2(7f, 10f)
+        };
         return seconds * IntervalMultiplier(rating);
     }
 

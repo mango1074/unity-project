@@ -220,13 +220,14 @@ internal sealed class StatJournalOverview
                 var card = cards[count++];
                 if (hovered == card && card.Effect != effect) ClearHover();
                 card.Effect = effect;
+                card.Grade = consumer.ActiveGrade(effect);
                 card.Root.gameObject.SetActive(true);
                 card.Icon.sprite = effect.food.icon != null ? effect.food.icon : icons[11];
                 card.Icon.enabled = card.Icon.sprite != null;
                 card.Title.text = effect.food.itemName;
                 card.Time.text = $"{Mathf.CeilToInt(seconds)}초";
                 card.Fill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                    FoodTrackWidth * Mathf.Clamp01(seconds / effect.DurationSeconds));
+                    FoodTrackWidth * Mathf.Clamp01(seconds / effect.Duration(card.Grade)));
             }
         }
 
@@ -267,12 +268,12 @@ internal sealed class StatJournalOverview
     {
         if (card.Effect == null || !card.Root.gameObject.activeInHierarchy) return;
         hovered = card;
-        tipTitle.text = card.Effect.food.itemName;
+        tipTitle.text = $"{card.Effect.SlotName} · {card.Effect.food.itemName} ({DishGradeUtility.GetName(card.Grade)})";
         var details = new StringBuilder();
         int written = 0;
         for (int i = 0; i < StatNames.Length; i++)
         {
-            string change = Signed(i, StatAt(card.Effect.bonus, i));
+            string change = Signed(i, StatAt(card.Effect.Bonus(card.Grade), i));
             if (change.Length == 0) continue;
             if (written > 0) details.Append(written % 2 == 0 ? "\n" : "   ·   ");
             details.Append(StatNames[i]).Append(' ').Append(change);
@@ -385,6 +386,7 @@ internal sealed class StatJournalOverview
         internal Image Icon, Fill;
         internal Text Title, Time;
         internal FoodBuffData Effect;
+        internal DishGrade Grade;
     }
 }
 

@@ -20,7 +20,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 72f5e1e14598f25b53ffea179d4fe9d7, type: 3}
   recipeToUnlock: {fileID: 0}
   effectType: 1
-  price: 780
+  price: 1350
   heal: 0
   effectRate: 0
   heatProfile: 0

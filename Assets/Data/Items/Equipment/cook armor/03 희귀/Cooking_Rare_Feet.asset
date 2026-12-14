@@ -42,6 +42,7 @@ MonoBehaviour:
     moveSpeed: 0.4
     attackInterval: 0
   equipmentUtility:
+    restaurantSpeed: 0.35
     gatheringSpeed: 0
     gatheringYield: 0
     cookingWindow: 0.022

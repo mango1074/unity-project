@@ -12,6 +12,8 @@ public class TutorialPanel : MonoBehaviour
 
     private Canvas canvas;
     private RectTransform card, strip, arrow;
+    private GameObject finishButton;
+    internal void ShowFinish(bool visible) => finishButton.SetActive(visible);
     private GameObject skipButton;
     private Text progress, title, detail, stripText;
     private Transform target;
@@ -29,6 +31,7 @@ public class TutorialPanel : MonoBehaviour
 
     internal void Show(string progressText, string titleText, string detailText, Transform newTarget)
     {
+        progress.gameObject.SetActive(!finishButton.activeSelf);
         progress.text = progressText ?? string.Empty;
         skipButton.SetActive(progressText != null);
         title.text = titleText;
@@ -41,6 +44,7 @@ public class TutorialPanel : MonoBehaviour
 
     internal void ShowDone(string titleText)
     {
+        ShowFinish(false);
         title.text = $"완료!  {titleText}";
         title.color = DoneColor;
         detail.text = string.Empty;
@@ -140,6 +144,20 @@ public class TutorialPanel : MonoBehaviour
         skipLabel.alignment = TextAnchor.MiddleCenter;
         skipLabel.text = "건너뛰기";
         TavernUiTheme.SkinButton(button);
+
+        var finish = Box("FinishDinner", card, new Vector2(120, 32));
+        finishButton = finish.gameObject;
+        var finishRect = finish.rectTransform;
+        finishRect.anchorMin = finishRect.anchorMax = finishRect.pivot = new Vector2(0, 1);
+        finishRect.anchoredPosition = new Vector2(18, -10);
+        var close = finishButton.AddComponent<Button>();
+        close.navigation = new Navigation { mode = Navigation.Mode.None };
+        close.onClick.AddListener(() => StoreManager.Instance?.FinishFirstDinner());
+        var caption = Label("Label", finishRect, 20, 0, 0, 120, 32);
+        caption.text = "정상 마감";
+        caption.alignment = TextAnchor.MiddleCenter;
+        TavernUiTheme.SkinButton(close);
+        ShowFinish(false);
 
         Image stripImage = Box("Strip", transform, new Vector2(0f, StripHeight));
         strip = stripImage.rectTransform;

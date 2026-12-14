@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: TomatoSoupBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 7ad8f33a3a78df54d8b1a6280f7965cd, type: 2}
-  healAmount: 25
-  duration: 60
+  healAmount: 32
+  duration: 90
   bonus:
-    maxHealth: 0
+    maxHealth: 15
     meleeDamage: 0
     throwDamage: 0
     defence: 6

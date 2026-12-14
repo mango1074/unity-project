@@ -96,6 +96,57 @@ public class FirstDayTutorial : MonoBehaviour
 
     public bool IsRunning => index >= 0;
 
+    private static FirstDayTutorial current;
+    internal static bool Guided => current != null && current.IsRunning && current.RestaurantProgression &&
+        IsFirstDay && TavernUiTheme.IsMainScene(current.gameObject.scene.path);
+    internal static bool BuyingBasics => Guided && current.activeSteps[current.index].goal == Goal.BuyTools &&
+        StoreExpansionManager.Instance != null && StoreExpansionManager.Instance.PurchasedCookingToolCount < current.requiredTools;
+    internal static bool FirstService => Guided && Report != null && Report.CompletedServiceDays == 0;
+    internal static bool FirstGuest => FirstService && Report.LifetimeSales == 0;
+    internal static bool GuidedGrill(CookingRecipe dish) => FirstService && dish != null && dish == current.recipe &&
+        GameSaveManager.Instance?.Discoveries.GuidedGrills < 3;
+    internal static bool Hunting => Guided && current.activeSteps[current.index].goal == Goal.ResearchSpecimen &&
+        GameSaveManager.Instance?.Discoveries.FirstHuntCompleted == false;
+
+    private int FangCount
+    {
+        get
+        {
+            int count = inventory.ItemHolder?.HeldItem?.itemId == 3103 ? 1 : 0;
+            foreach (var slot in inventory.items)
+                if (slot?.item?.itemId == 3103) count += slot.count;
+            return count;
+        }
+    }
+
+    internal static bool NeedsDrop(int id)
+    {
+        if (!Hunting) return false;
+        if (id == 3103) return current.FangCount < 2;
+        return id == 3000 && current.Count(current.Ingredient) < current.ingredientCount;
+    }
+
+    // 저장 시 진행 중이던 영업을 복원할 때 이미 사용한 재료를 다시 요구하지 않는다.
+    private int ResumeStep()
+    {
+        if (!RestaurantProgression || StoreManager.Instance == null ||
+            StoreExpansionManager.Instance == null || StoreExpansionManager.Instance.PurchasedCookingToolCount < requiredTools) return 0;
+        var store = StoreManager.Instance;
+        Goal resume;
+        if (Report?.CompletedServiceDays > 0)
+        {
+            sleepCountBeforeSettlement = TimeManager.Instance.CompletedSleeps;
+            resume = Goal.Sleep;
+        }
+        else if (Report?.LifetimeSales > 0 || store.ServiceEndedToday) resume = Goal.Settle;
+        else if (store.IsStoreOpen) resume = Goal.Serve;
+        else if (GameSaveManager.Instance.Discoveries.FirstHuntCompleted && !store.DailyMenuConfirmed)
+            resume = Goal.PrepareTrial;
+        else if (store.DailyMenuConfirmed) resume = Goal.OpenStore;
+        else return 0;
+        return Mathf.Max(0, Array.FindIndex(activeSteps, step => step.goal == resume));
+    }
+
     private static DailyReportManager Report => DailyReportManager.Instance;
     private Transform Player => Manager.Instance != null && Manager.Instance.player != null ? Manager.Instance.player.transform : null;
     private Item Dish => recipe.ResultItem;
@@ -122,7 +173,8 @@ public class FirstDayTutorial : MonoBehaviour
         researchStart = !RestaurantProgression && RecipeBookManager.Instance?.RequiresResearch(recipe) == true;
         activeSteps = RestaurantProgression ? BuildRestaurantSteps() : researchStart ? BuildResearchSteps() : steps;
         panel = TutorialPanel.Create(transform, Skip);
-        for (index = 0; index < activeSteps.Length; index++)
+        current = this;
+        for (index = ResumeStep(); index < activeSteps.Length; index++)
         {
             BeginStep();
             if (IsDone(activeSteps[index].goal)) continue;
@@ -141,7 +193,7 @@ public class FirstDayTutorial : MonoBehaviour
         ReleaseClock();
         ProtectRating(false);
         panel.Show(null, endTitle, RestaurantProgression
-            ? "낮에는 사냥·채집과 새 재료 연구, 저녁에는 요리 판매, 밤에는 수면! 연구한 재료는 다시 연구하지 않아도 돼요." : endDetail, null);
+            ? "대장간에서 송곳니 2개와 200원으로 흉갑을 만드세요. E 수첩의 가게 경영에서 다음 성장 목표를 확인할 수 있어요." : endDetail, null);
         float closeAt = Time.time + 10f;
         while (Time.time < closeAt) yield return null;
         panel.Close();
@@ -168,6 +220,7 @@ public class FirstDayTutorial : MonoBehaviour
 
     private void OnDisable()
     {
+        if (current == this) current = null;
         StopAllCoroutines();
         index = -1;
         if (panel != null) panel.Close();
@@ -264,13 +317,13 @@ public class FirstDayTutorial : MonoBehaviour
 
     private Step[] BuildRestaurantSteps() => new[]
     {
-        new Step(Goal.BuyTools, "시작 자금으로 도구 사기", $"시작 자금은 1,000원이에요. {ManagementLocation}을 클릭하고 설비 구매에서 도마(300원)와 화로(600원)를 사세요."),
+        new Step(Goal.BuyTools, "시작 자금으로 도구 사기", $"시작 자금은 1,000원이에요. {ManagementLocation}을 클릭하고 설비 구매에서 화로(600원)와 도마(300원)를 사세요."),
         new Step(Goal.LeaveStore, "재료를 찾아 밖으로", "WASD로 이동해 가게 아래쪽 문으로 나가세요. 첫 준비 중에는 시간이 흐르지 않아요."),
-        new Step(Goal.ResearchSpecimen, "사냥해서 밤빛 버섯 모으기", "동굴의 첫 좀비를 잡고 떨어진 밤빛 버섯을 3개 모으세요. 좌클릭 베기 · 우클릭 칼 던지기 · 재료에 몸이 닿으면 자동 획득"),
+        new Step(Goal.ResearchSpecimen, "사냥해서 밤빛 버섯 모으기", "좀비 3마리에게서 밤빛 버섯 3개와 장비용 송곳니 2개를 모으세요. 좌클릭 베기 · 우클릭 투척 · 닿으면 자동 획득"),
         new Step(Goal.PrepareTrial, "새 재료 연구하기", "가게 개인 방의 연구대를 누르세요. 밤빛 버섯의 서로 다른 관찰 두 가지를 마치면 관련 요리가 모두 영구 해금돼요. 재료는 소모되지 않아요."),
         new Step(Goal.Cook, "첫 몬스터 요리 만들기", $"I로 인벤토리를 열고 밤빛 버섯을 {(inventory.UsesCursorSelection ? "휠 클릭" : "좌클릭")}해 손에 드세요. 화로를 눌러 가열하고 게이지가 표시 구간에 들어오면 다시 클릭해 꺼내세요."),
         new Step(Goal.ConfirmMenu, "오늘의 메뉴 확정하기", "E 수첩의 레시피북에서 밤빛 버섯구이를 오늘의 메뉴로 등록하고 확정하세요. 준비가 끝나면 첫 저녁 영업 시간으로 이동해요."),
-        new Step(Goal.OpenStore, "저녁 영업 시작", "가게 안으로 들어가 손님을 기다리세요."),
+        new Step(Goal.OpenStore, "저녁 영업 시작", "17~20시 첫 영업이에요. 가게에 들어가 첫 손님을 기다리세요."),
         new Step(Goal.Serve, "첫 손님에게 서빙하기", "밤빛 버섯구이를 손에 들고 주문한 손님의 자리를 좌클릭하세요. 요리 가격과 품질에 따라 돈을 받아요."),
         new Step(Goal.Settle, "첫 영업 마무리", "마감까지 남은 재료로 요리하고 판매하세요. 손님이 떠나면 정산표를 확인하세요."),
         new Step(Goal.Sleep, "침대에서 다음 날 준비", "개인 방 침대를 눌러 6시간 이상 자세요. 18시간 이상 깨어 있으면 이동·채집 속도가 20% 느려져요. 다음 날도 낮 사냥, 저녁 영업을 이어가세요.")
@@ -280,6 +333,20 @@ public class FirstDayTutorial : MonoBehaviour
     {
         stepStartedAt = Time.time;
         itemsBeforePickUp = CountAllItems();
+        if (BuyingBasics)
+        {
+            // 구 버전에서 자금을 먼저 써 버린 저장 파일도 안내를 계속할 수 있게 한다.
+            var wallet = MoneyManager.Instance;
+            var store = StoreExpansionManager.Instance;
+            int required = 0;
+            for (int i = 0; i < requiredTools; i++)
+                if (!store.IsCookingToolPurchased(i)) required += store.GetCookingTool(i)?.Price ?? 0;
+            if (wallet != null && wallet.CurrentMoney < required)
+            {
+                wallet.AddMoney(required - wallet.CurrentMoney);
+                GameSaveManager.Instance?.SetNotice("첫 설비 구입에 부족한 금액을 지원받았어요.");
+            }
+        }
         if (activeSteps[index].goal == Goal.Settle)
             sleepCountBeforeSettlement = TimeManager.Instance.CompletedSleeps;
         if (RestaurantProgression && activeSteps[index].goal == Goal.OpenStore)
@@ -304,6 +371,7 @@ public class FirstDayTutorial : MonoBehaviour
                 detail = detail.Replace("{0}", ScrollSlotHint);
                 break;
             case Goal.ResearchSpecimen:
+                if (Guided) detail = $"밤빛 버섯 {Count(Ingredient)}/{ingredientCount}개  ·  마수 송곳니 {FangCount}/2개\n좀비를 잡고 떨어진 재료에 닿으세요. 좌클릭 베기 · 우클릭 투척";
                 target = RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
                 break;
             case Goal.TakeIngredient: target = ingredientChest; break;
@@ -312,18 +380,45 @@ public class FirstDayTutorial : MonoBehaviour
                 target = bedroom != null ? bedroom.transform : storeEntrance;
                 break;
             case Goal.PrepareTrial:
+                if (Guided && Count(Ingredient) == 0)
+                {
+                    detail = "연구용 밤빛 버섯을 다시 챙기세요. 동굴의 좀비에게서 얻을 수 있어요.";
+                    target = NearestPickUp() ?? HuntTarget();
+                    break;
+                }
                 var desk = FindAnyObjectByType<RecipeResearchDesk>();
                 target = desk != null ? desk.transform : storeEntrance;
                 break;
             case Goal.Gather: target = NearestGatherable(); break;
-            case Goal.BuyTools: target = managementNpc; break;
+            case Goal.BuyTools:
+                target = managementNpc;
+                if (BuyingBasics && StoreExpansionManager.Instance.PurchasedCookingToolCount == 1)
+                    detail = "설비 구매에서 도마(300원)를 구매하세요. 두 설비를 갖춘 뒤 강화할 수 있어요.";
+                break;
             case Goal.Cook: target = CookTarget(ref detail); break;
             case Goal.OpenStore: target = IsInStore ? null : storeEntrance; break;
-            case Goal.Serve: target = ServeTarget(ref detail); break;
+            case Goal.Serve:
+                target = ServeTarget(ref detail);
+                if (FirstGuest && StoreManager.Instance.IsOrderIntakePaused)
+                    detail = "수첩에서 오늘의 메뉴를 열고 주문 접수를 재개하세요.";
+                if (FirstService && StoreManager.Instance.MayFinishFirstDinner())
+                    detail = "재료가 떨어졌어요. 정상 마감하거나 버섯을 더 모아 오세요.";
+                break;
+            case Goal.Settle:
+                if (FirstService)
+                {
+                    int sold = Report.LifetimeSales;
+                    detail = $"판매 {sold}/3접시 · " + (StoreManager.Instance.MayFinishFirstDinner()
+                        ? "정상 마감을 누르면 평점 차감 없이 정산해요."
+                        : "주문한 자리에 음식을 놓아 주세요. 20시에 마감해요.");
+                }
+                break;
             case Goal.Hunt: target = HuntTarget(); break;
             case Goal.PickUp: target = NearestPickUp(); break;
         }
 
+        panel.ShowFinish(FirstService && (step.goal == Goal.Settle || step.goal == Goal.Serve) &&
+            StoreManager.Instance.MayFinishFirstDinner());
         panel.Show($"첫날 안내 {index + 1} / {activeSteps.Length}", step.title, detail, NextStop(target));
     }
 
@@ -339,6 +434,13 @@ public class FirstDayTutorial : MonoBehaviour
             case Goal.LearnRecipe:
                 return RecipeBookManager.Instance != null && RecipeBookManager.Instance.IsUnlocked(recipe);
             case Goal.ResearchSpecimen:
+                if (Guided)
+                {
+                    var journal = GameSaveManager.Instance.Discoveries;
+                    if (!journal.FirstHuntCompleted && Count(Ingredient) >= ingredientCount && FangCount >= 2)
+                        journal.FirstHuntCompleted = true;
+                    return journal.FirstHuntCompleted;
+                }
                 return Count(Ingredient) >= (RestaurantProgression ? ingredientCount : 1) || HasDish || RecipeBookManager.Instance?.IsUnlocked(recipe) == true ||
                     RecipeBookManager.Instance?.IsTrialRecipe(recipe) == true;
             case Goal.PrepareTrial:
@@ -357,7 +459,8 @@ public class FirstDayTutorial : MonoBehaviour
             case Goal.OpenStore:
                 return store.IsStoreOpen;
             case Goal.Serve:
-                return Report != null && Report.LifetimeSales > 0;
+                return Report != null && (Report.LifetimeSales > 0 ||
+                    (RestaurantProgression && (store.ServiceEndedToday || Report.CompletedServiceDays > 0)));
             case Goal.Hunt:
                 return HasDeadEnemy();
             case Goal.Settle:
@@ -396,7 +499,7 @@ public class FirstDayTutorial : MonoBehaviour
     {
         if (Count(Ingredient) == 0 && !IsCooking)
         {
-            detail = RestaurantProgression ? "동굴에서 밤빛 버섯을 더 모으거나 오늘 영업을 마치고 쉬세요." : NoIngredientHint;
+            detail = RestaurantProgression ? "동굴에서 밤빛 버섯을 더 모아 오세요." : NoIngredientHint;
             return RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
         }
         detail = NoDishHint;
@@ -411,7 +514,7 @@ public class FirstDayTutorial : MonoBehaviour
         foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsInactive.Exclude))
         {
             float distance = Vector2.Distance(enemy.transform.position, Player.position);
-            if (enemy.IsDead || distance >= best) continue;
+            if (enemy.IsDead || distance >= best || (Hunting && enemy.Data?.EnemyId != 1)) continue;
             best = distance;
             nearest = enemy.transform;
         }
@@ -457,7 +560,7 @@ public class FirstDayTutorial : MonoBehaviour
         {
             float distance = Vector2.Distance(pickup.transform.position, Player.position);
             if (pickup.HasBeenPickedUp || distance >= best ||
-                (RestaurantProgression && pickup.ItemToGive != Ingredient)) continue;
+                (Hunting ? !NeedsDrop(pickup.ItemToGive?.itemId ?? 0) : RestaurantProgression && pickup.ItemToGive != Ingredient)) continue;
             best = distance;
             nearest = pickup.transform;
         }

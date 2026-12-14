@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab8ca0e2ca22064ba977a2078ab7f12, type: 3}
+  m_Name: MoonDishRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::CookingRecipe
+  recipeId: monster_moon_spore_steam
+  displayName: "달빛 포자 버섯찜"
+  description: "청갓 버섯에 달빛 포자를 얹어 향을 가둔 버섯찜."
+  icon: {fileID: 21300000, guid: b15cd802ef7d904980dd9b91ba53e879, type: 3}
+  resultItem: {fileID: 11400000, guid: 36bd4a5d3c14e1da2b18b05394258acc, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 015f4cb0da88ff3203a760e8669ddbd5, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 70d8fccf89ac77d4e9d00322e46c7e52, type: 2}
+    amount: 1
+  steps:
+  - inputItem: {fileID: 11400000, guid: 015f4cb0da88ff3203a760e8669ddbd5, type: 2}
+    processType: 4
+    outputItem: {fileID: 11400000, guid: 36bd4a5d3c14e1da2b18b05394258acc, type: 2}
+  unlockedByDefault: 0

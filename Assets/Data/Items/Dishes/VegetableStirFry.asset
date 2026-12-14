@@ -19,7 +19,7 @@ MonoBehaviour:
     \uD568\uAED8 \uBCF6\uC544 \uB9CC\uB4E0 \uB530\uB73B\uD55C \uD55C \uC811\uC2DC."
   icon: {fileID: 21300000, guid: 499c325b768473d43a2322958e52575e, type: 3}
   effectType: 1
-  price: 270
+  price: 510
   heal: 0
   effectRate: 0
   heatProfile: 0

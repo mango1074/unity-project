@@ -20,8 +20,8 @@ MonoBehaviour:
   animCon: {fileID: 22100000, guid: 4925fac0a4caf414d96c5171b749d5de, type: 2}
   combatSkillReward: 0
   speed: 3
-  maxHealth: 30
-  damage: 15
+  maxHealth: 32
+  damage: 12
   contactDamage: 5
   contactDamageInterval: 0.75
   detectRange: 7

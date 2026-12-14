@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: LemonTeaBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: db2aa8994db904647b63f063ad41a6a2, type: 2}
-  healAmount: 10
-  duration: 60
+  healAmount: 18
+  duration: 90
   bonus:
     maxHealth: 0
     meleeDamage: 0
     throwDamage: 0
     defence: 0
-    criticalChance: 5
+    criticalChance: 6
     criticalMultiplier: 0
     moveSpeed: 0.7
     attackInterval: 0

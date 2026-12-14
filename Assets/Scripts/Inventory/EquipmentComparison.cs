@@ -34,6 +34,11 @@ public static class EquipmentComparison
         Add(text, "추가 수확률", u.gatheringYield * 100, v.gatheringYield * 100, "%p");
         Add(text, "조리 판정 여유", u.cookingWindow * 100, v.cookingWindow * 100, "%p");
         Add(text, "가열 온도 여유", u.heatTolerance, v.heatTolerance, "도");
+        Add(text, "조리 효율", u.workEfficiency * 100, v.workEfficiency * 100, "%");
+        Add(text, "화로·오븐 효율", u.bakingEfficiency * 100, v.bakingEfficiency * 100, "%");
+        Add(text, "상급 이상 확률", u.qualityPoints, v.qualityPoints, "%p");
+        Add(text, "식당 내 이동 속도", u.restaurantSpeed, v.restaurantSpeed);
+        Add(text, "요리 숙련도 획득", u.masteryRate * 100, v.masteryRate * 100, "%");
         Add(text, "재료 추가 획득률", u.monsterYieldChance * 100, v.monsterYieldChance * 100, "%p");
         return text.Length == 0 ? "장비 효과가 동일합니다." : text.ToString().TrimEnd();
     }

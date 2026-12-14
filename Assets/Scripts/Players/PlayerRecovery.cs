@@ -207,7 +207,7 @@ public sealed class PlayerRecovery : MonoBehaviour
         TavernUiTheme.SkinDark(frame);
         var title = DeathLabel(frame.transform, "쓰러졌어요", 32, 92, new Vector2(540, 50));
         title.color = TavernUiTheme.Gold;
-        DeathLabel(frame.transform, "돈은 그대로 유지됩니다.\n가방·손에 든 아이템·착용 장비는\n사망한 곳에 떨어져 있어요.", 22, 8, new Vector2(540, 110));
+        DeathLabel(frame.transform, "돈과 착용 중인 장비는 유지됩니다.\n가방과 손에 든 아이템은\n쓰러진 곳에서 찾을 수 있어요.", 22, 8, new Vector2(540, 110));
         var buttonImage = new GameObject("Respawn", typeof(Image), typeof(Button)).GetComponent<Image>();
         buttonImage.transform.SetParent(frame.transform, false);
         buttonImage.rectTransform.anchoredPosition = new Vector2(0, -96);

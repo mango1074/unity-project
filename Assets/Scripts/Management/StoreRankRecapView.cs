@@ -73,6 +73,8 @@ internal sealed class StoreRankRecapView
         }
         else
         {
+            var hint = StoreRankGuidance.ProgressHint(manager);
+            if (hint != null) lines.Add(hint);
             if (recap.nextRushTarget > 0) lines.Add($"한 시간대 최고 기록 {recap.bestRush}/{recap.nextRushTarget}건");
             if (recap.nextMonsterTarget > 0) lines.Add($"상급 몬스터 요리 누적 {recap.monsterTotal}/{recap.nextMonsterTarget}종");
         }

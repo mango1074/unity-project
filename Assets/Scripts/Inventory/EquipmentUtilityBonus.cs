@@ -6,18 +6,26 @@ using UnityEngine;
 public struct EquipmentUtilityBonus
 {
     [Range(0, 0.5f)] public float gatheringSpeed;
-    [Range(0, 0.25f)] public float gatheringYield;
+    [Range(0, 0.35f)] public float gatheringYield;
     [Range(0, 0.12f)] public float cookingWindow;
     [Range(0, 20)] public float heatTolerance;
     [Range(0, 0.5f)] public float monsterYieldChance;
 
+    public float workEfficiency, bakingEfficiency, qualityPoints, restaurantSpeed, masteryRate;
+
     public static EquipmentUtilityBonus operator +(EquipmentUtilityBonus a, EquipmentUtilityBonus b) =>
         new EquipmentUtilityBonus { gatheringSpeed = a.gatheringSpeed + b.gatheringSpeed,
+            workEfficiency = a.workEfficiency + b.workEfficiency, bakingEfficiency = a.bakingEfficiency + b.bakingEfficiency,
+            qualityPoints = a.qualityPoints + b.qualityPoints, restaurantSpeed = a.restaurantSpeed + b.restaurantSpeed,
+            masteryRate = a.masteryRate + b.masteryRate,
             gatheringYield = a.gatheringYield + b.gatheringYield, cookingWindow = a.cookingWindow + b.cookingWindow,
             heatTolerance = a.heatTolerance + b.heatTolerance, monsterYieldChance = a.monsterYieldChance + b.monsterYieldChance };
 
     public EquipmentUtilityBonus Clamped() => new EquipmentUtilityBonus {
-        gatheringSpeed = Mathf.Clamp(gatheringSpeed, 0, 0.5f), gatheringYield = Mathf.Clamp(gatheringYield, 0, 0.25f),
+        workEfficiency = Mathf.Clamp(workEfficiency, 0, .15f), bakingEfficiency = Mathf.Clamp(bakingEfficiency, 0, .18f),
+        qualityPoints = Mathf.Clamp(qualityPoints, 0, 8f), restaurantSpeed = Mathf.Clamp(restaurantSpeed, 0, .5f),
+        masteryRate = Mathf.Clamp(masteryRate, 0, .25f),
+        gatheringSpeed = Mathf.Clamp(gatheringSpeed, 0, 0.5f), gatheringYield = Mathf.Clamp(gatheringYield, 0, 0.35f),
         cookingWindow = Mathf.Clamp(cookingWindow, 0, 0.12f), heatTolerance = Mathf.Clamp(heatTolerance, 0, 20),
         monsterYieldChance = Mathf.Clamp(monsterYieldChance, 0, 0.5f) };
 }
@@ -54,6 +62,11 @@ public static class EquipmentPresentation
         Add(text, "채집 추가 수확률", u.gatheringYield * 100, "%p");
         Add(text, "조리 판정 여유", u.cookingWindow * 100, "%p (양쪽)");
         Add(text, "가열 온도 여유", u.heatTolerance, "도 (양쪽)");
+        Add(text, "조리 효율", u.workEfficiency * 100, "%");
+        Add(text, "화로·오븐 효율", u.bakingEfficiency * 100, "%");
+        Add(text, "상급 이상 확률", u.qualityPoints, "%p");
+        Add(text, "식당 내 이동 속도", u.restaurantSpeed);
+        Add(text, "요리 숙련도 획득", u.masteryRate * 100, "%");
         if (u.monsterYieldChance > 0)
             text.Append("몬스터 재료 드롭 성공 시 ").Append((u.monsterYieldChance * 100).ToString("0.#")).AppendLine("% 확률로 1개 추가");
         return text.ToString().TrimEnd();

@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: WaxAppleTartBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 8dd5cd67e298d4c418c613ffed6a23d9, type: 2}
-  healAmount: 18
-  duration: 45
+  healAmount: 25
+  duration: 105
   bonus:
     maxHealth: 0
     meleeDamage: 0
     throwDamage: 0
     defence: 0
-    criticalChance: 0
+    criticalChance: 5
     criticalMultiplier: 0
-    moveSpeed: 0.65
+    moveSpeed: 0.85
     attackInterval: 0

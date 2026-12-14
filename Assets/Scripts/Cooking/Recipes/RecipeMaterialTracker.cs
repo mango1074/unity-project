@@ -38,6 +38,8 @@ internal sealed class RecipeMaterialTracker
     private RectTransform hud;
     private Image hudIcon;
     private Text hudCaption, hudTitle, hudBody;
+    private Item researchItem;
+    private int observations;
     private bool hudTrial;
 
     internal RecipeMaterialTracker(RecipeBookManager book, RecipeIngredientSources sources, Text detail, Canvas canvas)
@@ -118,13 +120,26 @@ internal sealed class RecipeMaterialTracker
         if (!showHud) return;
         if (hud == null) BuildHud();
         bool trial = book.IsTrialRecipe(tracked);
-        bool changed = hudRecipe != tracked || hudTrial != trial;
+        var specimen = book.RankSpecimen(tracked);
+        int mask = book.ResearchObservations(specimen);
+        bool changed = hudRecipe != tracked || hudTrial != trial || researchItem != specimen || observations != mask;
         if (changed)
         {
             hudRecipe = tracked;
             hudTrial = trial;
-            hudCaption.text = trial ? "시험 조리 추적 중" : "재료 추적 중";
-            BuildRequirements(tracked, hudRequirements);
+            researchItem = specimen;
+            observations = mask;
+            if (specimen != null)
+            {
+                hudCaption.text = "승급 메뉴 연구";
+                hudRequirements.Clear();
+                AddRequirement(hudRequirements, specimen, 1);
+            }
+            else
+            {
+                hudCaption.text = trial ? "시험 조리 추적 중" : "재료 추적 중";
+                BuildRequirements(tracked, hudRequirements);
+            }
             hudTitle.text = tracked.DisplayName;
             hudIcon.sprite = tracked.Icon;
             hudIcon.enabled = tracked.Icon != null;
@@ -291,7 +306,14 @@ internal sealed class RecipeMaterialTracker
     private void RenderHud()
     {
         text.Clear();
-        if (hudRunning + hudReady > 0) text.Append(WorkSummary(hudRunning, hudReady));
+        if (researchItem != null)
+        {
+            var entry = hudRequirements[0];
+            text.Append(researchItem.itemName).Append(entry.Owned > 0 ? " · 보유 중" : " · 1개 필요")
+                .AppendLine().Append(entry.ShortLocation).AppendLine()
+                .Append("개인 방 연구대 · 다른 관찰 ").Append(observations == 0 ? 0 : 1).Append("/2");
+        }
+        else if (hudRunning + hudReady > 0) text.Append(WorkSummary(hudRunning, hudReady));
         else
         {
             int missing = 0;

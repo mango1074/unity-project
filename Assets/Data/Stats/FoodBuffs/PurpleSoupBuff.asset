@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: PurpleSoupBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 6962708f3b8de874494dee2973ed1943, type: 2}
-  healAmount: 20
-  duration: 60
+  healAmount: 40
+  duration: 120
   bonus:
     maxHealth: 0
     meleeDamage: 0
-    throwDamage: 0
+    throwDamage: 4
     defence: 0
-    criticalChance: 8
-    criticalMultiplier: 0.15
+    criticalChance: 12
+    criticalMultiplier: 0.2
     moveSpeed: 0
     attackInterval: 0

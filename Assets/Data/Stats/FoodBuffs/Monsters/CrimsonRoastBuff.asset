@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: CrimsonRoastBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: f79456e517403e44aa95a7cb76ce2bfb, type: 2}
-  healAmount: 60
+  healAmount: 50
   duration: 90
   bonus:
-    maxHealth: 50
+    maxHealth: 35
     meleeDamage: 0
     throwDamage: 0
     defence: 5

@@ -21,6 +21,28 @@ internal sealed class ResearchExperimentWindow
     private readonly ResearchHoldButton hold;
     private readonly Action backToNotebook;
 
+    private bool guidedSample;
+    private int missedAttempts;
+    private RecipeResearch.Test originalTest;
+
+    private void AdjustPracticeRange()
+    {
+        if (!guidedSample) return;
+        bool first = RecipeBookManager.Instance.ResearchObservations(sampleForPractice) == 0;
+        float scale = missedAttempts >= 3 ? 2f : first ? 1.5f : 1.25f;
+        float width = Mathf.Min(1f, (originalTest.Maximum - originalTest.Minimum) * scale);
+        float start = Mathf.Clamp((originalTest.Minimum + originalTest.Maximum - width) * .5f, 0, 1 - width);
+        test = new RecipeResearch.Test(originalTest.Mode, originalTest.Name, originalTest.Result, start, start + width);
+    }
+
+    private Item sampleForPractice;
+    private void MissedAttempt()
+    {
+        if (!guidedSample || ++missedAttempts != 3) return;
+        AdjustPracticeRange();
+        feedback.text = "연습을 위해 초록 구간을 넓혔어요.";
+    }
+
     private RecipeResearch.Test test;
     private ResearchMaterialReaction reaction;
     private Action record, nextExperiment, trackTrial;
@@ -77,7 +99,12 @@ internal sealed class ResearchExperimentWindow
 
     internal void Begin(Item sample, RecipeResearch.Test experiment, Action onRecord)
     {
-        test = experiment;
+        originalTest = test = experiment;
+        missedAttempts = 0;
+        sampleForPractice = sample;
+        guidedSample = FirstDayTutorial.Guided && sample.itemId == RecipeResearch.Nightcap &&
+            !RecipeBookManager.Instance.IsMaterialResearched(sample);
+        AdjustPracticeRange();
         record = onRecord;
         nextExperiment = trackTrial = null;
         nextExperimentLabel = null;
@@ -132,7 +159,11 @@ internal sealed class ResearchExperimentWindow
                 bool heating = hold.IsHeld || Keyboard.current?.spaceKey.isPressed == true;
                 value = Mathf.Clamp01(value + dt * (heating ? .34f : -.24f));
                 if (InTarget) steady += dt;
-                else steady = 0;
+                else
+                {
+                    if (steady > 0) MissedAttempt();
+                    steady = 0;
+                }
                 if (steady >= 1.65f) { Finish(); return; }
                 if (heating && value > test.Maximum + .055f)
                     feedback.text = RecipeResearch.HeatFailure(reaction);
@@ -146,6 +177,7 @@ internal sealed class ResearchExperimentWindow
                     immersed = false;
                     value = 0;
                     feedback.text = RecipeResearch.SoakFailure(reaction, late: true);
+                    MissedAttempt();
                     Refresh();
                 }
                 else RefreshGauge();
@@ -189,6 +221,7 @@ internal sealed class ResearchExperimentWindow
                     immersed = false;
                     value = 0;
                     feedback.text = RecipeResearch.SoakFailure(reaction, late: false);
+                    MissedAttempt();
                 }
                 break;
             case ResearchExperimentMode.Blend:

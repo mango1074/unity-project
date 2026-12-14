@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: RockSaltPotatoBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: ca634b94163f6d049812211274267344, type: 2}
-  healAmount: 14
-  duration: 45
+  healAmount: 30
+  duration: 90
   bonus:
     maxHealth: 0
     meleeDamage: 0
     throwDamage: 0
-    defence: 2
+    defence: 7
     criticalChance: 0
     criticalMultiplier: 0
     moveSpeed: 0

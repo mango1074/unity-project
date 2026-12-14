@@ -55,14 +55,23 @@ public partial class RecipeBookManager : MonoBehaviour
 
     public RecipeDatabase Database => recipeDatabase;
     internal bool RequiresRecipeUnlockItems => requireRecipeUnlockItems;
+    internal Item RankSpecimen(CookingRecipe recipe)
+    {
+        if (recipe == null || IsUnlocked(recipe) || !RequiresResearch(recipe) ||
+            DailyReportManager.Instance?.EarnedMenu(recipe) != true) return null;
+        foreach (var part in recipe.Ingredients)
+            if (RecipeResearch.Includes(part?.Item)) return part.Item;
+        return null;
+    }
+
     public CookingRecipe TrackedRecipe => recipeDatabase != null &&
-        recipeDatabase.TryGetRecipe(trackedRecipeId, out var recipe) && (IsUnlocked(recipe) || IsTrialRecipe(recipe)) ? recipe : null;
+        recipeDatabase.TryGetRecipe(trackedRecipeId, out var recipe) && (IsUnlocked(recipe) || IsTrialRecipe(recipe) || RankSpecimen(recipe) != null) ? recipe : null;
     private string SavedTrackedRecipeId => unlockedRecipeIds.Contains(trackedRecipeId) ||
-        research.IsApproved(trackedRecipeId) ? trackedRecipeId : null;
+        research.IsApproved(trackedRecipeId) || TrackedRecipe != null ? trackedRecipeId : null;
 
     internal void ToggleTrackedRecipe(CookingRecipe recipe)
     {
-        if (!IsUnlocked(recipe) && !IsTrialRecipe(recipe)) return;
+        if (!IsUnlocked(recipe) && !IsTrialRecipe(recipe) && RankSpecimen(recipe) == null) return;
         trackedRecipeId = trackedRecipeId == recipe.RecipeId ? null : recipe.RecipeId;
         if (saveAutomatically) Save();
     }
@@ -94,6 +103,44 @@ public partial class RecipeBookManager : MonoBehaviour
         if (Instance == this)
         {
             Instance = null;
+        }
+    }
+
+    internal static int KitchenRank(CookingRecipe recipe) => !GameplayTestSettings.UsesRestaurantProgression ? 0 :
+        recipe?.ResultItem?.itemId switch
+        {
+            3035 or 3041 or 3045 or 3046 => 2,
+            1039 or 1050 => 3,
+            _ => 0
+        };
+
+    internal static string KitchenLock(CookingRecipe recipe)
+    {
+        int required = KitchenRank(recipe);
+        var reports = DailyReportManager.Instance;
+        return reports != null && reports.RankIndex < required ? reports.RankTitle(required) + " 필요" : null;
+    }
+
+    private static bool SuppliedWithTool(CookingRecipe recipe)
+    {
+        if (!GameplayTestSettings.UsesRestaurantProgression || recipe?.ResultItem == null) return false;
+        int tool = recipe.ResultItem.itemId switch
+        {
+            1041 => 1, 1051 => 2, 1047 => 3, 1053 or 1002 or 1046 => 4, _ => -1
+        };
+        var store = StoreExpansionManager.Instance;
+        return tool >= 0 && store != null && store.IsCookingToolPurchased(tool) &&
+            (tool != 1 || store.IsCookingToolPurchased(0));
+    }
+
+    internal void RefreshKitchenUnlocks()
+    {
+        if (!GameplayTestSettings.UsesRestaurantProgression || recipeDatabase == null) return;
+        foreach (var dish in recipeDatabase.Recipes)
+        {
+            if (dish == null || !dish.IsValid || unlockedRecipeIds.Contains(dish.RecipeId)) continue;
+            if (SuppliedWithTool(dish) || (KitchenRank(dish) > 0 && KitchenLock(dish) == null && HasResearchedIngredient(dish)))
+                UnlockRecipe(dish);
         }
     }
 
@@ -163,6 +210,7 @@ public partial class RecipeBookManager : MonoBehaviour
 
     public bool UnlockRecipe(CookingRecipe recipe)
     {
+        if (KitchenLock(recipe) != null) return false;
         if (GameplayTestSettings.UsesRestaurantProgression && IsResearchRecipe(recipe) && !HasResearchedIngredient(recipe))
             return false;
         if (!IsListedRecipe(recipe) || !recipe.IsValid || !unlockedRecipeIds.Add(recipe.RecipeId))
@@ -222,7 +270,9 @@ public partial class RecipeBookManager : MonoBehaviour
         return Mathf.Max(0, data.cookCount);
     }
 
-    public DishGradeChances GetGradeChances(CookingRecipe recipe)
+    public DishGradeChances GetGradeChances(CookingRecipe recipe) => GetGradeChances(recipe, true);
+
+    private DishGradeChances GetGradeChances(CookingRecipe recipe, bool successful)
     {
         float masteryRate = GetMastery(recipe) / 100f;
 
@@ -235,11 +285,30 @@ public partial class RecipeBookManager : MonoBehaviour
             best = Mathf.Lerp(0f, 25f, masteryRate)
         };
 
+        if (GameplayTestSettings.UsesRestaurantProgression && TavernUiTheme.IsMainScene(gameObject.scene.path))
+        {
+            // 낮아진 실패 확률만큼 중급으로 이전해 합계를 100%로 유지한다.
+            float transfer = 15f * (1f - masteryRate);
+            chances.failed -= transfer;
+            chances.medium += transfer;
+        }
+
         PlayerProgression progression = Manager.Instance != null && Manager.Instance.player != null
             ? Manager.Instance.player.GetComponent<PlayerProgression>() : null;
-        if (progression == null) return chances;
-
-        float remaining = Mathf.Min(progression.CookingQualityBonus,
+        if (successful && StoreTraffic.ServiceRank >= 1)
+        {
+            // Linear interpolation through the novice, practiced and mastered distributions.
+            float Curve(float start, float middle, float end) => masteryRate <= .5f
+                ? Mathf.Lerp(start, middle, masteryRate * 2f)
+                : Mathf.Lerp(middle, end, masteryRate * 2f - 1f);
+            chances.failed = 0;
+            chances.low = Curve(20, 10, 3);
+            chances.medium = Curve(60, 45, 22);
+            chances.high = Curve(18, 35, 45);
+            chances.best = Curve(2, 10, 30);
+        }
+        float quality = (progression?.CookingQualityBonus ?? 0f) + EquipmentManager.CurrentUtility.qualityPoints;
+        float remaining = Mathf.Min(quality,
             chances.failed + chances.low + chances.medium);
         float shifted = remaining;
         float reduction = Mathf.Min(chances.failed, remaining);
@@ -248,7 +317,7 @@ public partial class RecipeBookManager : MonoBehaviour
         reduction = Mathf.Min(chances.low, remaining);
         chances.low -= reduction;
         remaining -= reduction;
-        chances.medium -= remaining;
+        chances.medium = Mathf.Max(0f, chances.medium - remaining);
         chances.high += shifted * 0.6f;
         chances.best += shifted * 0.4f;
         return chances;
@@ -267,9 +336,9 @@ public partial class RecipeBookManager : MonoBehaviour
         return grade;
     }
 
-    internal DishGrade RollGrade(CookingRecipe recipe)
+    internal DishGrade RollGrade(CookingRecipe recipe, bool successful = true)
     {
-        var grade = RollDishGrade(GetGradeChances(recipe));
+        var grade = RollDishGrade(GetGradeChances(recipe, successful));
         return grade == DishGrade.Failed && IsTrialRecipe(recipe) ? DishGrade.Low : grade;
     }
 
@@ -308,6 +377,7 @@ public partial class RecipeBookManager : MonoBehaviour
         }
 
         float multiplier = PlayerProgression.Current?.Skills?.GetMasteryMultiplier(recipe) ?? 1f;
+        multiplier *= 1f + EquipmentManager.CurrentUtility.masteryRate;
         data.mastery = Mathf.Clamp(data.mastery + masteryGainPerDish * multiplier, 0f, 100f);
         data.cookCount++;
 
@@ -491,6 +561,7 @@ public partial class RecipeBookManager : MonoBehaviour
     {
         if (recipe != null && Instance != null && !Instance.IsListedRecipe(recipe))
             return "현재 조리 목록에서 제외된 요리입니다";
+        if (KitchenLock(recipe) is string locked) return locked;
         if (Instance?.RequiresResearch(recipe) == true)
             return GameplayTestSettings.UsesRestaurantProgression
                 ? "개인 방 연구대에서 몬스터 재료의 관찰 두 가지를 완료하세요."
@@ -506,7 +577,8 @@ public partial class RecipeBookManager : MonoBehaviour
         // 이전 저장에서도 이미 끝낸 재료 연구는 재실험 없이 조합 요리까지 복구한다.
         if (GameplayTestSettings.UsesRestaurantProgression && recipeDatabase != null)
             foreach (var recipe in recipeDatabase.Recipes)
-                if (recipe != null && recipe.IsValid && HasResearchedIngredient(recipe)) unlockedRecipeIds.Add(recipe.RecipeId);
+                if (recipe != null && recipe.IsValid && (SuppliedWithTool(recipe) ||
+                    (KitchenRank(recipe) == 0 && HasResearchedIngredient(recipe)))) unlockedRecipeIds.Add(recipe.RecipeId);
         foreach (CookingRecipe recipe in starterRecipes)
             if (recipe != null && recipe.IsValid && IsListedRecipe(recipe)) unlockedRecipeIds.Add(recipe.RecipeId);
 

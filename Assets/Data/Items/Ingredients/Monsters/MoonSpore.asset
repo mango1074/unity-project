@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: MoonSpore
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 0
+  itemId: 3042
+  itemName: "달빛 포자"
+  description: "달갓 대왕의 빛나는 포자. 청갓 버섯과 함께 찌거나 주방장 장비를 만든다."
+  icon: {fileID: 21300000, guid: 95db29f797c61306c48f7cc87433b657, type: 3}
+  recipeToUnlock: {fileID: 0}
+  effectType: 1
+  price: 220
+  heal: 0
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
+  processResults:
+  - processType: 4
+    resultItem: {fileID: 11400000, guid: 36bd4a5d3c14e1da2b18b05394258acc, type: 2}
+    requiredRecipe: {fileID: 11400000, guid: 15d54102ca417d1b43bbc6f07c40715a, type: 2}
+    workload:
+      sliceActions: 10
+      durationSeconds: 16
+      flipActions: 1
+      waterFillSeconds: 1.1

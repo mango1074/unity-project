@@ -42,7 +42,7 @@ MonoBehaviour:
     moveSpeed: 0
     attackInterval: 0
   equipmentUtility:
-    gatheringSpeed: 0.065
+    gatheringSpeed: 0.1
     gatheringYield: 0
     cookingWindow: 0
     heatTolerance: 0

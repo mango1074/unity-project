@@ -20,8 +20,8 @@ MonoBehaviour:
     \uC77C\uC73C\uD0A4\uBA70 \uAC11\uAC01\uC73C\uB85C \uB3CC\uC9C4\uD55C\uB2E4."
   animCon: {fileID: 9100000, guid: 830cffa10152de8468630734ba20d7d7, type: 2}
   speed: 1.85
-  maxHealth: 420
-  damage: 36
+  maxHealth: 950
+  damage: 38
   contactDamage: 10
   contactDamageInterval: 0.75
   detectRange: 16
@@ -31,6 +31,9 @@ MonoBehaviour:
   attackDur: 0.2
   attackEnd: 0
   deathDrops:
+  - item: {fileID: 11400000, guid: ec69db90b662b2b1fd2a4b15476d3746, type: 2}
+    chancePercent: 100
+    quantity: 1
   - item: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}
     chancePercent: 100
   - item: {fileID: 11400000, guid: e6e7cade8b7658e4a8ad4a4559579859, type: 2}

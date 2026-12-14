@@ -229,6 +229,24 @@ internal static class RecipeResearch
             new Test(ResearchExperimentMode.Heat, "집게살 재가열", "얇은 부분부터 희게 익는다.", 0.53f, 0.73f),
             new Test(ResearchExperimentMode.Soak, "집게살 우림", "껍질이 없는 만큼 국물에 감칠맛이 빠르게 난다.", 0.45f, 0.7f)
         },
+        [3042] = new[]
+        {
+            new Test(ResearchExperimentMode.Inspect, "발광 관찰", "포자 안에 푸른 빛이 맺힌다."),
+            new Test(ResearchExperimentMode.Soak, "수증기", "따뜻한 김을 쐬면 버섯 향이 진해진다."),
+            new Test(ResearchExperimentMode.Blend, "청갓 버섯", "갓 안쪽에 포자가 고르게 달라붙는다.")
+        },
+        [3043] = new[]
+        {
+            new Test(ResearchExperimentMode.Inspect, "갑각 단면", "두꺼운 층이 겹쳐 충격을 흡수한다."),
+            new Test(ResearchExperimentMode.Heat, "내열 검사", "가열하면 가장자리부터 유연해진다."),
+            new Test(ResearchExperimentMode.Soak, "담금질", "식히면 더 단단해져 사냥 장비 강화에 적합하다.")
+        },
+        [3044] = new[]
+        {
+            new Test(ResearchExperimentMode.Blend, "우유", "꽃향기가 우유에 부드럽게 퍼진다."),
+            new Test(ResearchExperimentMode.Heat, "약한 열", "젤리가 천천히 걸쭉해진다."),
+            new Test(ResearchExperimentMode.Inspect, "결정 관찰", "작은 황금빛 결정이 섞여 있다.")
+        },
         [3100] = new[]
         {
             new Test(ResearchExperimentMode.Inspect, "가죽 결", "촘촘한 결은 잡아당겨도 형태가 쉽게 흐트러지지 않는다."),
@@ -283,11 +301,11 @@ internal static class RecipeResearch
 
     internal static ResearchMaterialReaction Reaction(Item item) => item.itemId switch
     {
-        3000 or 3001 or 3034 or 3036 => ResearchMaterialReaction.Mushroom,
+        3000 or 3001 or 3034 or 3036 or 3042 => ResearchMaterialReaction.Mushroom,
         3004 or 3005 or 3008 or 3009 or 3012 or 3013 => ResearchMaterialReaction.Meat,
         3016 or 3040 => ResearchMaterialReaction.Gel,
-        3026 or 3038 => ResearchMaterialReaction.Honey,
-        3019 or 3020 or 3030 or 3100 or 3101 or 3102 or 3103 => ResearchMaterialReaction.Shell,
+        3026 or 3038 or 3044 => ResearchMaterialReaction.Honey,
+        3019 or 3020 or 3030 or 3100 or 3101 or 3102 or 3103 or 3043 => ResearchMaterialReaction.Shell,
         3023 => ResearchMaterialReaction.Egg,
         _ => ResearchMaterialReaction.Mineral
     };
@@ -382,9 +400,13 @@ public partial class RecipeBookManager
         return mask != 0 && (mask & (mask - 1)) != 0;
     }
 
+    // The bluecap is a secondary ingredient. Only studying the boss spore reveals its dish.
+    private static bool CanRevealWith(CookingRecipe recipe, Item specimen) =>
+        specimen != null && (recipe.ResultItem?.itemId != 3045 || specimen.itemId == 3042);
+
     internal bool HasResearchedIngredient(CookingRecipe recipe) => recipe != null &&
         Array.Exists(recipe.Ingredients, part => part?.Item != null &&
-            RecipeResearch.Includes(part.Item) && IsMaterialResearched(part.Item));
+            CanRevealWith(recipe, part.Item) && RecipeResearch.Includes(part.Item) && IsMaterialResearched(part.Item));
 
     internal bool RecordResearchObservation(Item specimen, int test, InventoryManager inventory)
     {
@@ -404,7 +426,8 @@ public partial class RecipeBookManager
     {
         if (recipeDatabase == null || specimen == null) yield break;
         foreach (var recipe in recipeDatabase.Recipes)
-            if (recipe != null && recipe.IsValid && IsListedRecipe(recipe) && Array.Exists(recipe.Ingredients, part => part?.Item == specimen))
+            if (recipe != null && recipe.IsValid && IsListedRecipe(recipe) && CanRevealWith(recipe, specimen) &&
+                Array.Exists(recipe.Ingredients, part => part?.Item == specimen))
                 yield return recipe;
     }
 

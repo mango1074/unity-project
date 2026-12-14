@@ -606,14 +606,36 @@ public class Enemy : MonoBehaviour
             return;
         }
 
+        int enemyId = enemyData.EnemyId;
+        var save = GameSaveManager.Instance;
+        bool guide = enemyId == 1 && GameplayTestSettings.UsesRestaurantProgression &&
+            save != null && !save.FirstDayGuideFinished && FindAnyObjectByType<FirstDayTutorial>()?.IsRunning == true;
+        int bonus = save?.Discoveries.BeginLoot(enemyId, guide) ?? 0;
         foreach (EnemyItemDrop drop in enemyData.deathDrops)
         {
             if (drop == null || drop.item == null || drop.chancePercent <= 0f) continue;
-            if (drop.chancePercent >= 100f || Random.value < drop.chancePercent / 100f)
+            bool guaranteed = bonus > 0 &&
+                ((enemyId == 1 && (drop.item.itemId == 3000 || (bonus <= 2 && drop.item.itemId == 3103))) ||
+                 (enemyId == 2 && drop.item.itemId == 3004));
+            if (guide && FirstDayTutorial.NeedsDrop(drop.item.itemId)) guaranteed = true;
+            if (guaranteed || drop.chancePercent >= 100f || Random.value < drop.chancePercent / 100f)
             {
                 int quantity = Mathf.Clamp(drop.quantity, 1, ItemStackTransfer.MaxStackCount);
+                if (enemyId == 3 && bonus > 0 && drop.item.itemId == 3012)
+                {
+                    quantity = 3;
+                    save.SetNotice("첫 보스 격파! 개인 방에서 심홍 등심 연구 · 심홍 요리 3접시 판매가 +15%");
+                }
+                bool fixedReward = drop.item.itemId is >= 3042 and <= 3044;
+                if (fixedReward) quantity = save?.Discoveries.IsFirstRegionalClear(enemyId) == true ? 2 : 1;
+                if (drop.item.itemId == 3023 && bonus == 0)
+                {
+                    if (enemyId == 3) quantity = Random.Range(2, 4);
+                    if (enemyId == 5) quantity = 4;
+                }
+                fixedReward |= drop.item.itemId == 3023 && (enemyId == 3 || enemyId == 5);
                 bool ingredient = drop.item.itemType == ItemType.Ingredient || drop.item.itemType == ItemType.PreparedIngredient;
-                if (ingredient && Random.value < EquipmentManager.CurrentUtility.monsterYieldChance)
+                if (ingredient && !fixedReward && Random.value < EquipmentManager.CurrentUtility.monsterYieldChance)
                     quantity = Mathf.Min(quantity + 1, ItemStackTransfer.MaxStackCount);
                 var pickup = inventory.SpawnDroppedItemAt(drop.item, transform.position);
                 if (pickup != null) pickup.Initialize(inventory, drop.item, DishGrade.None, 0, quantity);

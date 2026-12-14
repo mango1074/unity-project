@@ -14,6 +14,8 @@ public sealed class StoreExpansionContract
     public Item specificDish;
     [Range(0f, 10f)] public float minimumRating;
     [Min(0)] public int minimumRatingSamples;
+    [Min(0)] public int minimumRank;
+    [Range(0, 3)] public int requiredRegions;
 }
 
 [CreateAssetMenu(menuName = "Management/Expansion Contracts")]

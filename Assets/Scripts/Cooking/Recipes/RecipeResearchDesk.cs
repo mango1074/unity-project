@@ -96,9 +96,14 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         feedback = "관찰 결과를 연구 노트에 기록했어요.";
         if (GameplayTestSettings.UsesRestaurantProgression && book.IsMaterialResearched(studied))
         {
-            int count = 0;
-            foreach (var unlocked in book.ResearchRecipes(studied)) if (book.IsUnlocked(unlocked)) count++;
-            feedback = $"{studied.itemName} 연구 완료! 관련 요리 {count}종을 영구 해금했어요. 다시 연구할 필요가 없습니다.";
+            int count = 0, pending = 0;
+            foreach (var dish in book.ResearchRecipes(studied))
+            {
+                if (book.IsUnlocked(dish)) count++;
+                else if (RecipeBookManager.KitchenLock(dish) != null) pending++;
+            }
+            feedback = $"{studied.itemName} 연구 완료 · 요리 {count}종 해금" +
+                (pending > 0 ? $" · {pending}종은 해당 랭크 달성 시 자동 해금" : "");
             window.BackToNotebook();
             Refresh();
             return;
@@ -351,7 +356,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             LayoutRebuilder.ForceRebuildLayoutImmediate(recipeList);
             recipeScroll.verticalNormalizedPosition = scroll;
             status.text = feedback ?? (GameplayTestSettings.UsesRestaurantProgression && book.IsMaterialResearched(chosen)
-                ? "연구 완료 · 관련 요리를 모두 배웠어요. 기록은 저장되며 다시 연구할 필요가 없습니다."
+                ? "연구 완료 · 랭크가 필요한 요리는 승급할 때 자동으로 배워요."
                 : held ? (GameplayTestSettings.UsesRestaurantProgression
                     ? "서로 다른 관찰 두 가지로 재료를 연구하세요. 시료는 보존됩니다."
                     : "실험에 사용한 시료는 보존돼요. 재료는 주방에서 요리할 때 사용합니다.") :
@@ -367,10 +372,14 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             {
                 var card = StoreEditorControls.Rect(recipeList, "Recipe-" + recipe.RecipeId, 0, 0, 628, 105);
                 card.gameObject.AddComponent<LayoutElement>().preferredHeight = 105;
+                var rankLock = RecipeBookManager.KitchenLock(recipe);
                 var action = StoreEditorControls.Button(card, "Track", learned
-                    ? (book.TrackedRecipe == recipe ? "추적 해제" : "요리 추적") : "재료 연구 필요", font, 4, 7, 209, 46, () => approve(recipe));
+                    ? (book.TrackedRecipe == recipe ? "추적 해제" : "요리 추적") : (rankLock ?? "재료 연구 필요"), font, 4, 7, 209, 46, () => approve(recipe));
                 action.interactable = learned;
-                StoreEditorControls.Label(card, "Details", recipe.DisplayName + (learned ? " · 해금 완료\n" : " · 관찰 두 가지 완료 시 해금\n") +
+                if (learned) Art(card, "Dish", recipe.Icon, 87, 59, 36);
+                StoreEditorControls.Label(card, "Details", recipe.DisplayName + (learned ? " · 해금 완료\n" : rankLock == null
+                    ? " · 관찰 두 가지 완료 시 해금\n"
+                    : book.HasResearchedIngredient(recipe) ? " · 승급 시 자동 해금\n" : " · 관찰 2종과 승급 필요\n") +
                     FormatRequirements(recipe, inventory, stations), font, 222, 3, 392, 99, 15, TavernUiTheme.Ink);
                 return;
             }

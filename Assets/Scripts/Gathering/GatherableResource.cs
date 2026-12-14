@@ -35,6 +35,7 @@ public class GatherableResource : MonoBehaviour, IInteractable
 
     [Header("표시")]
     [Tooltip("채집할 수 있을 때만 켜 둘 오브젝트(열매 그림 등)입니다.")]
+    [SerializeField] private SpriteRenderer harvestSprite;
     [SerializeField] private GameObject[] availableVisuals = new GameObject[0];
     [Tooltip("채집한 뒤 다시 열릴 때까지만 켜 둘 오브젝트입니다.")]
     [SerializeField] private GameObject[] depletedVisuals = new GameObject[0];
@@ -279,6 +280,7 @@ public class GatherableResource : MonoBehaviour, IInteractable
 
     private void ApplyVisuals()
     {
+        if (harvestSprite != null) harvestSprite.color = isAvailable ? Color.white : new Color(.65f, .65f, .65f, 1f);
         SetActiveAll(availableVisuals, isAvailable);
         SetActiveAll(depletedVisuals, !isAvailable);
     }

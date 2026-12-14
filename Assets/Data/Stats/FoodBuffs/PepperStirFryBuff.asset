@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: PepperStirFryBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: fb3ba121f89a55b439185314375c24cc, type: 2}
-  healAmount: 15
-  duration: 60
+  healAmount: 25
+  duration: 90
   bonus:
     maxHealth: 0
-    meleeDamage: 1
+    meleeDamage: 3
     throwDamage: 0
     defence: 0
     criticalChance: 0
     criticalMultiplier: 0
     moveSpeed: 0
-    attackInterval: -0.05
+    attackInterval: -0.04

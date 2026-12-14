@@ -222,7 +222,7 @@ public int CurrentPriceAdjustment => currentPriceAdjustment;
     internal void MarkSeatForCleaning()
     {
         if (isServingCounter) return;
-        cleaningUntil = Time.time + 8f;
+        cleaningUntil = Time.time + (StoreTraffic.ServiceRank == 1 ? 4f : 8f);
         UpdateItemVisual();
     }
 

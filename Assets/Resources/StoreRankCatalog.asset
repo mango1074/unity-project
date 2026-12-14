@@ -25,7 +25,7 @@ MonoBehaviour:
     toolIndices: 
     recipes: []
   - title: "\uB3D9\uB124 \uB9DB\uC9D1"
-    sales: 10
+    sales: 8
     varieties: 2
     days: 1
     rushServes: 0
@@ -37,11 +37,11 @@ MonoBehaviour:
     recipes:
     - {fileID: 11400000, guid: 4edbb83ab63856e499e32ab3e29cbb5c, type: 2}
   - title: "\uC778\uAE30 \uC2DD\uB2F9"
-    sales: 0
-    varieties: 0
-    days: 2
+    sales: 30
+    varieties: 6
+    days: 3
     rushServes: 3
-    highMonsterVarieties: 0
+    highMonsterVarieties: 1
     rating: 6
     staffLimit: 2
     staffServing: 1
@@ -49,12 +49,13 @@ MonoBehaviour:
     recipes:
     - {fileID: 11400000, guid: c68a09816141dbd41ad4367a2062f125, type: 2}
   - title: "\uBA85\uBB3C \uC2DD\uB2F9"
-    sales: 0
-    varieties: 0
-    days: 4
-    rushServes: 0
-    highMonsterVarieties: 3
-    rating: 7
+    sales: 120
+    varieties: 16
+    days: 9
+    rushServes: 6
+    highMonsterVarieties: 7
+    bossDishVarieties: 2
+    rating: 7.5
     staffLimit: 3
     staffServing: 1
     toolIndices: 

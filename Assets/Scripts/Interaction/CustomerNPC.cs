@@ -552,7 +552,7 @@ public class CustomerNPC : MonoBehaviour
             ? targetOrder.Recipe.Steps.Length
             : 1;
 
-        return patienceDuration + extraPatiencePerStep * Mathf.Max(0, stepCount - 1);
+        return StoreTraffic.BasePatience(patienceDuration) + extraPatiencePerStep * Mathf.Max(0, stepCount - 1);
     }
 
     /// 마감 등으로 더 이상 손님을 받을 수 없을 때,
@@ -592,6 +592,7 @@ public class CustomerNPC : MonoBehaviour
             return;
         }
 
+        if (FirstDayTutorial.FirstGuest && menuOrderStore != null && menuOrderStore.IsStoreOpen) return;
         patienceRemaining -= Time.deltaTime;
 
         if (patienceBar != null)
@@ -720,13 +721,17 @@ public class CustomerNPC : MonoBehaviour
                     DailyReportManager.Instance.PreviousServiceRating, servedWaitRatio);
             if (order?.Recipe?.ResultItem == eatenItem)
                 specialtyBonus = StoreTraffic.SpecialtyBonusFor(gameObject.scene.path, order.Recipe, eatenGrade);
-            payment = revenue + reputationTip + specialtyBonus;
+            int rankBonus = moneyManager != null ? DailyReportManager.Instance?.RedeemRankSale(eatenItem) ?? 0 : 0;
+            int crimsonBonus = moneyManager != null ? GameSaveManager.Instance?.Discoveries.RedeemCrimsonSale(eatenItem) ?? 0 : 0;
+            payment = revenue + reputationTip + specialtyBonus + rankBonus + crimsonBonus;
 
             if (moneyManager != null) moneyManager.AddMoney(payment);
-            if (specialtyBonus > 0 || reputationTip > 0)
+            if (specialtyBonus > 0 || reputationTip > 0 || rankBonus > 0 || crimsonBonus > 0)
             {
                 string tip = reputationTip > 0 ? $" · 평점 팁 +{reputationTip:N0}원" : "";
                 string bonus = specialtyBonus > 0 ? $" · 전문 메뉴 +{specialtyBonus:N0}원" : "";
+                if (crimsonBonus > 0) bonus += $" · 심홍 요리 +{crimsonBonus:N0}원";
+                if (rankBonus > 0) bonus += $" · 승급 +{rankBonus:N0}원";
                 GameSaveManager.Instance?.SetNotice($"결제 {payment:N0}원{tip}{bonus}");
             }
         }

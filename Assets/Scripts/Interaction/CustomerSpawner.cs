@@ -170,7 +170,9 @@ public class CustomerSpawner : MonoBehaviour
         {
             while (GameSaveManager.BlocksGameplayInput) yield return null;
             TryAdmitCustomer();
-
+            // 첫 주문이 결제된 시점부터 다음 손님까지의 간격을 잰다.
+            while (FirstDayTutorial.FirstGuest && StoreManager.Instance.FirstDinnerOrders > 0)
+                yield return null;
             yield return new WaitForSeconds(GetVisitInterval());
         }
     }
@@ -178,6 +180,8 @@ public class CustomerSpawner : MonoBehaviour
     private float GetVisitInterval()
     {
         if (StoreManager.Instance?.UsesDailyMenu != true || TimeManager.Instance == null) return spawnInterval;
+        if (FirstDayTutorial.FirstGuest) return 1f;
+        if (FirstDayTutorial.FirstService) return Random.Range(12f, 18f);
         float rating = DailyReportManager.Instance?.PreviousServiceRating ?? 5f;
         Vector2 seconds = StoreTraffic.VisitRange(TimeManager.Instance.CurrentHour, rating);
         return Random.Range(seconds.x, seconds.y);
@@ -278,6 +282,12 @@ public class CustomerSpawner : MonoBehaviour
         }
         if (!store.IsTakingOrders) return;
 
+        if (FirstDayTutorial.FirstService)
+        {
+            int reserved = store.FirstDinnerOrders;
+            if ((FirstDayTutorial.FirstGuest && reserved > 0) ||
+                DailyReportManager.Instance.LifetimeSales + reserved >= 3) return;
+        }
         var period = StoreTraffic.PeriodAt(TimeManager.Instance != null ? TimeManager.Instance.CurrentHour : 0);
         var recipe = store.PickDailyMenuRecipe(out bool soldOut);
         if (recipe == null)

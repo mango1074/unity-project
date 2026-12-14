@@ -76,16 +76,63 @@ public class PlayerFoodConsumer : MonoBehaviour
     internal FoodBuffData FindFoodEffect(Item item) => item == null || foods == null ? null :
         System.Array.Find(foods, effect => effect != null && effect.food == item);
 
+    internal const float EatDelay = 3f;
+    private float nextMeal;
+    private readonly FoodBuffData[] activeFoods = new FoodBuffData[3];
+    private readonly DishGrade[] activeGrades = new DishGrade[3];
+    internal float MealCooldown => Mathf.Clamp(nextMeal - Time.time, 0f, EatDelay);
+    internal DishGrade ActiveGrade(FoodBuffData effect) =>
+        activeFoods[(int)effect.Slot] == effect ? activeGrades[(int)effect.Slot] : DishGrade.Medium;
+
+    private void ApplyMeal(FoodBuffData effect, DishGrade grade, float seconds)
+    {
+        int index = (int)effect.Slot;
+        var previous = activeFoods[index];
+        activeFoods[index] = effect;
+        activeGrades[index] = grade;
+        if (previous != null && previous.food != effect.food)
+            stats.RemoveModifier("Food:" + previous.food.itemId);
+        stats.SetModifier("Food:" + effect.food.itemId, effect.Bonus(grade), seconds);
+    }
+
+    internal void RestoreMeals(GameSaveData data, SaveAssetCatalog catalog)
+    {
+        nextMeal = Time.time + Mathf.Clamp(data.mealCooldown, 0f, EatDelay);
+        for (int i = 0; i < activeFoods.Length; i++)
+        {
+            if (activeFoods[i] != null) stats.RemoveModifier("Food:" + activeFoods[i].food.itemId);
+            activeFoods[i] = null;
+        }
+        // 이전 저장에서 같은 칸에 여러 효과가 있으면 남은 시간이 가장 긴 효과를 유지한다.
+        foreach (var saved in data.foodBuffs)
+        {
+            var effect = FindFoodEffect(catalog.Resolve(saved.itemId));
+            if (effect == null) continue;
+            var grade = DishGradeUtility.NormalizeForItem(effect.food, saved.grade);
+            float remaining = Mathf.Min(saved.remaining, effect.Duration(grade));
+            var current = activeFoods[(int)effect.Slot];
+            if (current != null && stats.GetRemainingSeconds("Food:" + current.food.itemId) >= remaining) continue;
+            ApplyMeal(effect, grade, remaining);
+        }
+    }
+
     public bool TryEatHeldFood()
     {
         if (health.IsDead || holder == null || holder.HeldItem == null || foods == null) return false;
         if (Manager.Instance != null && (Manager.Instance.isInteracting || Manager.Instance.isAttacking)) return false;
+        if (Time.timeScale <= 0f || GameSaveManager.BlocksGameplayInput || NpcServicePause.BlocksWorldInput) return false;
+        if (MealCooldown > 0)
+        {
+            GameSaveManager.Instance?.SetNotice($"다음 식사까지 {Mathf.CeilToInt(MealCooldown)}초");
+            return false;
+        }
         FoodBuffData effect = FindFoodEffect(holder.HeldItem);
         if (effect == null) return false; // 등록하지 않은 재료나 요리는 실수로 소모하지 않습니다.
-        if (!holder.TryTakeItem(out Item food, out _)) return false;
-        stats.SetModifier("Food:" + food.itemId, effect.bonus, effect.DurationSeconds);
-        health.Heal(effect.healAmount);
-        Debug.Log(food.itemName + " 섭취: " + effect.DurationSeconds + "초 동안 음식 효과가 적용됩니다.", this);
+        if (!holder.TryTakeItem(out Item food, out var grade)) return false;
+        nextMeal = Time.time + EatDelay;
+        ApplyMeal(effect, grade, effect.Duration(grade));
+        health.Heal(effect.Healing(grade));
+        GameSaveManager.Instance?.SetNotice($"{effect.SlotName} · {food.itemName} · {effect.Duration(grade)}초");
         return true;
     }
 

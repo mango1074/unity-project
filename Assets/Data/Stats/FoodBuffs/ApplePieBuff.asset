@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: ApplePieBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: f09740689b67d9340bcdbb8b19a9e6c2, type: 2}
-  healAmount: 15
-  duration: 60
+  healAmount: 22
+  duration: 75
   bonus:
     maxHealth: 10
     meleeDamage: 0

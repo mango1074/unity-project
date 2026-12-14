@@ -20,7 +20,7 @@ MonoBehaviour:
     \uADFC\uC811 \uACF5\uACA9\uB825 +5, \uCD5C\uB300 \uCCB4\uB825 +20."
   icon: {fileID: 21300000, guid: 15454323e9bb13aa161c4c6882879083, type: 3}
   effectType: 1
-  price: 680
+  price: 900
   heal: 0
   effectRate: 0
   heatProfile: 0

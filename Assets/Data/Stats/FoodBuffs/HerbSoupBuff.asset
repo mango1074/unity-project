@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: HerbSoupBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 13a823e56b8f39e4b841de6563ea550d, type: 2}
-  healAmount: 30
-  duration: 60
+  healAmount: 32
+  duration: 75
   bonus:
     maxHealth: 0
     meleeDamage: 0

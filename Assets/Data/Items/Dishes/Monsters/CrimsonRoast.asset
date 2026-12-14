@@ -20,7 +20,7 @@ MonoBehaviour:
     \uCCB4\uB825 +50, \uBC29\uC5B4\uB825 +5%p."
   icon: {fileID: 21300000, guid: aa8c96daac04de3de50c99b2b5c4d748, type: 3}
   effectType: 1
-  price: 760
+  price: 850
   heal: 0
   effectRate: 0
   heatProfile: 0

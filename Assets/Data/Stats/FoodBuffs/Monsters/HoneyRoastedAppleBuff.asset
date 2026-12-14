@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: HoneyRoastedAppleBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: ac4700538db94e444bc8a73e389bc459, type: 2}
-  healAmount: 14
-  duration: 45
+  healAmount: 24
+  duration: 90
   bonus:
     maxHealth: 0
     meleeDamage: 0
@@ -22,5 +22,5 @@ MonoBehaviour:
     defence: 0
     criticalChance: 0
     criticalMultiplier: 0
-    moveSpeed: 0.75
+    moveSpeed: 0.8
     attackInterval: 0

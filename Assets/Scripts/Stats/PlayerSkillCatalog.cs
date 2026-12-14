@@ -66,7 +66,7 @@ public static class PlayerSkillCatalog
         S(PlayerSkill.VarietyPractice, "서로 다른 레시피 연속 3개마다 최소 상급"),
         S(PlayerSkill.MasterRecipe, "숙련도 80 이상인 레시피는 최소 상급"),
         S(PlayerSkill.LearnFromFailure, "실패·하급 판정 다음 요리는 최소 상급"),
-        S(PlayerSkill.SignatureDish, "같은 레시피 연속 5회마다 최상급"),
+        S(PlayerSkill.SignatureDish, "같은 레시피 연속 7회마다 최상급"),
         S(PlayerSkill.TastingCourse, "서로 다른 레시피 연속 5개마다 최상급")
     };
     private static readonly PlayerSkillDefinition[] management =

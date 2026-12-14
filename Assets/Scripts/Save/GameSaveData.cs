@@ -24,10 +24,18 @@ public sealed class GameSaveData
     public string[] equipment;
     public SavedItem heldItem;
     public SavedItem trayItem;
+    public float mealCooldown;
     public List<SavedFoodBuff> foodBuffs = new List<SavedFoodBuff>();
     public string recipeBook;
     public List<string> dailyMenuRecipeIds;
     public bool dailyMenuConfirmed;
+    public bool woreHunterChest;
+    public bool firstBossCleared;
+    public int crimsonSalesRemaining;
+    public bool firstHuntCompleted;
+    public int guidedGrills;
+    public int guidedZombieKills;
+    public bool firstShieldDrop, firstDepthBossDrop;
     public bool firstDayGuideFinished;
     public StoreMenuServiceSave menuService;
     public List<SavedGuest> guests;
@@ -72,7 +80,7 @@ public sealed class SavedTable { public string path; public SavedItem item; }
 [Serializable]
 public sealed class SavedDrop { public Vector3 position; public SavedItem item; }
 [Serializable]
-public sealed class SavedFoodBuff { public string itemId; public float remaining; }
+public sealed class SavedFoodBuff { public DishGrade grade; public string itemId; public float remaining; }
 
 [Serializable]
 public sealed class ProgressionSaveData

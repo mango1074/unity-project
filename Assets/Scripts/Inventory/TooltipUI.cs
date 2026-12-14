@@ -215,15 +215,15 @@ public class TooltipUI : MonoBehaviour
         if (food != null)
         {
             bonuses.Clear();
-            EquipmentPresentation.AppendStatEffects(bonuses, food.bonus);
+            EquipmentPresentation.AppendStatEffects(bonuses, food.Bonus(grade));
             if (food.healAmount > 0 || bonuses.Length > 0)
             {
                 if (effects.Length > 0) effects.AppendLine();
-                effects.AppendLine("<b>섭취 효과 · 손에 들고 F</b>");
-                if (food.healAmount > 0) effects.Append("즉시 체력 회복 +").AppendLine(food.healAmount.ToString("0.##"));
+                effects.Append("<b>").Append(food.SlotName).AppendLine(" · F · 재사용 3초</b>");
+                if (food.healAmount > 0) effects.Append("즉시 체력 회복 +").AppendLine(food.Healing(grade).ToString("0.##"));
                 if (bonuses.Length > 0)
                 {
-                    effects.Append("<b>").Append(food.DurationSeconds.ToString("0.##")).AppendLine("초 동안</b>");
+                    effects.Append("<b>").Append(food.Duration(grade).ToString("0.##")).AppendLine("초 동안</b>");
                     effects.Append(bonuses);
                 }
             }

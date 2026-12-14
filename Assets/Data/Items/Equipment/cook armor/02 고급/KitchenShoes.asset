@@ -39,12 +39,13 @@ MonoBehaviour:
     defence: 0
     criticalChance: 0
     criticalMultiplier: 0
-    moveSpeed: 0.25
+    moveSpeed: 0.35
     attackInterval: 0
   equipmentUtility:
+    bakingEfficiency: 0.04
     gatheringSpeed: 0
     gatheringYield: 0
-    cookingWindow: 0.016
+    cookingWindow: 0
     heatTolerance: 0
     monsterYieldChance: 0
   enhancementBase: {fileID: 0}

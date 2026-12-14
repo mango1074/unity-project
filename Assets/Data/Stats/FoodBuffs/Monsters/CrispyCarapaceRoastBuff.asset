@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CrispyCarapaceRoastBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: d177a608caa8c5b4e857f3d77fefb64f, type: 2}
-  healAmount: 25
+  healAmount: 28
   duration: 75
   bonus:
     maxHealth: 30

@@ -74,7 +74,7 @@ public static class DishGradeUtility
         switch (grade)
         {
             case DishGrade.Best:
-                return 2.2f;
+                return 2f;
             case DishGrade.High:
                 return 1.5f;
             case DishGrade.Medium:

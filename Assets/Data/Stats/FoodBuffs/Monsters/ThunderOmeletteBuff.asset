@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: ThunderOmeletteBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 96fbeb77ef2de86499d644a181a55258, type: 2}
-  healAmount: 20
-  duration: 60
+  healAmount: 28
+  duration: 90
   bonus:
     maxHealth: 0
-    meleeDamage: 3
+    meleeDamage: 4
     throwDamage: 0
     defence: 0
-    criticalChance: 0
+    criticalChance: 5
     criticalMultiplier: 0
     moveSpeed: 0
     attackInterval: 0

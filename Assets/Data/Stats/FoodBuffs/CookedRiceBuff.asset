@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 56569c8c6d6ca5940aa4f32db8b9252c, type: 2}
   healAmount: 20
-  duration: 90
+  duration: 75
   bonus:
-    maxHealth: 15
+    maxHealth: 12
     meleeDamage: 0
     throwDamage: 0
     defence: 0

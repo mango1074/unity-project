@@ -37,6 +37,8 @@ public static class EquipmentEnhancement
         var u = basis.equipmentUtility;
         u.gatheringSpeed *= scale; u.gatheringYield *= scale; u.cookingWindow *= scale;
         u.heatTolerance *= scale; u.monsterYieldChance *= scale;
+        u.workEfficiency *= scale; u.bakingEfficiency *= scale; u.qualityPoints *= scale;
+        u.restaurantSpeed *= scale; u.masteryRate *= scale;
         result.equipmentUtility = u;
         // 판매가/등급은 그대로 유지합니다. 강화는 상위 등급 제작을 대체하지 않습니다.
         return levels[level - 1] = result;
@@ -54,7 +56,22 @@ public static class EquipmentEnhancement
         // 단계별 제작비의 40/70/100%, 제작 재료의 25/50/75% (올림).
         price = (int)Math.Min(int.MaxValue, ((long)recipe.price * (1 + next * 3) + 9) / 10);
         costs = new Dictionary<Item, int>();
-        foreach (var cost in original) costs.Add(cost.Key, (int)(((long)cost.Value * next + 3) / 4));
+        foreach (var cost in original)
+        {
+            // 제작에 쓴 전용 재료는 희귀 강화에서 다시 요구하지 않는다.
+            if (cost.Key.itemId is >= 3042 and <= 3044)
+            {
+                if (recipe.equipment.equipmentRarity == EquipmentRarity.Epic && next == MaxLevel) costs.Add(cost.Key, 1);
+                continue;
+            }
+            costs.Add(cost.Key, (int)(((long)cost.Value * next + 3) / 4));
+        }
+        if (next == MaxLevel && recipe.finalEnhancementMaterial != null)
+        {
+            var rare = recipe.finalEnhancementMaterial;
+            costs.TryGetValue(rare, out int required);
+            costs[rare] = required + 1;
+        }
         reason = string.Empty;
         return true;
     }

@@ -58,8 +58,16 @@ public class MoneyManager : MonoBehaviour
         return amount >= 0 && currentMoney >= amount;
     }
 
-    public bool TrySpendMoney(int amount)
+    public bool TrySpendMoney(int amount) => Spend(amount, false);
+    internal bool PayForTool(int amount) => Spend(amount, true);
+
+    private bool Spend(int amount, bool buyingTool)
     {
+        if (!buyingTool && amount > 0 && FirstDayTutorial.BuyingBasics)
+        {
+            GameSaveManager.Instance?.SetNotice("먼저 화로와 도마를 구매하세요.");
+            return false;
+        }
         if (amount < 0 || !CanAfford(amount))
         {
             return false;

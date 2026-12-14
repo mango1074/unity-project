@@ -18,9 +18,13 @@ public class EnemyTimeSpawner : MonoBehaviour
         [Min(1)] public int count = 1;
     }
     public enum EncounterState { Ready, Running, WaitingForClear, SpawningBoss, BossActive, Completed, Cancelled, Failed }
+    [SerializeField, Min(0)] private int maxSimultaneousEnemies;
+    private bool AtCapacity => maxSimultaneousEnemies > 0 && LivingNormalEnemies + pending >= maxSimultaneousEnemies;
     [Header("Normal Enemy Timeline")]
     [SerializeField] private List<SpawnEntry> schedule = new List<SpawnEntry>();
     [Header("Boss After All Normal Enemies Are Defeated")]
+    [SerializeField, Min(0f)] private float bossRestSeconds;
+    private float bossRestRemaining;
     [SerializeField] private EncounterSpawnPoint bossSpawnPoint;
     [SerializeField] private EnemySpawnSelection bossEnemy = new EnemySpawnSelection(EnemyKind.Boss);
     [SerializeField, HideInInspector] private Enemy bossPrefab;
@@ -92,6 +96,7 @@ public class EnemyTimeSpawner : MonoBehaviour
         timeline.Sort((a, b) => a.time.CompareTo(b.time));
         usedPoints.Add(bossSpawnPoint);
         foreach (SpawnEntry entry in timeline) usedPoints.Add(entry.spawnPoint);
+        bossRestRemaining = bossRestSeconds;
         elapsed = 0f;
         nextEntry = 0;
         state = EncounterState.Running;
@@ -115,11 +120,20 @@ public class EnemyTimeSpawner : MonoBehaviour
         }
         if (state == EncounterState.Running)
         {
-            elapsed += Time.deltaTime;
+            // 대기 중에는 전투 시계를 멈춰 밀린 웨이브가 한꺼번에 나오지 않게 한다.
+            if (!AtCapacity) elapsed += Time.deltaTime;
             TickTimeline();
         }
         if (state == EncounterState.WaitingForClear && pending == 0 && LivingNormalEnemies == 0)
         {
+            if (bossRestRemaining > 0f)
+            {
+                if (Time.deltaTime <= 0f) return;
+                if (bossRestRemaining == bossRestSeconds)
+                    GameSaveManager.Instance?.SetNotice($"일반 몬스터 처치 완료 · {bossRestSeconds:0}초 후 보스 등장");
+                bossRestRemaining -= Time.deltaTime;
+                if (bossRestRemaining > 0f) return;
+            }
             state = EncounterState.SpawningBoss; // 콜백/다음 프레임 전에 상태를 바꿔 중복 소환 방지.
             RequestSpawn(bossSpawnPoint, resolvedBossPrefab, true);
         }
@@ -152,9 +166,10 @@ public class EnemyTimeSpawner : MonoBehaviour
         // 프레임이 길어져 여러 시각을 지나쳐도 모든 항목을 빠짐없이 실행한다.
         while (state == EncounterState.Running && nextEntry < timeline.Count && timeline[nextEntry].time <= elapsed)
         {
-            SpawnEntry entry = timeline[nextEntry++];
-            for (int i = 0; i < entry.count && state == EncounterState.Running; i++)
-                RequestSpawn(entry.spawnPoint, entry.enemyPrefab, false);
+            if (AtCapacity) break;
+            SpawnEntry entry = timeline[nextEntry];
+            if (--entry.count == 0) nextEntry++;
+            RequestSpawn(entry.spawnPoint, entry.enemyPrefab, false);
         }
         if (state == EncounterState.Running && nextEntry == timeline.Count)
             state = EncounterState.WaitingForClear;

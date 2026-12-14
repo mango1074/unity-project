@@ -39,10 +39,10 @@ MonoBehaviour:
     defence: 0
     criticalChance: 0
     criticalMultiplier: 0
-    moveSpeed: 0.4
+    moveSpeed: 0.55
     attackInterval: 0
   equipmentUtility:
-    gatheringSpeed: 0.065
+    gatheringSpeed: 0.025
     gatheringYield: 0
     cookingWindow: 0
     heatTolerance: 0

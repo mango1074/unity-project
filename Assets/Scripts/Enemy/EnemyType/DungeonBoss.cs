@@ -372,7 +372,12 @@ public sealed class DungeonBoss : Enemy
         ResetPose();
         var save = GameSaveManager.Instance;
         if (TavernUiTheme.IsMainScene(gameObject.scene.path) && save?.Discoveries.DefeatRegionalBoss(Data) == true)
-            save.SetNotice("지역 보스를 처음 격파했습니다.");
+            save.SetNotice(Data.EnemyId switch
+            {
+                104 => "달갓 대왕 첫 격파 · 달빛 포자 2개",
+                105 => "채석장 집게왕 첫 격파 · 왕집게 갑각 2개",
+                _ => "호박등 여왕벌 첫 격파 · 여왕의 로열젤리 2개"
+            });
         base.OnDeath();
     }
 

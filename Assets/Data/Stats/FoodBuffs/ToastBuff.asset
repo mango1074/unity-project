@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: ToastBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 36c03448bdecc4642a614cde2420bc07, type: 2}
-  healAmount: 15
-  duration: 60
+  healAmount: 40
+  duration: 120
   bonus:
-    maxHealth: 10
-    meleeDamage: 0
+    maxHealth: 0
+    meleeDamage: 5
     throwDamage: 0
     defence: 0
-    criticalChance: 0
+    criticalChance: 10
     criticalMultiplier: 0
     moveSpeed: 0
     attackInterval: 0

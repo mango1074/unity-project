@@ -10,6 +10,7 @@ public sealed class StoreRankCatalog : ScriptableObject
     {
         [SerializeField] internal string title;
         [Min(0)] [SerializeField] internal int sales, varieties, days, rushServes, highMonsterVarieties;
+        [Min(0)] [SerializeField] internal int bossDishVarieties;
         [Range(0f, 10f)] [SerializeField] internal float rating;
         [Range(0, StoreStaff.MaximumEmployees)] [SerializeField] internal int staffLimit;
         [SerializeField] internal bool staffServing;

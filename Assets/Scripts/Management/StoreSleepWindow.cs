@@ -88,7 +88,9 @@ internal sealed class StoreSleepWindow
         outcome.color = fatigue.IsActive ? TavernUiTheme.WarningInk : TavernUiTheme.Ink;
         if (closing)
         {
-            string penalty = $"조기 마감 시 평점 −{StoreRatingManager.EarlyCloseRatingCost:0.0}";
+            bool normal = StoreManager.Instance?.MayFinishFirstDinner() == true;
+            string penalty = normal ? "첫 영업 정상 마감 · 평점 차감 없음" :
+                $"조기 마감 시 평점 −{StoreRatingManager.EarlyCloseRatingCost:0.0}";
             note.text = remaining ? penalty + "\n남은 손님을 응대한 뒤 잘 수 있어요." : penalty;
             sleepButtonText.text = confirming ? (remaining ? "조기 마감" : "마감하고 자기") : "영업 마감 후 자기";
         }

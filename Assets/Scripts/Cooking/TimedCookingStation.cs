@@ -458,7 +458,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
         isCookingComplete = true;
         isCookingSuccessful = failedActions == 0;
         Sfx.Play(isCookingSuccessful ? SfxId.CookSuccess : SfxId.CookFail);
-        uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
+        uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult, isCookingSuccessful);
         cookedResultGrade = GetResultGrade();
         cookedPriceAdjustment = ingredientPriceAdjustment + successfulActions * successBonus - failedActions * failurePenalty;
         UpdateFoodImage(pendingResult, Color.white);
@@ -829,7 +829,7 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
     private DishGrade GetResultGrade()
     {
         if (uncollectedGradeRoll == DishGrade.None) return cookedResultGrade;
-        DishGrade result = CookingRecipeIngredients.PreviewResult(pendingRecipe, uncollectedGradeRoll);
+        DishGrade result = CookingRecipeIngredients.PreviewResult(pendingRecipe, uncollectedGradeRoll, isCookingSuccessful);
         if (SupportsBackgroundCooking && !isCookingSuccessful && result != DishGrade.None)
         {
             if (GetCookingStationPhase() != CookingStationPhase.LowerGrade)

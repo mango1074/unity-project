@@ -28,8 +28,8 @@ public partial class StoreManager : MonoBehaviour
     public bool IsStoreOpen { get; private set; }
     private int? scheduledOpenHour, scheduledCloseHour;
     private int lastServiceDate;
-    internal int PlannedOpenHour => scheduledOpenHour ?? openHour;
-    internal int PlannedCloseHour => scheduledCloseHour ?? closeHour;
+    internal int PlannedOpenHour => FirstDayTutorial.FirstService ? 17 : scheduledOpenHour ?? openHour;
+    internal int PlannedCloseHour => FirstDayTutorial.FirstService ? 20 : scheduledCloseHour ?? closeHour;
     internal bool ServiceEndedToday => !IsStoreOpen && ((lastServiceDate > 0 && lastServiceDate == CurrentServiceDate) ||
         DailyReportManager.Instance?.HasFinishedToday == true);
     internal bool CanEditDailyMenu => UsesDailyMenu && !IsStoreOpen && !ServiceEndedToday &&
@@ -161,7 +161,7 @@ public partial class StoreManager : MonoBehaviour
 
     internal void ChangeServiceHour(bool opening, int change)
     {
-        if (!CanEditDailyMenu) return;
+        if (FirstDayTutorial.FirstService || !CanEditDailyMenu) return;
         int start = opening ? Mathf.Clamp(PlannedOpenHour + change, 0, PlannedCloseHour - 1) : PlannedOpenHour;
         int end = opening ? PlannedCloseHour : Mathf.Clamp(PlannedCloseHour + change, start + 1, 24);
         if (start == PlannedOpenHour && end == PlannedCloseHour) return;
@@ -170,9 +170,35 @@ public partial class StoreManager : MonoBehaviour
         DailyMenuConfirmed = false;
     }
 
+    internal int FirstDinnerOrders
+    {
+        get
+        {
+            int pending = 0;
+            foreach (var batch in menuBatches.Values) pending += batch.Pending;
+            return pending;
+        }
+    }
+
+    internal bool MayFinishFirstDinner()
+    {
+        if (!FirstDayTutorial.FirstService || !IsStoreOpen || FirstDinnerOrders != 0 ||
+            CustomerNPC.HasUnfinishedService()) return false;
+        if (DailyReportManager.Instance.LifetimeSales >= 3) return true;
+        foreach (var stock in GetMenuSupply().Values)
+            if (stock.Available > 0 || stock.InProgress > 0) return false;
+        return true;
+    }
+
+    internal void FinishFirstDinner()
+    {
+        if (MayFinishFirstDinner()) ClearMenuConfirmation();
+    }
+
     internal bool CloseEarlyForSleep()
     {
         if (!UsesDailyMenu || !IsStoreOpen) return false;
+        if (MayFinishFirstDinner()) { ClearMenuConfirmation(); return false; }
         StoreRatingManager.Instance?.ApplyEarlyClosePenalty();
         ClearMenuConfirmation();
         return true;

@@ -112,13 +112,20 @@ internal sealed class DailyMenuView
             ? $"이 요리 판매 보너스 +{specialtyBonus:N0}원 · 중급 이상"
             : GameplayTestSettings.UsesRestaurantProgression
                 ? store.ServiceHours + " · " + StoreTraffic.DinnerRushHours : StoreTraffic.RushHours;
+        var journal = GameSaveManager.Instance?.Discoveries;
+        int crimsonBonus = journal?.CrimsonBonus(selectedRecipe?.ResultItem) ?? 0;
+        if (crimsonBonus > 0)
+            traffic.text = $"심홍 +{crimsonBonus:N0}원 · 공통 {journal.CrimsonSalesRemaining}접시 남음" +
+                (specialtyBonus > 0 ? $" · 중급 이상 +{specialtyBonus:N0}원" : "");
+        if (FirstDayTutorial.FirstService) traffic.text = "첫 영업 17~20시 · 목표 3접시";
         opening.text = $"개점 {store.PlannedOpenHour:D2}:00";
         closing.text = $"마감 {store.PlannedCloseHour:D2}:00";
-        bool canShorten = editable && store.PlannedCloseHour - store.PlannedOpenHour > 1;
-        openEarlier.interactable = editable && store.PlannedOpenHour > 0;
+        bool changeHours = editable && !FirstDayTutorial.FirstService;
+        bool canShorten = changeHours && store.PlannedCloseHour - store.PlannedOpenHour > 1;
+        openEarlier.interactable = changeHours && store.PlannedOpenHour > 0;
         openLater.interactable = canShorten;
         closeEarlier.interactable = canShorten;
-        closeLater.interactable = editable && store.PlannedCloseHour < 24;
+        closeLater.interactable = changeHours && store.PlannedCloseHour < 24;
         toggleLabel.text = selected ? "메뉴에서 빼기" : "메뉴에 등록";
         toggleButton.interactable = editable && StoreManager.IsMenuRecipe(selectedRecipe)
             && (selected || menu.Count < StoreManager.DailyMenuLimit);

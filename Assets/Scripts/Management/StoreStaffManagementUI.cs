@@ -83,7 +83,9 @@ public partial class StoreManagementUI
                 i < limit ? "고용 가능" : rank + "\n랭크에서 해금";
             rosterIcons[i].color = i < count ? Color.white : new Color32(130, 113, 95, 145);
         }
-        wageFooter.text = $"1인 {StoreStaff.DailyWage:N0}원 / 영업일   ·   예상 급여 {staff.ScheduledWages:N0}원 · 마감 정산에서 차감";
+        wageFooter.text = $"추가 순서별 350 / 500 / 650원   ·   예상 급여 {staff.ScheduledWages:N0}원 · 마감 정산에서 차감";
+        if (staff.TrialAvailable && limit > 0)
+            wageFooter.text = $"첫 근무일 1명 무료 · 예상 {staff.ScheduledWages:N0}원 · 첫 직원 급여 350원 면제";
         if (staff.UnpaidWages > 0)
             wageFooter.text = $"미지급 급여 {staff.UnpaidWages:N0}원 · 영업 전에 지급하면 다음 근무부터 복귀";
         payWages.gameObject.SetActive(staff.UnpaidWages > 0);

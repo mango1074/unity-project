@@ -6,17 +6,18 @@ using UnityEngine;
 public sealed class StoreStaffSaveData
 {
     public int employees;
+    public bool hasTrialRecord, trialUsed;
     public int unpaidWages;
 
     internal static bool IsValid(StoreStaffSaveData data) => data == null ||
         (data.employees >= 0 && data.employees <= StoreStaff.MaximumEmployees &&
-         data.unpaidWages >= 0 && data.unpaidWages <= StoreStaff.MaximumEmployees * StoreStaff.DailyWage);
+         data.unpaidWages >= 0 && data.unpaidWages <= StoreStaff.MaxPayroll);
 }
 
 internal sealed class StoreStaff : MonoBehaviour
 {
     internal const int MaximumEmployees = 3;
-    internal const int DailyWage = 200;
+    internal const int DailyWage = 350;
     private const float MoveSpeed = 4.2f;
     private static readonly string[] Uniforms = { "Linen", "Saffron", "Berry" };
     private static readonly Vector2[] WorkOffsets =
@@ -60,7 +61,16 @@ internal sealed class StoreStaff : MonoBehaviour
     internal bool SeatCleaningUnlocked => Capacity > 0;
     internal int Employees { get; private set; }
     internal int UnpaidWages { get; private set; }
-    internal int ScheduledWages => Employees * DailyWage;
+    private bool trialUsed;
+    internal bool TrialAvailable => !trialUsed && GameplayTestSettings.UsesRestaurantProgression;
+    internal const int MaxPayroll = DailyWage + 500 + 650;
+    private int WagesFor(int count)
+    {
+        if (count <= 0) return 0;
+        int total = count == 1 ? DailyWage : count == 2 ? DailyWage + 500 : MaxPayroll;
+        return total - (TrialAvailable ? DailyWage : 0);
+    }
+    internal int ScheduledWages => WagesFor(Employees);
     internal TableSlot Counter => counter;
 
     internal bool CanEditRoster => StoreManager.Instance?.IsStoreOpen == false &&
@@ -132,7 +142,8 @@ internal sealed class StoreStaff : MonoBehaviour
 
     internal int SettleWages(int worked)
     {
-        UnpaidWages += Mathf.Clamp(worked, 0, MaximumEmployees) * DailyWage;
+        UnpaidWages += WagesFor(Mathf.Clamp(worked, 0, MaximumEmployees));
+        if (worked > 0) trialUsed = true;
         return PayOutstanding();
     }
 
@@ -148,13 +159,17 @@ internal sealed class StoreStaff : MonoBehaviour
         return 0;
     }
 
-    internal StoreStaffSaveData Capture() => new StoreStaffSaveData { employees = Employees, unpaidWages = UnpaidWages };
+    internal StoreStaffSaveData Capture() => new StoreStaffSaveData
+    {
+        employees = Employees, unpaidWages = UnpaidWages, hasTrialRecord = true, trialUsed = trialUsed
+    };
 
     internal void Restore(StoreStaffSaveData data, Item dish, DishGrade grade, int adjustment)
     {
         ClearActors();
         Employees = Mathf.Clamp(data?.employees ?? 0, 0, Capacity);
         UnpaidWages = data?.unpaidWages ?? 0;
+        trialUsed = data != null && (data.hasTrialRecord ? data.trialUsed : data.employees > 0 || data.unpaidWages > 0);
         counter = StoreExpansionManager.Instance?.PlacementMode?.SyncStaffCounter(ServingUnlocked || dish != null);
         if (counter != null) counter.RestoreItem(dish, grade, adjustment);
         nextJobCheck = 0f;

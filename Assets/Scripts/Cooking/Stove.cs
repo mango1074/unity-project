@@ -370,7 +370,7 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
             IsPastTarget && HeatProgress <= GetWorldPickupWindow().y;
         isCookingSuccessful = inWindow && (!SupportsBackgroundCooking || heatingElapsed < heatingDuration);
 
-        uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult);
+        uncollectedGradeRoll = CookingRecipeIngredients.RollResult(pendingRecipe, pendingResult, isCookingSuccessful);
         cookedResultGrade = GetResultGrade();
         cookedPriceAdjustment = ingredientPriceAdjustment + (isCookingSuccessful ? successBonus : -failurePenalty);
 
@@ -499,7 +499,13 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     private DishGrade GetResultGrade()
     {
         if (uncollectedGradeRoll == DishGrade.None) return cookedResultGrade;
-        DishGrade result = CookingRecipeIngredients.PreviewResult(pendingRecipe, uncollectedGradeRoll);
+        DishGrade result = CookingRecipeIngredients.PreviewResult(pendingRecipe, uncollectedGradeRoll, isCookingSuccessful);
+        if (FirstDayTutorial.GuidedGrill(pendingRecipe))
+        {
+            if (heatingElapsed >= heatingDuration) return DishGrade.Failed;
+            if (!isCookingSuccessful) return DishGrade.Low;
+            return result < DishGrade.Medium ? DishGrade.Medium : result;
+        }
         if (SupportsBackgroundCooking && !isCookingSuccessful && result != DishGrade.None)
         {
             if (!IsPastTarget || heatingElapsed >= heatingDuration)
@@ -513,6 +519,8 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
     {
         if (uncollectedGradeRoll == DishGrade.None || pendingRecipe == null) return;
         uncollectedGradeRoll = DishGrade.None;
+        if (FirstDayTutorial.GuidedGrill(pendingRecipe))
+            GameSaveManager.Instance.Discoveries.CountGuidedGrill();
         RecipeBookManager.Instance?.RecordCollectedDish(pendingRecipe, cookedResultGrade, isCookingSuccessful);
     }
 

@@ -20,7 +20,7 @@ MonoBehaviour:
     meleeDamage: 0
     throwDamage: 2
     defence: 0
-    criticalChance: 5
+    criticalChance: 4
     criticalMultiplier: 0
     moveSpeed: 0
     attackInterval: 0

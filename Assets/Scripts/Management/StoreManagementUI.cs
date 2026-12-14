@@ -203,7 +203,7 @@ public partial class StoreManagementUI : MonoBehaviour
         if (cookingToolText != null)
         {
             cookingToolText.text =
-                $"조리 도구: {expansionManager.PurchasedCookingToolCount}/{expansionManager.CookingToolCount}";
+                $"조리 도구 {expansionManager.PurchasedCookingToolCount}/{expansionManager.CookingToolCount}종";
         }
 
         if (expandButton != null)
@@ -228,14 +228,14 @@ public partial class StoreManagementUI : MonoBehaviour
 
         if (tableButton != null)
         {
-            tableButton.interactable = canBuyTable;
+            tableButton.interactable = canBuyTable && !FirstDayTutorial.BuyingBasics;
         }
 
         if (tableButtonText != null)
         {
             var nextTable = expansionManager.ActiveLayout?.GetTableRoot(expansionManager.PurchasedTableCount);
             int seatCount = nextTable != null ? nextTable.GetComponentsInChildren<TableSlot>(true).Length : 1;
-            tableButtonText.text = canBuyTable
+            tableButtonText.text = FirstDayTutorial.BuyingBasics ? "기본 설비 구매 후 이용" : canBuyTable
                 ? $"{seatCount}인 테이블 구매 ({tablePrice:N0}원)"
                 : "현재 단계 테이블 구매 완료";
         }
@@ -261,7 +261,7 @@ public partial class StoreManagementUI : MonoBehaviour
             cookingToolButtonText.fontSizeMax = 22f;
             if (!hasNextTool)
             {
-                cookingToolButtonText.text = "모든 조리 도구 구매 완료";
+                cookingToolButtonText.text = "기본 설비 구매 완료";
             }
             else if (!string.IsNullOrEmpty(toolRequirements))
             {
@@ -269,9 +269,11 @@ public partial class StoreManagementUI : MonoBehaviour
             }
             else
             {
-                cookingToolButtonText.text = $"{toolName} 구매 ({toolPrice:N0}원)";
+                cookingToolButtonText.text = FirstDayTutorial.BuyingBasics
+                    ? $"[필수] {toolName} 구매 ({toolPrice:N0}원)" : $"{toolName} 구매 ({toolPrice:N0}원)";
             }
         }
+        RefreshExtraTools();
         RefreshStaffPage();
     }
 

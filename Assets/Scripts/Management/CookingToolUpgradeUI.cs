@@ -99,8 +99,9 @@ public class CookingToolUpgradeUI : MonoBehaviour
             bool purchased = expansionManager.IsCookingToolPurchased(i);
             toolTitles[i].text = $"{tool.DisplayName}  ·  강화 {level}/{CookingToolUpgradeManager.MaxLevel}";
             toolDetails[i].text = GetEffectDescription(tool, level);
-            upgradeButtons[i].interactable = purchased && level < CookingToolUpgradeManager.MaxLevel;
-            if (!purchased) buttonTexts[i].text = "도구 미구매";
+            upgradeButtons[i].interactable = purchased && level < CookingToolUpgradeManager.MaxLevel && !FirstDayTutorial.BuyingBasics;
+            if (FirstDayTutorial.BuyingBasics) buttonTexts[i].text = "기본 설비 우선";
+            else if (!purchased) buttonTexts[i].text = "도구 미구매";
             else if (level >= CookingToolUpgradeManager.MaxLevel) buttonTexts[i].text = "최대 강화";
             else
             {
@@ -155,7 +156,7 @@ public class CookingToolUpgradeUI : MonoBehaviour
         TavernUiTheme.AddCornerHerbs((RectTransform)window.transform);
         CreateButton(window.transform, "Close", "닫기  [Esc]", 624, -28, 112, 36, Close);
         moneyText = CreateText(window.transform, "Money", "", 26, -77, 520, 30, 20);
-        CreateText(window.transform, "Hint", "구매한 도구만 강화할 수 있습니다. (기본 0단계 → 최대 3단계)",
+        CreateText(window.transform, "Hint", "같은 종류의 모든 도구가 함께 강화됩니다. (최대 3단계)",
             26, -106, 700, 26, 16);
 
         int count = expansionManager != null ? expansionManager.CookingToolCount : 0;

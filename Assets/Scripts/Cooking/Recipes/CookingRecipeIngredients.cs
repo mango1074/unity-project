@@ -95,16 +95,27 @@ internal static class CookingRecipeIngredients
         if (item != null) stock[item] = Mathf.Max(0, Count(stock, item) - count);
     }
 
-    internal static DishGrade RollResult(CookingRecipe recipe, Item item)
+    internal static DishGrade RollResult(CookingRecipe recipe, Item item, bool successful = true)
     {
         if (item == null || item.itemType != ItemType.Dish) return DishGrade.None;
         return recipe != null && RecipeBookManager.Instance != null
-            ? RecipeBookManager.Instance.RollGrade(recipe) : DishGrade.Medium;
+            ? RecipeBookManager.Instance.RollGrade(recipe, successful) : DishGrade.Medium;
     }
 
-    internal static DishGrade PreviewResult(CookingRecipe recipe, DishGrade roll) =>
-        recipe != null && RecipeBookManager.Instance != null
-            ? RecipeBookManager.Instance.PreviewDishGrade(recipe, roll) : roll;
+    internal static bool HasTimingAssist => StoreTraffic.ServiceRank == 0;
+
+    internal static DishGrade PreviewResult(CookingRecipe recipe, DishGrade roll, bool successful = true)
+    {
+        if (recipe == null || RecipeBookManager.Instance == null) return roll;
+        var grade = RecipeBookManager.Instance.PreviewDishGrade(recipe, roll);
+        if (!successful || !HasTimingAssist) return grade;
+        return grade switch
+        {
+            DishGrade.Failed => DishGrade.Low,
+            DishGrade.Low => DishGrade.Medium,
+            _ => grade
+        };
+    }
 
     internal static bool TryCollect(
         InventoryManager inventory, CookingRecipe recipe, Item result, DishGrade grade, int adjustment,

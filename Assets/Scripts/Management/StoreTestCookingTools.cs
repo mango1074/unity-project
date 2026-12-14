@@ -36,6 +36,68 @@ internal sealed class StoreTestCookingTool
 
 public partial class StoreExpansionManager
 {
+    // 기존 저장의 ID 간격(종류당 4칸)과 조리 작업 키를 유지한다. 첫 기기는 씬 오브젝트다.
+    public int CookingToolLimit => Mathf.Clamp(currentStage, 1, 4);
+
+    public int OwnedCookingTools(int index)
+    {
+        int count = IsCookingToolPurchased(index) ? 1 : 0;
+        foreach (var tool in testTools.Values)
+            if (tool.ToolIndex == index) count++;
+        return count;
+    }
+
+    internal static int ToolBaseCost(int price, int owned) => owned switch
+    {
+        0 => price, 1 => (price * 3 + 1) / 2, 2 => (price * 5 + 1) / 2, 3 => price * 4, _ => 0
+    };
+
+    internal bool AdditionalToolQuote(int index, out int cost, out string reason)
+    {
+        cost = 0;
+        if (!IsCookingToolPurchased(index)) { reason = "첫 설비 구매 필요"; return false; }
+        int count = OwnedCookingTools(index);
+        if (count >= CookingToolLimit)
+        {
+            reason = CookingToolLimit == 4 ? "최대 보유" : $"{CookingToolLimit + 1}단계 증축 필요";
+            return false;
+        }
+        reason = GetCookingToolPurchaseRequirements(index);
+        if (!string.IsNullOrEmpty(reason)) return false;
+        if (!HasTestCookingToolTemplate(index)) { reason = "배치 정보 없음"; return false; }
+        cost = Quote(ToolBaseCost(GetCookingTool(index).Price, count), StorePurchaseKind.CookingTool);
+        return cost > 0;
+    }
+
+    private bool purchasingCopy;
+    public bool TryPurchaseExtraCookingTool(int index, out string message)
+    {
+        if (!AdditionalToolQuote(index, out int cost, out message) || purchasingCopy) return false;
+        var source = GetCookingTool(index);
+        int owned = OwnedCookingTools(index);
+        int id = index * TestCopiesPerTool;
+        while (testTools.ContainsKey(id)) id++;
+        purchasingCopy = true;
+        try
+        {
+            if (moneyManager == null || !moneyManager.CanAfford(cost))
+            { message = $"소지금이 부족합니다. {cost:N0}원이 필요합니다."; return false; }
+            var copy = CreateTestCookingTool(id, source.ToolRoot.transform.position);
+            if (!moneyManager.TrySpendMoney(cost))
+            {
+                testTools.Remove(id);
+                Destroy(copy.Root.gameObject);
+                message = "구매를 완료할 수 없습니다.";
+                return false;
+            }
+            PlayerProgression.Current?.Skills?.PurchaseCompleted(ToolBaseCost(source.Price, owned), StorePurchaseKind.CookingTool);
+            message = $"{source.DisplayName} {owned + 1}대째 구매 완료 · 인테리어의 조리 도구 탭에서 배치하세요.";
+            StateChanged?.Invoke();
+            return true;
+        }
+        finally { purchasingCopy = false; }
+    }
+
     internal const int TestCopiesPerTool = 4;
 
     private Transform testTemplatesRoot;
@@ -95,7 +157,7 @@ public partial class StoreExpansionManager
         var root = Instantiate(template, testTemplatesRoot, false);
         root.gameObject.SetActive(false);
         root.SetParent(testToolsRoot, false);
-        root.name = $"{template.name} Test {id}";
+        root.name = $"{template.name} Copy {id}";
         root.position = position;
         TablePlacementMode.TryGetStation(root, out var component, out var station, out var interaction, includeInactive: true);
         var tool = new StoreTestCookingTool(id, root, component, station, interaction);
@@ -103,11 +165,11 @@ public partial class StoreExpansionManager
         return tool;
     }
 
-    internal void RemoveTestCookingTool(StoreTestCookingTool tool)
+    internal void PackCookingTool(StoreTestCookingTool tool)
     {
-        testTools.Remove(tool.Id);
+        // 회수는 보관으로 처리한다. 구매 수량과 다음 가격은 그대로 유지된다.
+        tool.Placed = false;
         tool.Root.gameObject.SetActive(false);
-        Destroy(tool.Root.gameObject);
     }
 
     private List<StoreTestCookingTool> PackTestCookingTools()

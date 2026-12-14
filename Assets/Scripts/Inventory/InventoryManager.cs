@@ -391,16 +391,6 @@ public class InventoryManager : MonoBehaviour
         var holder = ItemHolder;
         if (holder != null && holder.TryTakeItem(out var held, out var grade, out var adjustment))
             SpawnDroppedItemAt(held, position, grade, adjustment);
-        var equipment = EquipmentManager.Instance;
-        if (equipment != null)
-        {
-            foreach (EquipmentSlotType slot in System.Enum.GetValues(typeof(EquipmentSlotType)))
-            {
-                var item = equipment.GetEquipped(slot);
-                if (item != null) SpawnDroppedItemAt(item, position);
-            }
-            equipment.RestoreEquipment(null);
-        }
         NotifyItemsChanged();
     }
 

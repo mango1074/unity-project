@@ -39,7 +39,7 @@ MonoBehaviour:
     defence: 2
     criticalChance: 0
     criticalMultiplier: 0
-    moveSpeed: 0.1
+    moveSpeed: 0.4
     attackInterval: 0
   equipmentUtility:
     gatheringSpeed: 0

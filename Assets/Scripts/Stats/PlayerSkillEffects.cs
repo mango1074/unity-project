@@ -189,7 +189,7 @@ public sealed class PlayerSkillEffects
             (Has(PlayerSkill.VarietyPractice) && nextRotation % 3 == 0) ||
             (Has(PlayerSkill.MasterRecipe) && mastery >= 80) ||
             (Has(PlayerSkill.LearnFromFailure) && previousLowGrade)) floor = DishGrade.High;
-        if ((Has(PlayerSkill.SignatureDish) && nextRepeat % 5 == 0) ||
+        if ((Has(PlayerSkill.SignatureDish) && nextRepeat % 7 == 0) ||
             (Has(PlayerSkill.TastingCourse) && nextRotation % 5 == 0)) floor = DishGrade.Best;
         return (DishGrade)Mathf.Max((int)rolledGrade, (int)floor);
     }

@@ -18,6 +18,7 @@ public sealed class BlacksmithRecipe
     public Item material;
     [Min(1)] public int materialCount;
     [Min(1)] public int price;
+    public Item finalEnhancementMaterial;
     public BlacksmithMaterial[] additionalMaterials = Array.Empty<BlacksmithMaterial>();
 
     // 같은 재료가 여러 칸에 지정되어도 총합을 검사하고 차감합니다.
@@ -47,6 +48,29 @@ public sealed class BlacksmithUI : MonoBehaviour
     [SerializeField] private BlacksmithRecipe[] recipes = Array.Empty<BlacksmithRecipe>();
 
     [Tooltip("이 대장간에서 제작 가능한 최고 등급입니다. 상위 제작법은 숨기고 제작도 차단합니다.")]
+    internal static string EpicRequirement(Item gear, int rank, DiscoveryJournal journal)
+    {
+        if (gear == null || gear.equipmentRarity != EquipmentRarity.Epic ||
+            !GameplayTestSettings.UsesRestaurantProgression) return null;
+        if (rank < 2) return "영웅 장비는 인기 식당부터 제작할 수 있어요.";
+        if (journal == null || journal.RegionalClearCount < 2)
+            return $"심층 지역 보스 2종 격파 필요 ({journal?.RegionalClearCount ?? 0}/2)";
+        int boss = gear.equipmentDiscipline switch
+        {
+            EquipmentDiscipline.Hunting => 105, EquipmentDiscipline.Gathering => 107,
+            EquipmentDiscipline.Cooking => 104, _ => 0
+        };
+        if (!journal.IsFirstRegionalClear(boss)) return null;
+        return boss switch
+        {
+            105 => "채석장 집게왕을 격파하세요.", 107 => "호박등 여왕벌을 격파하세요.",
+            _ => "달갓 대왕을 격파하세요."
+        };
+    }
+
+    private static string EpicLock(Item gear) => EpicRequirement(gear,
+        DailyReportManager.Instance?.RankIndex ?? 0, GameSaveManager.Instance?.Discoveries);
+
     [SerializeField] private EquipmentRarity maxCraftableRarity = EquipmentRarity.Legendary;
 
     private readonly NpcServicePause pause = new NpcServicePause();
@@ -83,6 +107,10 @@ public sealed class BlacksmithUI : MonoBehaviour
 
     public bool IsOpen => canvasRoot != null && canvasRoot.activeSelf;
 
+    private bool RecommendChest => GameplayTestSettings.UsesRestaurantProgression &&
+        TavernUiTheme.IsMainScene(gameObject.scene.path) &&
+        GameSaveManager.Instance?.Discoveries.HasFoundItem(4001) == false;
+
     public void Open(Font dialogueFont)
     {
         if (IsOpen || !isActiveAndEnabled || recipes.Length == 0) return;
@@ -91,7 +119,8 @@ public sealed class BlacksmithUI : MonoBehaviour
         if (inventory == null || money == null || !pause.TryAcquire()) return;
 
         if (canvasRoot == null) Build(dialogueFont);
-        selected = 0;
+        selected = RecommendChest ? Mathf.Max(0, System.Array.FindIndex(recipes,
+            recipe => recipe?.equipment?.itemId == 4001)) : 0;
         disciplineFilter = 0;
         rarityFilter = -1;
         enhancementMode = false;
@@ -152,10 +181,15 @@ public sealed class BlacksmithUI : MonoBehaviour
             message = "제작 정보가 올바르지 않습니다.";
             return false;
         }
+        if (GameplayTestSettings.UsesRestaurantProgression && recipe.equipment.itemId is >= 4004 and <= 4007 &&
+            GameSaveManager.Instance?.Discoveries.FirstBossCleared != true)
+        { message = "첫 동굴의 칼 든 좀비를 처치하면 가죽 추적자 장비를 제작할 수 있어요."; return false; }
         if (isStone && (CountMaterial(recipe.equipment) > 0 || inventory.ItemHolder?.HeldItem == recipe.equipment))
         { message = "이미 귀환석을 가지고 있습니다. 여러 번 사용할 수 있어요."; return false; }
         if (!isStone && recipe.equipment.equipmentRarity > maxCraftableRarity)
         { message = "이 지역에서는 제작할 수 없는 등급입니다."; return false; }
+        if (!isStone && EpicLock(recipe.equipment) is string locked)
+        { message = locked; return false; }
         foreach (var cost in costs)
             if (CountMaterial(cost.Key) < cost.Value)
             { message = cost.Key.itemName + " 재료가 부족합니다."; return false; }
@@ -237,7 +271,8 @@ public sealed class BlacksmithUI : MonoBehaviour
         var recipe = SelectedRecipe;
         var ready = TryPlan(recipe, out _, out var reason);
         wallet.text = $"소지금 {money.CurrentMoney:N0}원";
-        title.text = recipe.equipment.itemName;
+        title.text = recipe.equipment.itemId == 4001 && RecommendChest
+            ? "[추천] " + recipe.equipment.itemName : recipe.equipment.itemName;
         title.color = EquipmentRarityStyle.NameColor(recipe.equipment);
         SetEffects(isStone ? recipe.equipment.description :
             EquipmentComparison.WithEquipped(recipe.equipment) + "\n\n" + EquipmentPresentation.Describe(recipe.equipment));
@@ -398,6 +433,8 @@ public sealed class BlacksmithUI : MonoBehaviour
             Icon(card.transform, gear.icon, 58, 7, 48);
             if (enhancementMode)
                 Label(card.transform, "Location", enhancementTargets[i].stack == null ? "착용 중" : "소지품", 5, 4, 62, 20, 12, TavernUiTheme.Ink);
+            if (!enhancementMode && gear.itemId == 4001 && RecommendChest)
+                Label(card.transform, "Suggested", "추천", 8, 5, 46, 22, 14, TavernUiTheme.Ink);
             var name = Label(card.transform, "EquipmentName", gear.itemName, 6, 59, 152, 29, 17, TavernUiTheme.Ink);
             name.color = EquipmentRarityStyle.NameColor(gear);
             name.resizeTextForBestFit = true;
@@ -423,6 +460,8 @@ public sealed class BlacksmithUI : MonoBehaviour
         if (target.stack == null && (EquipmentManager.Instance == null ||
             EquipmentManager.Instance.GetEquipped(target.item.equipmentSlot) != target.item))
         { reason = "착용 장비가 변경되었습니다. 목록을 다시 열어 주세요."; return false; }
+        if (EpicLock(target.item) is string locked)
+        { reason = locked; return false; }
         if (!EquipmentEnhancement.TryGetCost(target.item, target.recipe, out price, out costs, out reason)) return false;
         if (!money.CanAfford(price)) { reason = "강화비가 부족합니다."; return false; }
         return EquipmentEnhancement.TryPlan(inventory.items, inventory.MaxSlotCount, target.item, target.stack,
@@ -462,6 +501,9 @@ public sealed class BlacksmithUI : MonoBehaviour
             lines.Add($"강화비 {price:N0}원 · 성공률 100%");
         }
         else lines.Add(reason);
+        requirements.resizeTextForBestFit = true;
+        requirements.resizeTextMinSize = 13;
+        requirements.resizeTextMaxSize = 17;
         requirements.text = string.Join("\n", lines);
         forgeButton.interactable = ready;
         status.text = message ?? (ready ? "선택한 1개만 강화합니다. 실패·파괴는 없으며 등급은 유지됩니다." : reason);

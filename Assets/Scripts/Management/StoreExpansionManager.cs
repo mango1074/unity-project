@@ -215,7 +215,7 @@ public partial class StoreExpansionManager : MonoBehaviour
         }
 
         int cost = Quote(tool.Price, StorePurchaseKind.CookingTool);
-        if (moneyManager == null || !moneyManager.TrySpendMoney(cost))
+        if (moneyManager == null || !moneyManager.PayForTool(cost))
         {
             message = $"{tool.DisplayName} 구매에 {cost:N0}원이 필요합니다.";
             return false;
@@ -232,6 +232,7 @@ public partial class StoreExpansionManager : MonoBehaviour
         stovePurchasedFirst = purchasedCookingToolCount == 0 && NextCookingToolIndex == 1;
         purchasedCookingToolCount++;
         ApplyPurchasedCookingTools();
+        RecipeBookManager.Instance?.RefreshKitchenUnlocks();
         StateChanged?.Invoke();
     }
 

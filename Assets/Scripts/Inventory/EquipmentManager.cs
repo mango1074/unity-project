@@ -134,6 +134,7 @@ public class EquipmentManager : MonoBehaviour
         if (playerStats == null && Manager.Instance != null && previous != null)
             Manager.Instance.defence -= previous.defenceBonus;
         equippedItems[slotIndex] = item;
+        GameSaveManager.Instance?.Discoveries.RecordEquipment(item);
         GameSaveManager.Instance?.Discoveries.Discover(item);
         if (playerStats != null) UpdateStatModifier(slotIndex);
         else if (Manager.Instance != null) Manager.Instance.defence += item.defenceBonus;
@@ -147,6 +148,7 @@ public class EquipmentManager : MonoBehaviour
         for (int i = 0; i < equippedItems.Length; i++)
         {
             equippedItems[i] = items != null && i < items.Length ? items[i] : null;
+            GameSaveManager.Instance?.Discoveries.RecordEquipment(equippedItems[i]);
             GameSaveManager.Instance?.Discoveries.Discover(equippedItems[i]);
             if (playerStats != null) UpdateStatModifier(i);
             RefreshSlotUI((EquipmentSlotType)i);

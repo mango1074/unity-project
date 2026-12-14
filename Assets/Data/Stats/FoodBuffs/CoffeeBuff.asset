@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: CoffeeBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 3ce2c47412f3c1440b20479eb1e82c54, type: 2}
-  healAmount: 0
-  duration: 60
+  healAmount: 12
+  duration: 120
   bonus:
     maxHealth: 0
     meleeDamage: 0

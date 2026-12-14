@@ -385,6 +385,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
             data.inventory.Add(entry);
         }
         var consumer = progression.GetComponent<PlayerFoodConsumer>();
+        data.mealCooldown = consumer != null ? consumer.MealCooldown : 0f;
         var sources = new HashSet<string>();
         if (consumer != null && consumer.Foods != null)
             foreach (FoodBuffData food in consumer.Foods)
@@ -392,7 +393,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
                 {
                     float remaining = Manager.Instance.Stats.GetRemainingSeconds("Food:" + food.food.itemId);
                     if (remaining > 0 && !float.IsInfinity(remaining))
-                        data.foodBuffs.Add(new SavedFoodBuff { itemId = itemCatalog.GetId(food.food), remaining = remaining });
+                        data.foodBuffs.Add(new SavedFoodBuff { itemId = itemCatalog.GetId(food.food), remaining = remaining, grade = consumer.ActiveGrade(food) });
                 }
         foreach (TableSlot table in expansion.GetAvailableTableSlots())
             if (table != null) data.tableItems.Add(new SavedTable
@@ -503,11 +504,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         holder.TryTakeFood(out _);
         if (data.heldItem != null && data.heldItem.hasItem) holder.TryHoldItem(itemCatalog.Resolve(data.heldItem.id), data.heldItem.grade, data.heldItem.adjustment);
         var consumer = progression.GetComponent<PlayerFoodConsumer>();
-        foreach (SavedFoodBuff buff in data.foodBuffs)
-            if (consumer != null && consumer.Foods != null)
-                foreach (FoodBuffData effect in consumer.Foods)
-                    if (effect != null && effect.food == itemCatalog.Resolve(buff.itemId))
-                    { Manager.Instance.Stats.SetModifier("Food:" + effect.food.itemId, effect.bonus, buff.remaining); break; }
+        if (consumer != null) consumer.RestoreMeals(data, itemCatalog);
         Manager.Instance.Vitality.RestoreHealth(data.health);
         progression.Skills.RestoreState(data.skills);
         RecipeBookManager.Instance.RestoreSaveJson(data.recipeBook);
@@ -613,7 +610,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
         Require(data.inventory != null && data.inventory.Count <= inventory.MaxSlotCount && data.equipment != null && data.equipment.Length == 4, "인벤토리 정보가 올바르지 않습니다.");
         ValidateStorageChests(data.chests);
         Require(StoreExpansionManager.Instance.CanRestoreTestCookingTools(data.testCookingTools),
-            "테스트 조리 도구 배치 정보가 올바르지 않습니다.");
+            "추가 조리 도구 배치 정보가 올바르지 않습니다.");
         ValidateCookingJobs(data.cookingJobs ?? data.ovenJobs, data.testCookingTools);
         foreach (SavedItem entry in data.inventory) ValidateItem(entry);
         if (data.heldItem != null && data.heldItem.hasItem) { ValidateItem(data.heldItem); Require(data.heldItem.count == 1, "손에 든 아이템 수량이 올바르지 않습니다."); }
@@ -623,9 +620,9 @@ public sealed partial class GameSaveManager : MonoBehaviour
             Item item = itemCatalog.Resolve(data.equipment[i]);
             Require(item != null && item.itemType == ItemType.Equipment && (int)item.equipmentSlot == i, "장비 에셋이 없거나 장착 위치가 변경되었습니다.");
         }
-        Require(data.foodBuffs != null && data.foodBuffs.Count <= 1000, "음식 효과 정보가 올바르지 않습니다.");
+        Require(Finite(data.mealCooldown) && data.foodBuffs != null && data.foodBuffs.Count <= 1000, "음식 효과 정보가 올바르지 않습니다.");
         foreach (SavedFoodBuff buff in data.foodBuffs)
-            Require(buff != null && itemCatalog.Resolve(buff.itemId) != null && Finite(buff.remaining) && buff.remaining > 0, "음식 효과를 찾을 수 없습니다.");
+            Require(buff != null && buff.grade >= DishGrade.None && buff.grade <= DishGrade.Best && itemCatalog.Resolve(buff.itemId) != null && Finite(buff.remaining) && buff.remaining > 0, "음식 효과를 찾을 수 없습니다.");
         Require(RecipeBookManager.IsValidSaveJson(data.recipeBook), "레시피 정보가 올바르지 않습니다.");
         Require(data.minute >= 0 && data.minute < 60 && data.hour >= 0 && data.hour < 24 && data.day >= 1 && data.day <= 10 &&
             data.month >= 1 && data.month <= 3 && data.season >= 0 && data.season < 4 && data.year >= 1, "날짜 정보가 올바르지 않습니다.");
@@ -654,7 +651,7 @@ public sealed partial class GameSaveManager : MonoBehaviour
                     (int)record.season >= 0 && (int)record.season < 4 && record.year >= 1 &&
                     record.revenue >= 0 && record.servedCount >= 0 && record.leftCount >= 0 && record.turnedAwayCount >= 0 &&
                     record.staffServed >= 0 && record.staffWagesPaid >= 0 && record.staffWagesUnpaid >= 0 &&
-                    (long)record.staffWagesPaid + record.staffWagesUnpaid <= StoreStaff.MaximumEmployees * StoreStaff.DailyWage &&
+                    (long)record.staffWagesPaid + record.staffWagesUnpaid <= StoreStaff.MaxPayroll &&
                     Finite(record.averageGrade) && Finite(record.ratingBefore) && Finite(record.ratingAfter) && StoreTraffic.IsValid(record.periods) && StoreRankRecap.IsValid(record.rankRecap),
                     "정산 기록이 올바르지 않습니다.");
         }

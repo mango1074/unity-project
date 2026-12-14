@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddddbaac83972ba4aa065296799ab21e, type: 3}
+  m_Name: MoonDish
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemType: 2
+  itemId: 3045
+  itemName: "달빛 포자 버섯찜"
+  description: "청갓 버섯에 달빛 포자를 얹어 향을 가둔 버섯찜."
+  icon: {fileID: 21300000, guid: b15cd802ef7d904980dd9b91ba53e879, type: 3}
+  recipeToUnlock: {fileID: 0}
+  effectType: 2
+  price: 1600
+  heal: 65
+  effectRate: 0
+  heatProfile: 0
+  equipmentSlot: 0
+  defenceBonus: 0
+  equipmentBonus:
+    maxHealth: 0
+    meleeDamage: 0
+    throwDamage: 0
+    defence: 0
+    criticalChance: 0
+    criticalMultiplier: 0
+    moveSpeed: 0
+    attackInterval: 0
+  equipmentUtility:
+    gatheringSpeed: 0
+    gatheringYield: 0
+    cookingWindow: 0
+    heatTolerance: 0
+    monsterYieldChance: 0
+  processResults: []

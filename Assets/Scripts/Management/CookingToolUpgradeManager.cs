@@ -40,6 +40,12 @@ public class CookingToolUpgradeManager : MonoBehaviour
         return GetLevel(expansionManager.GetTestCookingToolIndex(station.transform));
     }
 
+    internal static int UpgradePrice(int basePrice, int nextLevel)
+    {
+        int percent = nextLevel switch { 1 => 60, 2 => 120, 3 => 200, _ => 0 };
+        return (Mathf.Max(1, basePrice) * percent + 99) / 100;
+    }
+
     public bool TryGetNextCost(int index, out int cost)
     {
         cost = 0;
@@ -48,7 +54,7 @@ public class CookingToolUpgradeManager : MonoBehaviour
 
         PurchasableCookingTool tool = expansionManager.GetCookingTool(index);
         int nextLevel = GetLevel(index) + 1;
-        int baseCost = Mathf.Max(1, tool.Price) * nextLevel;
+        int baseCost = UpgradePrice(tool.UpgradeBasePrice, nextLevel);
         cost = PlayerProgression.Current?.Skills?.GetCost(baseCost, StorePurchaseKind.Upgrade, nextLevel) ?? baseCost;
         return true;
     }
@@ -82,7 +88,7 @@ public class CookingToolUpgradeManager : MonoBehaviour
         }
 
         PlayerProgression.Current?.Skills?.PurchaseCompleted(
-            Mathf.Max(1, tool.Price) * (levels[index] + 1), StorePurchaseKind.Upgrade, levels[index] + 1);
+            UpgradePrice(tool.UpgradeBasePrice, levels[index] + 1), StorePurchaseKind.Upgrade, levels[index] + 1);
         levels[index]++;
         message = $"{tool.DisplayName} {levels[index]}단계 강화 완료!";
         Changed?.Invoke();

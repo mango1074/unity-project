@@ -42,10 +42,11 @@ MonoBehaviour:
     moveSpeed: 0
     attackInterval: 0
   equipmentUtility:
+    bakingEfficiency: 0.05
     gatheringSpeed: 0
     gatheringYield: 0
     cookingWindow: 0
-    heatTolerance: 5
+    heatTolerance: 7
     monsterYieldChance: 0
   enhancementBase: {fileID: 0}
   enhancementLevel: 0

@@ -117,7 +117,7 @@ internal sealed class StorePlacementPanel
         chairStyleButton.GetComponentInChildren<Text>().fontSize = 14;
         chairCountButton.GetComponentInChildren<Text>().fontSize = 14;
         backButton = FooterButton("BackToPlacement", "배치 목록으로", 16, 278, this.closeStyles);
-        removeToolButton = FooterButton("RemoveTestTool", "테스트 도구 회수", 16, 278, removeTestTool);
+        removeToolButton = FooterButton("RemoveTestTool", "도구 보관", 16, 278, removeTestTool);
         removeToolButton.GetComponentInChildren<Text>().fontSize = 15;
         routeOptions = StoreEditorControls.Rect(root, "RouteOptions", 15, 53, 279, 91);
         TavernUiTheme.SkinLedgerPaper(routeOptions.gameObject.AddComponent<Image>());

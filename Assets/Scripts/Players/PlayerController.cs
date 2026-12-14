@@ -77,6 +77,9 @@ public class PlayerController : MonoBehaviour
             return;
         }
         float currentSpeed = Manager.Instance.Stats != null ? Manager.Instance.Stats.Current.moveSpeed : moveSpeed;
+        var floor = StoreExpansionManager.Instance?.ActiveLayout?.PlacementFloor;
+        if (floor != null && floor.HasTile(floor.WorldToCell(transform.position)))
+            currentSpeed += EquipmentManager.CurrentUtility.restaurantSpeed;
         currentSpeed *= MovementSpeedMultiplier;
         MoveWithCollisions(moveInput * currentSpeed * Time.fixedDeltaTime);
         previousPosition = rb.position;

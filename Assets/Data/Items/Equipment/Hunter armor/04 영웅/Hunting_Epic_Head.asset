@@ -36,8 +36,8 @@ MonoBehaviour:
     maxHealth: 32
     meleeDamage: 7
     throwDamage: 0
-    defence: 7
-    criticalChance: 4
+    defence: 8
+    criticalChance: 7
     criticalMultiplier: 0
     moveSpeed: 0
     attackInterval: 0

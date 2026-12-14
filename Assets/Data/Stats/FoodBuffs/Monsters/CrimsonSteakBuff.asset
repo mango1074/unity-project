@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CrimsonSteakBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 97684ad1d30fd664b822386905dfdfe7, type: 2}
-  healAmount: 50
+  healAmount: 45
   duration: 90
   bonus:
     maxHealth: 20

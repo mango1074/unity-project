@@ -89,9 +89,51 @@ public partial class StoreManagementUI
         StoreEditorControls.Label(supplies, "ToolTitle", "조리 도구", font, 388, 12, 330, 34, 23, TavernUiTheme.Ink);
         StoreEditorControls.Label(supplies, "TableGuide", "증축 단계에 따라 테이블 한도가 늘어납니다.", font, 18, 49, 330, 29, 16, TavernUiTheme.Ink);
         StoreEditorControls.Label(supplies, "ToolGuide", "현재 구매 가능한 도구와 가격을 확인하세요.", font, 388, 49, 330, 29, 16, TavernUiTheme.Ink);
+        BuildExtraToolPage(supplies, font);
         BuildStaffPage(rect, font);
         expansionReview = new StoreExpansionReview(rect, font);
         ShowPage(false);
+    }
+
+    private Button[] extraButtons;
+    private Text[] extraLabels;
+
+    private void BuildExtraToolPage(RectTransform supplies, Font font)
+    {
+        if (expansionManager == null || !CookingStationIndicator.UseWorldControls) return;
+        // 기본 설비 구매 버튼 아래에 두 줄로 정렬한다.
+        StoreEditorControls.Label(supplies, "MoreTools", "추가 구매   ·   보유 / 한도   ·   구입 후 인테리어에서 배치", font,
+            0, 156, 740, 30, 17, TavernUiTheme.Cream);
+        int count = expansionManager.CookingToolCount;
+        extraButtons = new Button[count];
+        extraLabels = new Text[count];
+        for (int i = 0; i < count; i++)
+        {
+            int index = i;
+            var button = StoreEditorControls.Button(supplies, "ExtraTool" + index, "", font,
+                i % 3 * 250, 190 + i / 3 * 68, 240, 60, () =>
+                {
+                    expansionManager.TryPurchaseExtraCookingTool(index, out string message);
+                    SetStatus(message);
+                    Refresh();
+                });
+            extraButtons[i] = button;
+            extraLabels[i] = button.GetComponentInChildren<Text>(true);
+        }
+    }
+
+    private void RefreshExtraTools()
+    {
+        if (extraButtons == null || !showingSupplies) return;
+        for (int i = 0; i < extraButtons.Length; i++)
+        {
+            bool available = expansionManager.AdditionalToolQuote(i, out int cost, out string reason);
+            int count = expansionManager.OwnedCookingTools(i);
+            var tool = expansionManager.GetCookingTool(i);
+            extraButtons[i].interactable = available && moneyManager != null && moneyManager.CanAfford(cost);
+            string detail = available ? $"{cost:N0}원" : reason;
+            extraLabels[i].text = $"{tool.DisplayName}   {count} / {expansionManager.CookingToolLimit}\n{detail}";
+        }
     }
 
     private static void StylePageTab(Button tab)
@@ -106,6 +148,7 @@ public partial class StoreManagementUI
     {
         if (supplyPanel == null) return;
         showingSupplies = supplies;
+        RefreshExtraTools();
         bool expansion = !supplies && !employees;
         supplyPanel.SetActive(supplies);
         staffPanel?.SetActive(employees);

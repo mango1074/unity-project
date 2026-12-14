@@ -27,17 +27,20 @@ public struct CookingWorkload
         int points = PlayerProgression.Current != null ? PlayerProgression.Current.CookingPoints : 0;
         int upgrade = CookingToolUpgradeManager.Instance != null
             ? CookingToolUpgradeManager.Instance.GetLevel(station) : 0;
-        return Calculate(item != null ? item.GetCookingSettings(process) : null, process, points, upgrade);
+        var gear = EquipmentManager.CurrentUtility;
+        float bonus = gear.workEfficiency;
+        if (process == ItemProcessType.Stove || process == ItemProcessType.Oven) bonus += gear.bakingEfficiency;
+        return Calculate(item != null ? item.GetCookingSettings(process) : null, process, points, upgrade, bonus);
     }
 
     internal static CookingWorkload RestoreTimed(int flips, float waterDuration) =>
         new CookingWorkload { FlipActions = flips, WaterFillDuration = waterDuration };
 
     public static CookingWorkload Calculate(CookingProcessSettings settings, ItemProcessType process,
-        int cookingPoints, int upgradeLevel)
+        int cookingPoints, int upgradeLevel, float equipmentBonus = 0f)
     {
         settings = settings ?? new CookingProcessSettings();
-        float efficiency = 1f + Mathf.Clamp(cookingPoints, 0, 50) * 0.02f + Mathf.Clamp(upgradeLevel, 0, 3) * 0.2f;
+        float efficiency = 1f + Mathf.Clamp(equipmentBonus, 0f, .33f) + Mathf.Clamp(cookingPoints, 0, 50) * 0.02f + Mathf.Clamp(upgradeLevel, 0, 3) * 0.2f;
         int flips = Mathf.Clamp(settings.flipActions, 1, 6);
         return new CookingWorkload
         {

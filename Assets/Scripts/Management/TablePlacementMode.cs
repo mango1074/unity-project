@@ -219,7 +219,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
         brush = Brush.Furniture;
         SelectFurniture(tool.Root, tool.Interaction, tool.ToolIndex);
         palette.SetSelection(tool.SaveKey);
-        palette.SetTestToolSelected(true);
+        palette.SetTestToolSelected(tool.Placed);
     }
 
     private void RemoveSelectedTestCookingTool()
@@ -232,12 +232,12 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             return;
         }
         ClearSelection();
-        store.RemoveTestCookingTool(tool);
+        store.PackCookingTool(tool);
         Physics2D.SyncTransforms();
         InvalidateSeatAccess();
         palette.Refresh(keepScroll: true);
         RefreshRoutes();
-        SetMessage("테스트 도구를 회수했습니다.");
+        SetMessage("조리 도구를 보관했습니다.");
     }
 
     private void PreviewTestCookingTool(Vector3Int cell, bool clicked)
@@ -250,7 +250,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
             InvalidateSeatAccess();
             palette.Refresh(keepScroll: true);
             RefreshRoutes();
-            SetMessage("테스트 도구를 배치했습니다.");
+            SetMessage("조리 도구를 배치했습니다.");
             return;
         }
         preview.Show(bounds, valid ? ValidColor : InvalidColor);
@@ -563,7 +563,7 @@ internal sealed partial class TablePlacementMode : MonoBehaviour
                 var tool = store.GetCookingTool(testTool.ToolIndex);
                 yield return new StorePlacementPanel.Row
                 {
-                    Name = tool.DisplayName + " · 테스트" + (testTool.Placed ? "" : " · 재배치"),
+                    Name = tool.DisplayName + (testTool.Placed ? "" : " · 보관 중"),
                     Icon = GetCookingToolIcon(tool.ToolRoot.transform),
                     ToolName = tool.DisplayName,
                     Key = testTool.SaveKey,

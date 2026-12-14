@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: RedSinewStirFryBuff
   m_EditorClassIdentifier: Assembly-CSharp::FoodBuffData
   food: {fileID: 11400000, guid: 7a741c4f7dd3c6f4491676582fe889bf, type: 2}
-  healAmount: 25
-  duration: 60
+  healAmount: 35
+  duration: 90
   bonus:
     maxHealth: 0
-    meleeDamage: 3
+    meleeDamage: 5
     throwDamage: 0
     defence: 0
     criticalChance: 0
