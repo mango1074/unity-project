@@ -23,7 +23,7 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: "Assets/Scenes/\uD1B5\uD569\uC52C.unity"
     m_guid: e35eaff75df1cf9418db143fa4c670da
-  - m_enabled: 1
+  - m_enabled: 0
     m_path: "Assets/Scenes/\uC815\uC740\uAE30.unity"
     m_guid: 47bd9e49eb92386428a93c576daebf87
   m_HasScriptingDefines: 0
