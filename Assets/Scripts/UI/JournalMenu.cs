@@ -29,7 +29,10 @@ public sealed class JournalMenu : MonoBehaviour
     private float previousTimeScale;
     private bool isOpen;
     private bool layoutPrepared;
+    private Button blinkingTab;
 
+    internal bool IsOpen => isOpen;
+    internal Page CurrentPage => currentPage;
     internal bool OwnsSavePage => isOpen && currentPage == Page.SaveLoad &&
         lockOwner != null && lockOwner == Manager.Instance && saveView != null && saveView.IsOpen;
     internal float ResumeTimeScale => previousTimeScale;
@@ -55,6 +58,7 @@ public sealed class JournalMenu : MonoBehaviour
             return;
         }
 
+        if (isOpen) UpdateTutorialHighlight();
         if (isOpen && currentPage == Page.Encyclopedia) encyclopedia.Fit();
         if (isOpen && currentPage == Page.Inventory) inventoryView.Fit();
         if (isOpen && currentPage == Page.SaveLoad) saveView.Fit();
@@ -128,6 +132,7 @@ public sealed class JournalMenu : MonoBehaviour
     {
         if (!isOpen) return;
         isOpen = false;
+        ResetTutorialHighlight();
         if (tabs != null) tabs.gameObject.SetActive(false);
         if (stats != null) stats.SetJournalVisible(false);
         if (recipes != null) recipes.SetJournalVisible(false);
@@ -196,6 +201,10 @@ public sealed class JournalMenu : MonoBehaviour
         Highlight(inventoryTab, page == Page.Inventory);
         Highlight(saveTab, page == Page.SaveLoad);
         Highlight(reportTab, page == Page.Reports);
+        blinkingTab = null;
+        if (recipesTab != null) recipesTab.image.color = Color.white;
+        if (inventoryTab != null) inventoryTab.image.color = Color.white;
+        UpdateTutorialHighlight();
     }
 
     private void PrepareLayout()
@@ -299,6 +308,34 @@ public sealed class JournalMenu : MonoBehaviour
         colors.normalColor = selected ? Color.white : new Color32(199, 163, 133, 255);
         button.colors = colors;
         button.image.CrossFadeColor(colors.normalColor, 0f, true, true);
+    }
+
+    private void UpdateTutorialHighlight()
+    {
+        Button target = null;
+        if (isOpen)
+        {
+            if (FirstDayTutorial.ConfirmingMenu && currentPage != Page.Recipes) target = recipesTab;
+            else if (FirstDayTutorial.HoldTarget != null && currentPage != Page.Inventory) target = inventoryTab;
+        }
+        if (target != blinkingTab) ResetTutorialHighlight();
+        if (target == null) return;
+        if (blinkingTab == null)
+        {
+            blinkingTab = target;
+            Highlight(target, true);
+        }
+        target.image.color = FirstDayTutorial.BlinkColor(Color.white);
+    }
+
+    private void ResetTutorialHighlight()
+    {
+        if (blinkingTab == null) return;
+        var previous = blinkingTab;
+        blinkingTab = null;
+        previous.image.color = Color.white;
+        Highlight(previous, (previous == recipesTab && currentPage == Page.Recipes) ||
+            (previous == inventoryTab && currentPage == Page.Inventory));
     }
 
     private static RectTransform AddRect(Transform parent, string name)

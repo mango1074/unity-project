@@ -13,6 +13,7 @@ internal sealed class InventoryJournalView
     private readonly RectTransform panel;
     private readonly Text capacity;
     private readonly Text money;
+    private readonly Button closeButton;
     private readonly Button handAction;
     private readonly Text handActionLabel;
     private readonly Text handStatus;
@@ -59,7 +60,7 @@ internal sealed class InventoryJournalView
 
         var closeRect = MakeRect(header, "Close", size.x - 126, 15, 83, 36);
         var closeImage = closeRect.gameObject.AddComponent<Image>();
-        var closeButton = closeRect.gameObject.AddComponent<Button>();
+        closeButton = closeRect.gameObject.AddComponent<Button>();
         closeButton.targetGraphic = closeImage;
         closeButton.onClick.AddListener(() => close());
         var closeLabel = Label(closeRect, "Label", "닫기", 0, 0, 83, 36, 15, TavernUiTheme.Ink, font);
@@ -172,7 +173,12 @@ internal sealed class InventoryJournalView
             TooltipUI.Instance?.Hide();
         }
         inventory.SetJournalVisible(visible);
-        if (!visible) return;
+        if (!visible)
+        {
+            if (closeButton != null) closeButton.image.color = Color.white;
+            if (handAction != null) handAction.image.color = Color.white;
+            return;
+        }
 
         if (!slotsFramed)
         {
@@ -214,6 +220,9 @@ internal sealed class InventoryJournalView
 
     private void RefreshHandControls()
     {
+        if (closeButton != null)
+            closeButton.image.color = FirstDayTutorial.ShouldCloseInventory
+                ? FirstDayTutorial.BlinkColor(Color.white) : Color.white;
         if (handAction == null) return;
 
         var selected = inventory.CursorStack;
@@ -239,10 +248,14 @@ internal sealed class InventoryJournalView
         bool canUse = selected != null || held != null;
         if (handAction.interactable != canUse) handAction.interactable = canUse;
 
+        Item target = FirstDayTutorial.HoldTarget;
         string status = inventory.CursorStatus ??
             (selected != null ? $"집은 묶음  {selected.item.itemName} ×{selected.count:N0}"
+                : target != null ? $"'{target.itemName}' — 우클릭(또는 휠 클릭)으로 바로 손에 들기"
                 : canEatHeldItem ? "인벤토리를 닫고 F를 누르면 먹어요." : string.Empty);
         if (handStatus.text != status) handStatus.text = status;
+        bool blinkHand = target != null && selected != null && selected.item == target && handAction.interactable;
+        handAction.image.color = blinkHand ? FirstDayTutorial.BlinkColor(Color.white) : Color.white;
         bool visible = canUse || !string.IsNullOrEmpty(status);
         if (!visible) hoveringHeldSlot = false;
         if (handControls.gameObject.activeSelf != visible) handControls.gameObject.SetActive(visible);

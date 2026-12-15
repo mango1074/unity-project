@@ -23,7 +23,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             !pause.TryAcquire()) return;
 
         inventory = FindAnyObjectByType<InventoryManager>();
-        window ??= new ResearchWindow(transform, notebook, SelectSpecimen, BeginTest, Approve, Close);
+        window ??= new ResearchWindow(transform, notebook, SelectSpecimen, BeginTest, Approve, Close, ReturnToNotebook);
         var available = new List<Item>();
         var book = RecipeBookManager.Instance;
         foreach (var item in RecipeResearch.Specimens)
@@ -52,14 +52,21 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         pause.Maintain();
         if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
         {
-            if (window.Experiment.IsOpen) window.BackToNotebook();
+            if (window.Experiment.IsOpen) ReturnToNotebook();
             else Close();
             return;
         }
-        window.Experiment.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
+        if (window.Experiment.IsOpen) window.Experiment.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
+        else window.TickHighlight(RecipeBookManager.Instance, specimen, inventory);
     }
 
     private void OnDisable() => Close();
+
+    private void ReturnToNotebook()
+    {
+        window?.BackToNotebook();
+        Refresh();
+    }
 
     private void Close()
     {
@@ -198,6 +205,8 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
 
     private sealed class ResearchWindow
     {
+        private static readonly Color SelectedSpecimenColor = new Color32(255, 204, 124, 255);
+        private static readonly Color TutorialBlinkColor = new Color32(95, 245, 120, 255);
         private readonly GameObject root;
         private readonly RectTransform page, specimenList, recipeList;
         private readonly ScrollRect recipeScroll;
@@ -209,13 +218,14 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         private readonly Dictionary<Item, Button> rows = new Dictionary<Item, Button>();
         private readonly Button[] tests = new Button[3];
         private readonly Text[] observations = new Text[3];
+        private Button trialHighlightButton;
         private Item shownSpecimen;
 
         internal ResearchExperimentWindow Experiment { get; }
         internal bool IsOpen => root.activeSelf;
 
         internal ResearchWindow(Transform parent, Sprite notebook, Action<Item> selectSpecimen, Action<int> test,
-            Action<CookingRecipe> approve, Action close)
+            Action<CookingRecipe> approve, Action close, Action returnToNotebook)
         {
             this.selectSpecimen = selectSpecimen;
             this.approve = approve;
@@ -268,7 +278,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             recipeScroll = StoreEditorControls.ScrollList(recipes, out recipeList);
             recipeEmpty = StoreEditorControls.Label(paper, "Empty", "", font, 267, 264, 628, 68, 17, TavernUiTheme.Ink);
             status = StoreEditorControls.Label(paper, "Status", "", font, 21, 465, 880, 29, 15, TavernUiTheme.Ink);
-            Experiment = new ResearchExperimentWindow(screen, font, BackToNotebook);
+            Experiment = new ResearchExperimentWindow(screen, font, returnToNotebook);
             root.SetActive(false);
         }
 
@@ -320,7 +330,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
         internal void Refresh(RecipeBookManager book, Item chosen, InventoryManager inventory, string feedback)
         {
             foreach (var pair in rows)
-                pair.Value.image.color = pair.Key == chosen ? new Color32(255, 204, 124, 255) : Color.white;
+                pair.Value.image.color = pair.Key == chosen ? SelectedSpecimenColor : Color.white;
             bool visible = chosen != null;
             bool held = RecipeResearch.HasSpecimen(chosen, inventory);
             var observationsMask = book.ResearchObservations(chosen);
@@ -343,6 +353,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
 
             float scroll = shownSpecimen == chosen ? recipeScroll.verticalNormalizedPosition : 1f;
             shownSpecimen = chosen;
+            trialHighlightButton = null;
             ClearRows(recipeList);
             var stationTypes = ActiveTools();
             bool any = false;
@@ -361,6 +372,31 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
                     ? "서로 다른 관찰 두 가지로 재료를 연구하세요. 시료는 보존됩니다."
                     : "실험에 사용한 시료는 보존돼요. 재료는 주방에서 요리할 때 사용합니다.") :
                 "관찰 기록은 다시 읽을 수 있어요. 직접 실험하려면 가방에 시료를 챙기세요.");
+            TickHighlight(book, chosen, inventory);
+        }
+
+        internal void TickHighlight(RecipeBookManager book, Item chosen, InventoryManager inventory)
+        {
+            Color blink = Color.Lerp(Color.white, TutorialBlinkColor, 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 5f));
+            Item target = FirstDayTutorial.ResearchTarget;
+            bool active = target != null && book != null && RecipeResearch.HasSpecimen(target, inventory);
+            bool onTarget = active && chosen == target;
+            foreach (var pair in rows)
+            {
+                pair.Value.image.color = active && !onTarget && pair.Key == target ? blink :
+                    pair.Key == chosen ? SelectedSpecimenColor : Color.white;
+            }
+            int mask = onTarget ? book.ResearchObservations(chosen) : 0;
+            bool progression = GameplayTestSettings.UsesRestaurantProgression;
+            bool needsMore = progression ? !book.IsMaterialResearched(chosen) : !RecipeResearchProgress.HasEvidence(mask, 0);
+            for (int i = 0; i < tests.Length; i++)
+            {
+                bool shouldBlink = onTarget && needsMore && tests[i].gameObject.activeSelf && tests[i].interactable &&
+                    (mask & (1 << i)) == 0 && (progression || (mask & 1) != 0 || i == 0);
+                tests[i].image.color = shouldBlink ? blink : Color.white;
+            }
+            if (trialHighlightButton != null)
+                trialHighlightButton.image.color = onTarget && !progression && trialHighlightButton.interactable ? blink : Color.white;
         }
 
         private void AddRecipe(RecipeBookManager book, Item item, CookingRecipe recipe, int observed,
@@ -394,6 +430,7 @@ public sealed class RecipeResearchDesk : MonoBehaviour, IInteractable
             var button = StoreEditorControls.Button(row, "Trial", caption, font, 4, 7, 209, 46, () => approve(recipe));
             button.GetComponentInChildren<Text>().fontSize = 15;
             button.interactable = !learned && (ready || trial);
+            if (!learned && ready && !trial && recipe.RecipeId == RecipeResearch.Grilled) trialHighlightButton = button;
             string details;
             if (learned)
                 details = recipe.DisplayName + " · 레시피북에 기록됨" +

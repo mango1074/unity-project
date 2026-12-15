@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -107,6 +108,51 @@ public class FirstDayTutorial : MonoBehaviour
         GameSaveManager.Instance?.Discoveries.GuidedGrills < 3;
     internal static bool Hunting => Guided && current.activeSteps[current.index].goal == Goal.ResearchSpecimen &&
         GameSaveManager.Instance?.Discoveries.FirstHuntCompleted == false;
+    internal static bool Researching => current != null && current.IsRunning && current.activeSteps != null &&
+        current.index < current.activeSteps.Length && current.activeSteps[current.index].goal == Goal.PrepareTrial;
+    internal static Item ResearchTarget => Researching ? current.Ingredient : null;
+    internal static bool ConfirmingMenu => current != null && current.IsRunning && current.activeSteps != null &&
+        current.index < current.activeSteps.Length && current.activeSteps[current.index].goal == Goal.ConfirmMenu;
+    internal static CookingRecipe MenuTarget => ConfirmingMenu ? current.recipe : null;
+    internal static Color BlinkColor(Color baseColor) =>
+        Color.Lerp(baseColor, new Color32(95, 245, 120, 255), 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 5f));
+
+    internal static Item HoldTarget
+    {
+        get
+        {
+            if (current == null || !current.IsRunning || current.activeSteps == null ||
+                current.index >= current.activeSteps.Length || current.inventory == null) return null;
+            var held = current.inventory.ItemHolder?.HeldItem;
+            return current.activeSteps[current.index].goal switch
+            {
+                Goal.Cook => !current.IsCooking && !current.HasDish && held != current.Ingredient &&
+                    current.Count(current.Ingredient) > 0 ? current.Ingredient : null,
+                Goal.Serve => CustomerNPC.OrderingCustomers.Count > 0 && held != current.Dish &&
+                    current.Count(current.Dish) > 0 ? current.Dish : null,
+                Goal.LearnRecipe => held != current.scroll && current.Count(current.scroll) > 0 ? current.scroll : null,
+                _ => null
+            };
+        }
+    }
+
+    internal static bool ShouldCloseInventory
+    {
+        get
+        {
+            if (current == null || !current.IsRunning || current.activeSteps == null ||
+                current.index >= current.activeSteps.Length || current.inventory == null ||
+                !current.inventory.IsJournalVisible) return false;
+            var held = current.inventory.ItemHolder?.HeldItem;
+            return current.activeSteps[current.index].goal switch
+            {
+                Goal.Cook => !current.IsCooking && !current.HasDish && held == current.Ingredient,
+                Goal.Serve => CustomerNPC.OrderingCustomers.Count > 0 && held == current.Dish,
+                Goal.LearnRecipe => held == current.scroll,
+                _ => false
+            };
+        }
+    }
 
     private int FangCount
     {
@@ -321,7 +367,7 @@ public class FirstDayTutorial : MonoBehaviour
         new Step(Goal.LeaveStore, "재료를 찾아 밖으로", "WASD로 이동해 가게 아래쪽 문으로 나가세요. 첫 준비 중에는 시간이 흐르지 않아요."),
         new Step(Goal.ResearchSpecimen, "사냥해서 밤빛 버섯 모으기", "좀비 3마리에게서 밤빛 버섯 3개와 장비용 송곳니 2개를 모으세요. 좌클릭 베기 · 우클릭 투척 · 닿으면 자동 획득"),
         new Step(Goal.PrepareTrial, "새 재료 연구하기", "가게 개인 방의 연구대를 누르세요. 밤빛 버섯의 서로 다른 관찰 두 가지를 마치면 관련 요리가 모두 영구 해금돼요. 재료는 소모되지 않아요."),
-        new Step(Goal.Cook, "첫 몬스터 요리 만들기", $"I로 인벤토리를 열고 밤빛 버섯을 {(inventory.UsesCursorSelection ? "휠 클릭" : "좌클릭")}해 손에 드세요. 화로를 눌러 가열하고 게이지가 표시 구간에 들어오면 다시 클릭해 꺼내세요."),
+        new Step(Goal.Cook, "첫 몬스터 요리 만들기", $"I로 인벤토리를 열고 밤빛 버섯을 {(inventory.UsesCursorSelection ? "우클릭(또는 휠 클릭)" : "좌클릭")}해 손에 드세요. 화로를 눌러 가열하고 게이지가 표시 구간에 들어오면 다시 클릭해 꺼내세요."),
         new Step(Goal.ConfirmMenu, "오늘의 메뉴 확정하기", "E 수첩의 레시피북에서 밤빛 버섯구이를 오늘의 메뉴로 등록하고 확정하세요. 준비가 끝나면 첫 저녁 영업 시간으로 이동해요."),
         new Step(Goal.OpenStore, "저녁 영업 시작", "17~20시 첫 영업이에요. 가게에 들어가 첫 손님을 기다리세요."),
         new Step(Goal.Serve, "첫 손님에게 서빙하기", "밤빛 버섯구이를 손에 들고 주문한 손님의 자리를 좌클릭하세요. 요리 가격과 품질에 따라 돈을 받아요."),
@@ -396,6 +442,7 @@ public class FirstDayTutorial : MonoBehaviour
                     detail = "설비 구매에서 도마(300원)를 구매하세요. 두 설비를 갖춘 뒤 강화할 수 있어요.";
                 break;
             case Goal.Cook: target = CookTarget(ref detail); break;
+            case Goal.ConfirmMenu: detail = ConfirmMenuDetail(); break;
             case Goal.OpenStore: target = IsInStore ? null : storeEntrance; break;
             case Goal.Serve:
                 target = ServeTarget(ref detail);
@@ -420,6 +467,35 @@ public class FirstDayTutorial : MonoBehaviour
         panel.ShowFinish(FirstService && (step.goal == Goal.Settle || step.goal == Goal.Serve) &&
             StoreManager.Instance.MayFinishFirstDinner());
         panel.Show($"첫날 안내 {index + 1} / {activeSteps.Length}", step.title, detail, NextStop(target));
+    }
+
+    private string ConfirmMenuDetail()
+    {
+        var store = StoreManager.Instance;
+        bool registered = store != null && store.DailyMenu.Contains(recipe);
+        var journal = FindAnyObjectByType<JournalMenu>();
+        var book = FindAnyObjectByType<RecipeBookUI>();
+
+        if (journal != null && !journal.IsOpen) return "E 키를 눌러 수첩을 여세요.";
+        if (journal != null && journal.CurrentPage != JournalMenu.Page.Recipes)
+            return "위쪽 깜박이는 '레시피북' 탭을 클릭하세요.";
+        if (book == null || !book.IsOpen) return "R 키를 눌러 레시피북을 여세요.";
+
+        if (!registered)
+        {
+            if (book.SelectedRecipe != recipe)
+                return $"왼쪽 요리 목록에서 깜박이는 '{recipe.DisplayName}' 항목을 클릭하세요.";
+            if (!book.IsShowingDailyMenu)
+                return "오른쪽 위 깜박이는 '오늘의 메뉴' 버튼을 클릭하세요.";
+            return "깜박이는 '메뉴에 등록' 버튼을 클릭하세요.";
+        }
+
+        if (!book.IsShowingDailyMenu) return "오른쪽 위 깜박이는 '오늘의 메뉴' 버튼을 클릭하세요.";
+        string issue = store.DailyMenuConfirmationIssue(store.GetMenuSupply());
+        if (issue != null) return issue;
+        return RestaurantProgression
+            ? "깜박이는 '메뉴 확정' 버튼을 클릭하세요. 확정하면 첫 저녁 영업 시간으로 이동해요."
+            : "깜박이는 '메뉴 확정' 버튼을 클릭하세요.";
     }
 
     private bool IsDone(Goal goal)
@@ -475,9 +551,30 @@ public class FirstDayTutorial : MonoBehaviour
 
     private Transform CookTarget(ref string detail)
     {
-        if (Count(Ingredient) > 0 || IsCooking) return Station;
-        detail = RestaurantProgression ? "재료가 떨어졌어요. 동굴에서 밤빛 버섯을 더 모으세요." : NoIngredientHint;
-        return RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
+        if (Count(Ingredient) == 0 && !IsCooking)
+        {
+            detail = RestaurantProgression ? "재료가 떨어졌어요. 동굴에서 밤빛 버섯을 더 모으세요." : NoIngredientHint;
+            return RestaurantProgression ? (NearestPickUp() ?? HuntTarget()) : ingredientChest;
+        }
+        if (IsCooking)
+        {
+            if (CookingStationIndicator.UseWorldControls)
+                detail = "화로 게이지가 표시 구간에 들어오면 다시 좌클릭해 꺼내세요.";
+            return Station;
+        }
+        if (inventory.ItemHolder?.HeldItem != Ingredient)
+        {
+            detail = HoldItemDetail(Ingredient);
+            return Station;
+        }
+        if (inventory.IsJournalVisible)
+        {
+            detail = "I 또는 ESC(닫기)로 인벤토리를 닫고 화로를 좌클릭하세요.";
+            return Station;
+        }
+        if (CookingStationIndicator.UseWorldControls)
+            detail = "화로를 좌클릭해 가열을 시작하세요.";
+        return Station;
     }
 
     private Transform ServeTarget(ref string detail)
@@ -488,11 +585,27 @@ public class FirstDayTutorial : MonoBehaviour
             if (customer == null || customer.OrderTable == null) continue;
             PlayerFoodHolder holder = inventory.ItemHolder;
             if (holder != null && holder.HeldItem != Dish && Count(Dish) > 0)
-                detail = inventory.UsesCursorSelection ? "I로 인벤토리를 열고 요리를 휠 클릭해 손에 드세요." : DishInBagHint;
+                detail = HoldItemDetail(Dish);
+            else if (inventory.IsJournalVisible && holder != null && holder.HeldItem == Dish)
+                detail = "I 또는 ESC(닫기)로 인벤토리를 닫고 손님의 자리를 좌클릭하세요.";
             return customer.OrderTable.transform;
         }
         detail = WaitGuestHint;
         return IsInStore ? null : storeEntrance;
+    }
+
+    private string HoldItemDetail(Item item)
+    {
+        var journal = FindAnyObjectByType<JournalMenu>();
+        if (journal != null && journal.IsOpen && journal.CurrentPage != JournalMenu.Page.Inventory)
+            return "위쪽 깜박이는 '인벤토리' 탭을 클릭하세요.";
+        if (!inventory.IsJournalVisible)
+            return $"I 키를 눌러 인벤토리를 열고 '{item.itemName}' 항목을 손에 드세요.";
+        if (!inventory.UsesCursorSelection)
+            return $"깜박이는 '{item.itemName}' 항목을 좌클릭해 손에 드세요.";
+        if (inventory.CursorStack?.item == item)
+            return "아래 깜박이는 '손에 들기' 버튼을 클릭하세요.";
+        return $"깜박이는 '{item.itemName}' 항목을 우클릭(또는 휠 클릭)해 손에 드세요.";
     }
 
     private Transform RefillTarget(ref string detail)

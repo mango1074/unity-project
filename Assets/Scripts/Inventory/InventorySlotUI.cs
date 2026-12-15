@@ -15,6 +15,10 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     private DishGrade currentDishGrade;
     private int currentPriceAdjustment;
     private bool isHovering;
+    private Image slotBackground;
+    private Image paperSurface;
+    private Color defaultBackgroundColor = Color.white;
+    private bool tutorialBlinking;
 
     public void SetInventoryManager(InventoryManager manager, int index)
     {
@@ -24,9 +28,12 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     private void Awake()
     {
-        var background = GetComponent<Image>();
-        if (background != itemIcon)
-            TavernUiTheme.SkinInset(background);
+        slotBackground = GetComponent<Image>();
+        if (slotBackground != null && slotBackground != itemIcon)
+        {
+            TavernUiTheme.SkinInset(slotBackground);
+            defaultBackgroundColor = slotBackground.color;
+        }
     }
 
     public void Setup(Item item, int count)
@@ -51,6 +58,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             if (isHovering)
                 TooltipUI.Instance?.Hide((RectTransform)transform);
 
+            UpdateTutorialHighlight();
             return;
         }
 
@@ -65,7 +73,10 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
         if (isHovering)
             ShowTooltip();
+        UpdateTutorialHighlight();
     }
+
+    private void Update() => UpdateTutorialHighlight();
 
     public void OnPointerEnter(PointerEventData eventData)
     {
@@ -79,7 +90,11 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     public void OnPointerExit(PointerEventData eventData) => ClearHover();
 
-    private void OnDisable() => ClearHover();
+    private void OnDisable()
+    {
+        ClearHover();
+        ResetTutorialHighlight();
+    }
 
     private void ClearHover()
     {
@@ -124,11 +139,36 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             else
                 inventoryManager.TryExchangeHeldItem(playerFoodHolder, currentItem, currentDishGrade, currentPriceAdjustment);
         }
-        else if (eventData.button == PointerEventData.InputButton.Right &&
-                 currentItem != null && currentItem.itemType == ItemType.Equipment && EquipmentManager.Instance != null)
+        else if (eventData.button == PointerEventData.InputButton.Right && currentItem != null)
         {
-            EquipmentManager.Instance.Equip(currentItem);
+            if (currentItem.itemType == ItemType.Equipment)
+                EquipmentManager.Instance?.Equip(currentItem);
+            else if (inventoryManager.UsesCursorSelection)
+                inventoryManager.ClickInventorySlot(displayIndex, takeToHand: true);
         }
+    }
+
+    private void UpdateTutorialHighlight()
+    {
+        Item target = inventoryManager != null && inventoryManager.IsJournalVisible ? FirstDayTutorial.HoldTarget : null;
+        bool shouldBlink = target != null && currentItem == target && inventoryManager.CursorStack?.item != target;
+        if (!shouldBlink)
+        {
+            if (tutorialBlinking) ResetTutorialHighlight();
+            return;
+        }
+        if (paperSurface == null) paperSurface = transform.Find("PaperSurface")?.GetComponent<Image>();
+        tutorialBlinking = true;
+        if (paperSurface != null) paperSurface.color = FirstDayTutorial.BlinkColor(TavernUiTheme.SlotPaper);
+        else if (slotBackground != null) slotBackground.color = FirstDayTutorial.BlinkColor(defaultBackgroundColor);
+    }
+
+    private void ResetTutorialHighlight()
+    {
+        if (!tutorialBlinking) return;
+        tutorialBlinking = false;
+        if (paperSurface != null) paperSurface.color = TavernUiTheme.SlotPaper;
+        else if (slotBackground != null) slotBackground.color = defaultBackgroundColor;
     }
 
 private void ShowTooltip() =>
