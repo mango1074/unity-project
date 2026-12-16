@@ -37,13 +37,15 @@ internal sealed class InventoryJournalView
     {
         this.inventory = inventory;
         panel = inventory.JournalPanel;
+        panel.anchorMin = Vector2.zero;
+        panel.anchorMax = Vector2.one;
+        panel.offsetMin = panel.offsetMax = Vector2.zero;
         var equipment = panel.GetComponentsInChildren<EquipmentSlotUI>(true);
         var overlay = panel.GetComponent<Image>();
         if (overlay == null) overlay = panel.gameObject.AddComponent<Image>();
         TavernUiTheme.SkinJournalBackdrop(overlay);
 
         Window = MakeRect(panel, "InventoryWindow", 0, 0, size.x, size.y);
-        TooltipUI.Instance?.DockToInventory(Window);
         Window.anchorMin = Window.anchorMax = Window.pivot = new Vector2(0.5f, 0.5f);
         TavernUiTheme.SkinDark(Window.gameObject.AddComponent<Image>());
         var paper = MakeRect(Window, "LedgerPaper", 14, 14, size.x - 28, size.y - 28);
@@ -182,8 +184,12 @@ internal sealed class InventoryJournalView
 
         if (!slotsFramed)
         {
-            foreach (var slot in panel.GetComponentsInChildren<InventorySlotUI>())
-                TavernUiTheme.SkinSolidInset(slot.GetComponent<Image>(), TavernUiTheme.SlotPaper);
+            var slots = panel.GetComponentsInChildren<InventorySlotUI>(true);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                TavernUiTheme.SkinSolidInset(slots[i].GetComponent<Image>(), TavernUiTheme.SlotPaper);
+                if (i < InventoryManager.HotbarSlotCount) slots[i].SetHotbarNumber(i + 1);
+            }
             foreach (var slot in panel.GetComponentsInChildren<EquipmentSlotUI>())
                 TavernUiTheme.SkinSolidInset(slot.GetComponent<Image>(), TavernUiTheme.SlotPaper);
             slotsFramed = true;
@@ -200,7 +206,7 @@ internal sealed class InventoryJournalView
     {
         if (!IsOpen) return;
         if (panel.rect.width > 0 && panel.rect.height > 0)
-            JournalMenu.FitPage(Window, panel, TooltipUI.Instance != null ? TooltipUI.InventoryDockWidth : 0f);
+            JournalMenu.FitPage(Window, panel);
 
         var wallet = MoneyManager.Instance;
         int balance = wallet != null ? wallet.CurrentMoney : 0;

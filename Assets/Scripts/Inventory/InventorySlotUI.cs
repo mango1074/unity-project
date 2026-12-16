@@ -34,6 +34,24 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             TavernUiTheme.SkinInset(slotBackground);
             defaultBackgroundColor = slotBackground.color;
         }
+        if (countText != null) countText.color = Color.black;
+    }
+
+    internal void SetHotbarNumber(int number)
+    {
+        if (transform.Find("HotbarNumber") != null) return;
+        var rect = new GameObject("HotbarNumber", typeof(RectTransform), typeof(Text)).GetComponent<RectTransform>();
+        rect.SetParent(transform, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+        rect.anchoredPosition = new Vector2(6, -4);
+        rect.sizeDelta = new Vector2(20, 16);
+        var label = rect.GetComponent<Text>();
+        label.font = GameFonts.Regular;
+        label.fontSize = 12;
+        label.color = Color.black;
+        label.alignment = TextAnchor.UpperLeft;
+        label.text = number.ToString();
+        label.raycastTarget = false;
     }
 
     public void Setup(Item item, int count)
@@ -69,6 +87,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         itemIcon.enabled = true;
 
         countText.text = count.ToString();
+        countText.color = Color.black;
         countText.gameObject.SetActive(count >= 1);
 
         if (isHovering)

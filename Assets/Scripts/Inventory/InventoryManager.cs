@@ -23,6 +23,8 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private int maxSlotCount = 27;
     // 등급이나 추가 요금이 다른 음식은 별도 칸을 사용합니다.
     public int MaxSlotCount => maxSlotCount;
+    internal const int HotbarSlotCount = 7;
+    internal int ReservedHotbarSlot { get; set; } = -1;
     internal RectTransform JournalPanel => inventoryPanel != null ? inventoryPanel.transform as RectTransform : null;
     internal RectTransform JournalContent => content as RectTransform;
     internal bool CanShowInJournal => isActiveAndEnabled && JournalPanel != null && JournalContent != null;
@@ -144,6 +146,75 @@ public class InventoryManager : MonoBehaviour
     }
 
     internal void SetCursorStatus(string message) => CursorStatus = message;
+
+    internal InventorySlot GetDisplayedSlot(int index)
+    {
+        if (index < 0 || index >= maxSlotCount) return null;
+        if (UsesCursorSelection)
+        {
+            if (displayedSlots == null) RebuildDisplayedSlots();
+            return index < displayedSlots.Length ? displayedSlots[index] : null;
+        }
+        return index < items.Count ? items[index] : null;
+    }
+
+    internal int FindHotbarSlotIndex(Item item)
+    {
+        if (item == null) return -1;
+        for (int i = 0; i < HotbarSlotCount; i++)
+            if (GetDisplayedSlot(i)?.item == item) return i;
+        return -1;
+    }
+
+    internal bool ReturnHeldItemToSlot(int preferredSlotIndex)
+    {
+        var holder = ItemHolder;
+        if (holder == null || holder.HeldItem == null) return true;
+        Item item = holder.HeldItem;
+        DishGrade grade = DishGradeUtility.NormalizeForItem(item, holder.HeldDishGrade);
+        int adjustment = holder.HeldPriceAdjustment;
+        InventorySlot existing = items.Find(s => s != null && s.item == item && s.count > 0 &&
+            DishGradeUtility.NormalizeForItem(s.item, s.dishGrade) == grade && s.priceAdjustment == adjustment);
+        bool canStack = existing != null && existing.count < ItemStackTransfer.MaxStackCount;
+        if (!canStack && items.Count >= maxSlotCount) return false;
+
+        if (!holder.TryTakeItem(out _, out _, out _)) return false;
+        if (canStack)
+            existing.count++;
+        else
+        {
+            int displayPosition = UsesCursorSelection && preferredSlotIndex >= 0 && preferredSlotIndex < maxSlotCount &&
+                GetDisplayedSlot(preferredSlotIndex) == null ? preferredSlotIndex + 1 : 0;
+            items.Add(new InventorySlot
+            {
+                item = item, dishGrade = grade, priceAdjustment = adjustment, count = 1,
+                displayPosition = displayPosition
+            });
+        }
+        RefreshInventoryUI();
+        return true;
+    }
+
+    internal bool SelectHotbarSlot(int index, int returnSlotIndex)
+    {
+        var holder = ItemHolder;
+        if (holder == null || (holder.HasItem && holder.HeldItem == null) || index < 0 || index >= HotbarSlotCount)
+            return false;
+        if (ReservedHotbarSlot == returnSlotIndex) ReservedHotbarSlot = -1;
+        var target = GetDisplayedSlot(index);
+        if (target == null) return ReturnHeldItemToSlot(returnSlotIndex);
+
+        if (holder.HeldItem != null)
+        {
+            if (ReturnHeldItemToSlot(returnSlotIndex))
+            {
+                target = GetDisplayedSlot(index);
+                return target != null && TryExchangeHeldItem(holder, target);
+            }
+            return TryExchangeHeldItem(holder, target);
+        }
+        return TryExchangeHeldItem(holder, target);
+    }
 
     internal void ApplyHandAction()
     {
@@ -537,10 +608,19 @@ public class InventoryManager : MonoBehaviour
         foreach (var slot in items)
         {
             if (slot?.item == null || slot.count <= 0 || slot.displayPosition != 0) continue;
-            while (next < displayedSlots.Length && displayedSlots[next] != null) next++;
-            if (next == displayedSlots.Length) break;
-            displayedSlots[next] = slot;
-            slot.displayPosition = ++next;
+            while (next < displayedSlots.Length && (displayedSlots[next] != null || next == ReservedHotbarSlot)) next++;
+            if (next < displayedSlots.Length)
+            {
+                displayedSlots[next] = slot;
+                slot.displayPosition = ++next;
+            }
+            else if (ReservedHotbarSlot >= 0 && ReservedHotbarSlot < displayedSlots.Length &&
+                     displayedSlots[ReservedHotbarSlot] == null)
+            {
+                displayedSlots[ReservedHotbarSlot] = slot;
+                slot.displayPosition = ReservedHotbarSlot + 1;
+            }
+            else break;
         }
     }
 }

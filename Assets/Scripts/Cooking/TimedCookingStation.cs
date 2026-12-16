@@ -300,86 +300,37 @@ public class TimedCookingStation : MonoBehaviour, IInteractable, ICookingJobStat
         resultItem = null;
         recipe = null;
 
-        if (playerFoodHolder != null && playerFoodHolder.HeldItem != null)
+        if (playerFoodHolder == null || playerFoodHolder.HeldItem == null)
         {
-            Item heldItem = playerFoodHolder.HeldItem;
-
-            if (!heldItem.TryGetProcessResult(
-                    processType,
-                    out resultItem,
-                    out CookingRecipe requiredRecipe))
-            {
-                SetStatus($"{heldItem.itemName}은(는) {stationName}에서 조리할 수 없습니다");
-                return false;
-            }
-
-            if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
-            {
-                SetStatus(RecipeBookManager.GetLockedMessage(requiredRecipe));
-                return false;
-            }
-
-            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, null, out string missing))
-            {
-                SetStatus(missing);
-                return false;
-            }
-
-            recipe = requiredRecipe;
-            return playerFoodHolder.TryTakeItem(out ingredient, out ingredientGrade, out ingredientPriceAdjustment);
-        }
-
-        if (inventoryManager == null)
-        {
-            SetStatus($"{stationName}에서 조리할 재료가 없습니다");
+            SetStatus($"{stationName}에 올릴 재료를 손에 들고 클릭하세요");
             return false;
         }
 
-        CookingRecipe firstLockedRecipe = null;
-        string missingIngredients = null;
+        Item heldItem = playerFoodHolder.HeldItem;
 
-        for (int i = 0; i < inventoryManager.items.Count; i++)
+        if (!heldItem.TryGetProcessResult(
+                processType,
+                out resultItem,
+                out CookingRecipe requiredRecipe))
         {
-            InventorySlot slot = inventoryManager.items[i];
-
-            if (slot.item == null || slot.count <= 0 ||
-                !slot.item.TryGetProcessResult(
-                    processType,
-                    out Item inventoryResult,
-                    out CookingRecipe requiredRecipe))
-            {
-                continue;
-            }
-
-            if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
-            {
-                if (firstLockedRecipe == null)
-                {
-                    firstLockedRecipe = requiredRecipe;
-                }
-
-                continue;
-            }
-
-            if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, inventoryResult, slot.item, out string missing))
-            {
-                missingIngredients ??= missing;
-                continue;
-            }
-
-            ingredient = slot.item;
-            ingredientGrade = slot.dishGrade;
-            resultItem = inventoryResult;
-            recipe = requiredRecipe;
-            ingredientPriceAdjustment = slot.priceAdjustment;
-            inventoryManager.RemoveItem(slot.item, slot.dishGrade, slot.priceAdjustment);
-            return true;
+            SetStatus($"{heldItem.itemName}은(는) {stationName}에서 조리할 수 없습니다");
+            return false;
         }
 
-        SetStatus(missingIngredients ?? (firstLockedRecipe != null
-            ? RecipeBookManager.GetLockedMessage(firstLockedRecipe)
-            : $"{stationName}에서 조리할 재료가 없습니다"));
-        return false;
+        if (!RecipeBookManager.IsRecipeAvailable(requiredRecipe))
+        {
+            SetStatus(RecipeBookManager.GetLockedMessage(requiredRecipe));
+            return false;
+        }
+
+        if (!CookingRecipeIngredients.CanFinish(inventoryManager, requiredRecipe, resultItem, null, out string missing))
+        {
+            SetStatus(missing);
+            return false;
+        }
+
+        recipe = requiredRecipe;
+        return playerFoodHolder.TryTakeItem(out ingredient, out ingredientGrade, out ingredientPriceAdjustment);
     }
 
     private void AdvanceCookingProgress()

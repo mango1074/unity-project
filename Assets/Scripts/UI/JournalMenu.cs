@@ -44,6 +44,7 @@ public sealed class JournalMenu : MonoBehaviour
         menu.recipes = recipes;
         menu.inventory = inventory;
         inventory.AttachJournal();
+        HotbarHUD.Attach(inventory);
         stats.AttachJournal(menu);
         recipes.AttachJournal(menu);
     }

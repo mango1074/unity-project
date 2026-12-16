@@ -268,7 +268,8 @@ public class Stove : MonoBehaviour, IInteractable, ICookingJobStation
 
         if (heldItem == null)
         {
-            return TryLoadIngredientFromInventory();
+            SetStatus("가열할 재료를 손에 들고 클릭하세요");
+            return false;
         }
 
         if (!heldItem.TryGetProcessResult(

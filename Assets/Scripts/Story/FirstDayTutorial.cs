@@ -600,7 +600,12 @@ public class FirstDayTutorial : MonoBehaviour
         if (journal != null && journal.IsOpen && journal.CurrentPage != JournalMenu.Page.Inventory)
             return "위쪽 깜박이는 '인벤토리' 탭을 클릭하세요.";
         if (!inventory.IsJournalVisible)
+        {
+            int hotbarSlot = inventory.FindHotbarSlotIndex(item);
+            if (hotbarSlot >= 0)
+                return $"아래 핫바 {hotbarSlot + 1}번 키(또는 휠)로 '{item.itemName}' 항목을 손에 드세요.";
             return $"I 키를 눌러 인벤토리를 열고 '{item.itemName}' 항목을 손에 드세요.";
+        }
         if (!inventory.UsesCursorSelection)
             return $"깜박이는 '{item.itemName}' 항목을 좌클릭해 손에 드세요.";
         if (inventory.CursorStack?.item == item)
