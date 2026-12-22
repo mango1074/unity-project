@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Linq;
+using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -34,6 +35,9 @@ public class RecipeBookUI : MonoBehaviour
     [SerializeField] private bool showLockedRecipes = true;
     [SerializeField] private Color lockedIconColor = new Color(0.15f, 0.15f, 0.15f, 0.8f);
 
+    private static readonly Color SelectedEntryColor = new Color(0.82f, 0.74f, 0.56f);
+    private static readonly Color NormalEntryColor = new Color(0.96f, 0.93f, 0.85f);
+
     private bool ownsInteractionLock;
     private JournalMenu journal;
     private bool journalLayoutReady;
@@ -43,6 +47,7 @@ public class RecipeBookUI : MonoBehaviour
     private RecipeMaterialTracker materialTracker;
     private DailyMenuView dailyMenuView;
     private Text menuTabLabel, nextCookingStep;
+    private Button dailyMenuTabButton;
     private bool showingDailyMenu;
     private readonly System.Collections.Generic.List<GameObject> hiddenDetails = new System.Collections.Generic.List<GameObject>();
     private float nextMaterialRefresh;
@@ -52,6 +57,8 @@ public class RecipeBookUI : MonoBehaviour
     internal bool CanShowInJournal => isActiveAndEnabled && panel != null && bookWindow != null;
     internal bool IsOpen => panel != null && panel.activeSelf;
     internal RectTransform JournalWindow => bookWindow;
+    internal CookingRecipe SelectedRecipe => selectedRecipe;
+    internal bool IsShowingDailyMenu => dailyMenuView != null && dailyMenuView.Root.gameObject.activeSelf;
 
     internal void AttachJournal(JournalMenu owner)
     {
@@ -65,7 +72,12 @@ public class RecipeBookUI : MonoBehaviour
     {
         if (panel == null) return;
         panel.SetActive(visible);
-        if (!visible) { ShowDailyMenu(false); return; }
+        if (!visible)
+        {
+            ShowDailyMenu(false);
+            ResetTutorialHighlight();
+            return;
+        }
         if (!journalLayoutReady) PrepareJournalLayout();
         FitWindow();
         RefreshList();
@@ -149,6 +161,7 @@ public class RecipeBookUI : MonoBehaviour
         rect.sizeDelta = new Vector2(138, 28);
         rect.anchoredPosition = new Vector2(-6, 0);
         var button = obj.GetComponent<Button>();
+        dailyMenuTabButton = button;
         button.targetGraphic = obj.GetComponent<Image>();
         TavernUiTheme.SkinButton(button);
         button.onClick.AddListener(() => ShowDailyMenu(!showingDailyMenu));
@@ -187,6 +200,7 @@ public class RecipeBookUI : MonoBehaviour
         else ShowDetails(selectedRecipe);
         LayoutRebuilder.ForceRebuildLayoutImmediate(detailScroll.content);
         detailScroll.verticalNormalizedPosition = 1f;
+        UpdateTutorialHighlight();
     }
 
     private void UpdateNextCookingStep(CookingRecipe recipe)
@@ -308,7 +322,10 @@ public class RecipeBookUI : MonoBehaviour
         }
 
         if (panel != null && panel.activeSelf)
+        {
             FitWindow();
+            UpdateTutorialHighlight();
+        }
 
         if (journal != null || Keyboard.current == null)
         {
@@ -377,6 +394,7 @@ public class RecipeBookUI : MonoBehaviour
         {
             panel.SetActive(false);
         }
+        ResetTutorialHighlight();
 
         SetInteractionLock(false);
     }
@@ -495,6 +513,11 @@ public class RecipeBookUI : MonoBehaviour
         {
             ShowLockedDetails();
         }
+
+        if (FirstDayTutorial.MenuTarget is CookingRecipe target && selectedRecipe != target &&
+            StoreManager.Instance?.DailyMenu.Contains(target) != true)
+            ScrollToRecipe(target);
+        UpdateTutorialHighlight();
     }
 
     private void ShowDetails(CookingRecipe recipe)
@@ -505,8 +528,8 @@ public class RecipeBookUI : MonoBehaviour
         {
             if (pair.Value != null && pair.Value.image != null)
                 pair.Value.image.color = pair.Key == recipe
-                    ? new Color(0.82f, 0.74f, 0.56f)
-                    : new Color(0.96f, 0.93f, 0.85f);
+                    ? SelectedEntryColor
+                    : NormalEntryColor;
         }
         if (changed && detailScroll != null)
             detailScroll.verticalNormalizedPosition = 1f;
@@ -514,12 +537,14 @@ public class RecipeBookUI : MonoBehaviour
         if (showingDailyMenu)
         {
             dailyMenuView?.ShowRecipe(recipeBookManager != null && recipeBookManager.IsUnlocked(recipe) ? recipe : null);
+            UpdateTutorialHighlight();
             return;
         }
 
         if (recipe == null || recipeBookManager == null || !recipeBookManager.IsUnlocked(recipe))
         {
             ShowLockedDetails(recipe);
+            UpdateTutorialHighlight();
             return;
         }
 
@@ -586,6 +611,59 @@ public class RecipeBookUI : MonoBehaviour
 
             detailSteps.text = stepsBuilder.ToString();
         }
+        UpdateTutorialHighlight();
+    }
+
+    private void ScrollToRecipe(CookingRecipe recipe)
+    {
+        if (recipe == null || !entries.TryGetValue(recipe, out var entry) || entry == null) return;
+        var listScroll = bookWindow?.Find("RecipeScrollView")?.GetComponent<ScrollRect>();
+        if (listScroll == null || listScroll.content == null || listScroll.viewport == null) return;
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(listScroll.content);
+        float contentHeight = listScroll.content.rect.height;
+        float viewHeight = listScroll.viewport.rect.height;
+        if (contentHeight <= viewHeight) return;
+        var targetRect = (RectTransform)entry.transform;
+        Vector3 localPos = listScroll.content.InverseTransformPoint(targetRect.TransformPoint(targetRect.rect.center));
+        float fromTop = listScroll.content.rect.yMax - localPos.y;
+        float scrollable = contentHeight - viewHeight;
+        float offset = Mathf.Clamp(fromTop - viewHeight * 0.5f, 0f, scrollable);
+        listScroll.verticalNormalizedPosition = 1f - offset / scrollable;
+    }
+
+    private void UpdateTutorialHighlight()
+    {
+        CookingRecipe target = FirstDayTutorial.MenuTarget;
+        var store = StoreManager.Instance;
+        bool active = target != null && store != null && !store.DailyMenuConfirmed;
+        bool registered = active && store.DailyMenu.Contains(target);
+        bool blinkEntry = active && !registered && selectedRecipe != target;
+        foreach (var pair in entries)
+        {
+            if (pair.Value == null || pair.Value.image == null) continue;
+            pair.Value.image.color = blinkEntry && pair.Key == target
+                ? FirstDayTutorial.BlinkColor(NormalEntryColor)
+                : pair.Key == selectedRecipe ? SelectedEntryColor : NormalEntryColor;
+        }
+        if (dailyMenuTabButton != null && dailyMenuTabButton.image != null)
+        {
+            bool blinkTab = active && !IsShowingDailyMenu && (registered || selectedRecipe == target);
+            dailyMenuTabButton.image.color = blinkTab ? FirstDayTutorial.BlinkColor(Color.white) : Color.white;
+        }
+        dailyMenuView?.UpdateTutorialHighlight();
+    }
+
+    private void ResetTutorialHighlight()
+    {
+        if (dailyMenuTabButton != null && dailyMenuTabButton.image != null)
+            dailyMenuTabButton.image.color = Color.white;
+        foreach (var pair in entries)
+        {
+            if (pair.Value != null && pair.Value.image != null)
+                pair.Value.image.color = pair.Key == selectedRecipe ? SelectedEntryColor : NormalEntryColor;
+        }
+        dailyMenuView?.ResetHighlight();
     }
 
     private void HandleRecipeBookChanged()

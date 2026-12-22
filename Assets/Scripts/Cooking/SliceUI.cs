@@ -236,26 +236,8 @@ public class SliceUI : MonoBehaviour, IInteractable, ICookingJobStation
 
         if (heldItem == null)
         {
-            if (!TryTakeSliceIngredientFromInventory(
-                    out Item inventoryIngredient,
-                    out DishGrade inventoryIngredientGrade,
-                    out Item inventoryResult,
-                    out CookingRecipe inventoryRecipe))
-            {
-                return false;
-            }
-
-            sourceItem = inventoryIngredient;
-            sourceDishGrade = inventoryIngredientGrade;
-            pendingResult = inventoryResult;
-            pendingRecipe = inventoryRecipe;
-            isCooking = true;
-            requiredSlices = CookingWorkload.Resolve(sourceItem, ItemProcessType.Slice, this).SliceActions;
-            completedSlices = 0;
-            cookingMotion?.Begin(sourceItem);
-            UpdateFoodImage(sourceItem, Color.white);
-            SetStatus("손질 시작! E키를 눌러 손질!");
-            return true;
+            SetStatus("손질할 재료를 손에 들고 클릭하세요");
+            return false;
         }
 
         if (!heldItem.TryGetProcessResult(

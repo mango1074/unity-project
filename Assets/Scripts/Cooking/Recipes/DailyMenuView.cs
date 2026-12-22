@@ -145,6 +145,28 @@ internal sealed class DailyMenuView
             : DailyReportManager.Instance?.IsDayInProgress == true ? $"마감 · 남은 주문 {pending}건"
             : store.DailyMenuConfirmed ? $"개점 예정 {store.PlannedOpenHour:D2}:00"
             : confirmationIssue ?? "메뉴를 확정하면 예약한 시간에 개점해요.";
+        UpdateTutorialHighlight();
+    }
+
+    internal void UpdateTutorialHighlight()
+    {
+        CookingRecipe target = FirstDayTutorial.MenuTarget;
+        if (target == null || store == null || store.DailyMenuConfirmed || !Root.gameObject.activeSelf)
+        {
+            ResetHighlight();
+            return;
+        }
+        bool registered = store.DailyMenu.Contains(target);
+        bool blinkToggle = !registered && selectedRecipe == target && toggleButton.interactable;
+        bool blinkConfirm = registered && confirmButton.interactable;
+        toggleButton.image.color = blinkToggle ? FirstDayTutorial.BlinkColor(Color.white) : Color.white;
+        confirmButton.image.color = blinkConfirm ? FirstDayTutorial.BlinkColor(Color.white) : Color.white;
+    }
+
+    internal void ResetHighlight()
+    {
+        toggleButton.image.color = Color.white;
+        confirmButton.image.color = Color.white;
     }
 
     private static void AddIcon(RectTransform parent, string name, int x, int top, int size)

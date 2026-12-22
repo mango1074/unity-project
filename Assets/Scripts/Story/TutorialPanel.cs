@@ -7,6 +7,8 @@ public class TutorialPanel : MonoBehaviour
     private const float StripHeight = 32f;
     private static TutorialPanel current;
     internal static float BottomInset => current != null && !current.closed && current.isActiveAndEnabled ? StripHeight : 0f;
+    internal static bool IsCardVisible => current != null && !current.closed && current.canvas != null &&
+        current.canvas.enabled && current.card != null && current.card.gameObject.activeSelf;
 
     private static readonly Color DoneColor = new Color32(150, 222, 128, 255);
 

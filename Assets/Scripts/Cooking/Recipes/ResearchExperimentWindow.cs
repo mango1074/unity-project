@@ -12,6 +12,7 @@ internal sealed class ResearchExperimentWindow
     private static readonly Color SoakFill = new Color32(104, 195, 238, 255);
     private static readonly Color NoteFill = new Color32(234, 181, 107, 255);
     private static readonly Color CompleteFill = new Color32(157, 229, 122, 255);
+    private static readonly Color TutorialBlinkColor = new Color32(95, 245, 120, 255);
     private static readonly string[] Sections = { "표면", "경계", "안쪽" };
     private readonly RectTransform frame, target, needle;
     private readonly Image fill;
@@ -130,6 +131,7 @@ internal sealed class ResearchExperimentWindow
     internal void Hide()
     {
         record = nextExperiment = trackTrial = null;
+        for (int i = 0; i < actions.Length; i++) actions[i].image.color = Color.white;
         frame.gameObject.SetActive(false);
     }
 
@@ -149,6 +151,7 @@ internal sealed class ResearchExperimentWindow
         if (!IsOpen || test == null) return;
         if (!finished) TickExperiment(dt);
         UpdateWorkbench(dt);
+        UpdateTutorialHighlight();
     }
 
     private void TickExperiment(float dt)
@@ -314,6 +317,21 @@ internal sealed class ResearchExperimentWindow
             test.Mode == ResearchExperimentMode.Blend ? "시료 다시 준비" : Sections[2]);
         RefreshGauge();
         UpdateWorkbench(0);
+        UpdateTutorialHighlight();
+    }
+
+    private void UpdateTutorialHighlight()
+    {
+        int highlightIndex = -1;
+        if (finished && FirstDayTutorial.Researching && sampleForPractice == FirstDayTutorial.ResearchTarget)
+        {
+            if (!recorded) highlightIndex = 0;
+            else if (trackTrial != null) highlightIndex = 2;
+            else if (nextExperiment != null) highlightIndex = 1;
+        }
+        Color blink = Color.Lerp(Color.white, TutorialBlinkColor, 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 5f));
+        for (int i = 0; i < actions.Length; i++)
+            actions[i].image.color = i == highlightIndex && actions[i].gameObject.activeSelf && actions[i].interactable ? blink : Color.white;
     }
 
     private void SetLabel(int index, string label) => actions[index].GetComponentInChildren<Text>().text = label;
