@@ -2900,6 +2900,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6537185041223532328, guid: d483f6deb0746cf489d07c8353aee8e5, type: 3}
+      propertyPath: collisionTilemap
+      value: 
+      objectReference: {fileID: 3495142334452831470}
     - target: {fileID: 7960572543240357434, guid: d483f6deb0746cf489d07c8353aee8e5, type: 3}
       propertyPath: m_Size.x
       value: 29
@@ -4133,3 +4137,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d483f6deb0746cf489d07c8353aee8e5, type: 3}
+--- !u!1839735485 &3495142334452831470 stripped
+Tilemap:
+  m_CorrespondingSourceObject: {fileID: 7960572543240357434, guid: d483f6deb0746cf489d07c8353aee8e5, type: 3}
+  m_PrefabInstance: {fileID: 6843395428896756436}
+  m_PrefabAsset: {fileID: 0}
